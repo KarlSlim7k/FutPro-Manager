@@ -127,7 +127,7 @@ export function mapAuthError(message: string): string {
   }
 
   if (normalized.includes("network") || normalized.includes("fetch")) {
-    return "Error de conexión. Revisa tu internet e inténtalo de nuevo.";
+    return "No se pudo conectar con el servicio de autenticación. Puede estar temporalmente no disponible. Inténtalo de nuevo en unos minutos.";
   }
 
   return "No se pudo completar la operación. Inténtalo nuevamente.";

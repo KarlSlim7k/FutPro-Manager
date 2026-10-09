@@ -7,7 +7,8 @@ import {
   LeagueSearchExplorer,
   type LeagueExplorerItem,
 } from "@/components/leagues/league-search-explorer";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import { PublicDataError } from "@/components/public/public-data-error";
 
 export const metadata: Metadata = {
   title: "Explorar Ligas y Torneos",
@@ -32,16 +33,24 @@ export default async function ExploreLeaguesPage({ searchParams }: SearchProps) 
   const { q } = await searchParams;
   const initialQuery = Array.isArray(q) ? q[0] : q ?? "";
 
-  const supabase = await createClient();
-  const { data: leaguesData } = await supabase
-    .from("leagues")
-    .select("id, name, slug, description, logo_url, status")
-    .eq("is_public", true)
-    .eq("status", "active")
-    .order("name", { ascending: true })
-    .limit(100);
+  let leagues: LeagueExplorerItem[] = [];
+  let unavailable = false;
+  try {
+    const supabase = createPublicClient();
+    const { data: leaguesData, error } = await supabase
+      .from("leagues")
+      .select("id, name, slug, description, logo_url, status")
+      .eq("is_public", true)
+      .eq("status", "active")
+      .order("name", { ascending: true })
+      .limit(100);
 
-  const leagues = (leaguesData ?? []) as LeagueExplorerItem[];
+    if (error) throw error;
+    leagues = (leaguesData ?? []) as LeagueExplorerItem[];
+  } catch (error) {
+    console.error("[public/explore] Unable to load leagues", error);
+    unavailable = true;
+  }
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-slate-950 text-white selection:bg-emerald-500 selection:text-white flex flex-col justify-between">
@@ -133,10 +142,10 @@ export default async function ExploreLeaguesPage({ searchParams }: SearchProps) 
 
         {/* Explorador reactivo de ligas */}
         <div className="animate-enter-fade-up anim-delay-150">
-          <LeagueSearchExplorer
+          {unavailable ? <PublicDataError /> : <LeagueSearchExplorer
             initialLeagues={leagues}
             initialQuery={initialQuery}
-          />
+          />}
         </div>
       </main>
 

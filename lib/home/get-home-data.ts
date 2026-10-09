@@ -1,4 +1,5 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { getPublicStats } from "./get-public-stats";
 
 export interface HomeStats {
   leagues: number;
@@ -27,6 +28,7 @@ export interface DemoMatch {
 }
 
 export interface HomeData {
+  unavailable: boolean;
   stats: HomeStats;
   standings: DemoStandingRow[];
   upcoming: DemoMatch[];
@@ -35,22 +37,23 @@ export interface HomeData {
 }
 
 const FALLBACK: HomeData = {
+  unavailable: true,
   stats: { leagues: 0, teams: 0, finishedMatches: 0, leagueNames: [] },
   standings: [],
   upcoming: [],
   results: [],
-  demoSlug: "liga-municipal-perote",
+  demoSlug: null,
 };
 
 export async function getHomeData(): Promise<HomeData> {
   try {
     const supabase = createPublicClient();
 
-    const [{ count: leagueCount, data: leaguesData }, { data: demoLeague }] =
+    const [{ data: leaguesData, error: leaguesError }, { data: demoLeague, error: demoError }, stats] =
       await Promise.all([
         supabase
           .from("leagues")
-          .select("id, name", { count: "exact" })
+          .select("id, name, slug")
           .eq("is_public", true)
           .eq("status", "active")
           .order("name", { ascending: true })
@@ -62,51 +65,34 @@ export async function getHomeData(): Promise<HomeData> {
           .eq("is_public", true)
           .eq("status", "active")
           .maybeSingle(),
+        getPublicStats(supabase),
       ]);
+    if (leaguesError || demoError) throw leaguesError ?? demoError;
 
-    const publicLeagueIds = ((leaguesData as { id: string }[] | null) ?? []).map(
-      (l) => l.id
-    );
     const leagueNames = ((leaguesData as { name: string }[] | null) ?? [])
       .map((l) => l.name)
       .slice(0, 8);
-
-    let teamCount = 0;
-    let finishedCount = 0;
-    if (publicLeagueIds.length > 0) {
-      const [{ count: t }, { count: m }] = await Promise.all([
-        supabase
-          .from("teams")
-          .select("id", { count: "exact", head: true })
-          .in("league_id", publicLeagueIds),
-        supabase
-          .from("matches")
-          .select("id", { count: "exact", head: true })
-          .in("league_id", publicLeagueIds)
-          .eq("status", "completed"),
-      ]);
-      teamCount = t ?? 0;
-      finishedCount = m ?? 0;
-    }
 
     // Demo league detail (para tabla + partidos reales en el hero)
     let standings: DemoStandingRow[] = [];
     let upcoming: DemoMatch[] = [];
     let results: DemoMatch[] = [];
-    let demoSlug: string | null = "liga-municipal-perote";
+    const featuredLeague = demoLeague ?? leaguesData?.[0];
+    let demoSlug: string | null = featuredLeague?.slug ?? null;
 
-    const demoId = (demoLeague as { id: string; slug: string } | null)?.id;
+    const demoId = featuredLeague?.id;
     if (demoId) {
-      const { data: seasons } = await supabase
+      const { data: seasons, error: seasonsError } = await supabase
         .from("seasons")
         .select("id")
         .eq("league_id", demoId)
         .order("start_date", { ascending: false })
         .limit(1);
+      if (seasonsError) throw seasonsError;
       const seasonId = (seasons?.[0] as { id: string } | undefined)?.id;
 
       if (seasonId) {
-        const [{ data: st }, { data: up }, { data: res }, { data: teams }] =
+        const [standingsResult, upcomingResult, resultsResult, teamsResult] =
           await Promise.all([
             supabase
               .from("standings")
@@ -138,6 +124,14 @@ export async function getHomeData(): Promise<HomeData> {
               .limit(2),
             supabase.from("teams").select("id, name").eq("league_id", demoId),
           ]);
+
+        for (const result of [standingsResult, upcomingResult, resultsResult, teamsResult]) {
+          if (result.error) throw result.error;
+        }
+        const { data: st } = standingsResult;
+        const { data: up } = upcomingResult;
+        const { data: res } = resultsResult;
+        const { data: teams } = teamsResult;
 
         const nameById = new Map(
           ((teams as { id: string; name: string }[] | null) ?? []).map((t) => [
@@ -197,10 +191,11 @@ export async function getHomeData(): Promise<HomeData> {
     }
 
     return {
+      unavailable: false,
       stats: {
-        leagues: leagueCount ?? 0,
-        teams: teamCount,
-        finishedMatches: finishedCount,
+        leagues: stats.leagues,
+        teams: stats.teams,
+        finishedMatches: stats.finishedMatches,
         leagueNames,
       },
       standings,
@@ -208,7 +203,8 @@ export async function getHomeData(): Promise<HomeData> {
       results,
       demoSlug,
     };
-  } catch {
+  } catch (error) {
+    console.error("[public/home] Unable to load league data", error);
     return FALLBACK;
   }
 }

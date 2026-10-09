@@ -88,6 +88,10 @@ describe("auth-utils", () => {
   });
 
   describe("mapAuthError", () => {
+    it("reports an unavailable auth service for failed requests", () => {
+      expect(mapAuthError("Failed to fetch")).toContain("servicio de autenticación");
+      expect(mapAuthError("Network request failed")).toContain("temporalmente no disponible");
+    });
     it("maps invalid login credentials", () => {
       expect(mapAuthError("Invalid login credentials")).toContain("Credenciales inválidas");
     });

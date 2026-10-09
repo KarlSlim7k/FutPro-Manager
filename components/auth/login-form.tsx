@@ -146,141 +146,152 @@ export function LoginForm({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    setError(null);
-    setSuccess(null);
+    if (isLoading) return;
+    try {
+      setError(null);
+      setSuccess(null);
 
-    if (isForgotPassword) {
-      if (!email || !email.includes("@")) {
-        setError("Por favor ingresa un correo electrónico válido.");
+      if (isForgotPassword) {
+        if (!email || !email.includes("@")) {
+          setError("Por favor ingresa un correo electrónico válido.");
+          return;
+        }
+
+        setIsLoading(true);
+        const redirectTo = `${window.location.origin}/update-password`;
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo,
+        });
+
+        if (resetError) {
+          const msg = resetError.message?.toLowerCase() || "";
+          if (msg.includes("rate limit") || msg.includes("too many requests")) {
+            setError("Demasiados intentos. Por favor espera unos minutos antes de volver a intentar.");
+            setIsLoading(false);
+            return;
+          }
+          if (msg.includes("network") || msg.includes("fetch") || (resetError.status ?? 0) >= 500) {
+            setError(mapAuthError(resetError.message));
+            setIsLoading(false);
+            return;
+          }
+          // Defensa contra enumeración: no revelar si el email no existe
+        }
+
+        setSuccess(
+          "Si la dirección de correo está registrada, te hemos enviado un enlace seguro para restablecer tu contraseña. Revisa tu bandeja de entrada o spam."
+        );
+        setIsLoading(false);
         return;
       }
 
-      setIsLoading(true);
-      const redirectTo = `${window.location.origin}/update-password`;
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo,
-      });
+      if (isLogin) {
+        if (!email || !password) {
+          setError("Por favor completa tu correo y contraseña.");
+          return;
+        }
 
-      if (resetError) {
-        const msg = resetError.message?.toLowerCase() || "";
-        if (msg.includes("rate limit") || msg.includes("too many requests")) {
-          setError("Demasiados intentos. Por favor espera unos minutos antes de volver a intentar.");
+        setIsLoading(true);
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+
+        if (signInError) {
+          setError(mapAuthError(signInError.message));
           setIsLoading(false);
           return;
         }
-        // Defensa contra enumeración: no revelar si el email no existe
-      }
 
-      setSuccess(
-        "Si la dirección de correo está registrada, te hemos enviado un enlace seguro para restablecer tu contraseña. Revisa tu bandeja de entrada o spam."
-      );
-      setIsLoading(false);
-      return;
-    }
-
-    if (isLogin) {
-      if (!email || !password) {
-        setError("Por favor completa tu correo y contraseña.");
-        return;
-      }
-
-      setIsLoading(true);
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError) {
-        setError(mapAuthError(signInError.message));
-        setIsLoading(false);
-        return;
-      }
-
-      // Verificacion de suspension: si la cuenta fue suspendida por un super_admin,
-      // se cierra la sesion recien iniciada con un mensaje claro.
-      const { data: suspendedProfile } = await supabase
-        .from("profiles")
-        .select("is_suspended")
-        .eq("id", (await supabase.auth.getUser()).data.user?.id ?? "")
-        .maybeSingle();
-      if (suspendedProfile?.is_suspended) {
-        await supabase.auth.signOut();
-        setError("Tu cuenta ha sido suspendida. Contacta al administrador de la plataforma.");
-        setIsLoading(false);
-        return;
-      }
-
-      router.replace("/dashboard");
-      router.refresh();
-      return;
-    }
-
-    if (isRegister) {
-      const validation = validateRegistrationInput({
-        fullName,
-        email,
-        password,
-        confirmPassword,
-        acceptedTerms,
-      });
-
-      if (!validation.valid) {
-        setError(validation.error ?? "Verifica los datos ingresados.");
-        return;
-      }
-
-      setIsLoading(true);
-      const emailRedirectTo = `${window.location.origin}/dashboard`;
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo,
-          data: {
-            full_name: fullName.trim(),
-            display_name: fullName.trim(),
-            role_preference: selectedRole,
-          },
-        },
-      });
-
-      if (signUpError) {
-        const msg = signUpError.message?.toLowerCase() || "";
-        if (msg.includes("user already registered") || msg.includes("already registered")) {
-          setSuccess(
-            "Si la dirección de correo es nueva, te enviamos un enlace de activación (revisa también tu carpeta de spam). Si ya tenías una cuenta, puedes iniciar sesión o recuperar tu contraseña."
-          );
-          switchMode("login");
-          setPassword("");
-          setConfirmPassword("");
+        // Verificacion de suspension: si la cuenta fue suspendida por un super_admin,
+        // se cierra la sesion recien iniciada con un mensaje claro.
+        const { data: suspendedProfile } = await supabase
+          .from("profiles")
+          .select("is_suspended")
+          .eq("id", (await supabase.auth.getUser()).data.user?.id ?? "")
+          .maybeSingle();
+        if (suspendedProfile?.is_suspended) {
+          await supabase.auth.signOut();
+          setError("Tu cuenta ha sido suspendida. Contacta al administrador de la plataforma.");
           setIsLoading(false);
           return;
         }
-        setError(mapAuthError(signUpError.message));
-        setIsLoading(false);
-        return;
-      }
 
-      if (data.session) {
-        if (data.user) {
-          try {
-            await supabase
-              .from("profiles")
-              .update({ global_role: selectedRole })
-              .eq("id", data.user.id);
-          } catch {}
-        }
         router.replace("/dashboard");
         router.refresh();
         return;
       }
 
-      setSuccess(
-        "¡Cuenta creada exitosamente! Te enviamos un correo con un enlace de activación (revisa también tu carpeta de spam). Confírmalo para comenzar a gestionar tu liga."
-      );
-      switchMode("login");
-      setPassword("");
-      setConfirmPassword("");
+      if (isRegister) {
+        const validation = validateRegistrationInput({
+          fullName,
+          email,
+          password,
+          confirmPassword,
+          acceptedTerms,
+        });
+
+        if (!validation.valid) {
+          setError(validation.error ?? "Verifica los datos ingresados.");
+          return;
+        }
+
+        setIsLoading(true);
+        const emailRedirectTo = `${window.location.origin}/dashboard`;
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo,
+            data: {
+              full_name: fullName.trim(),
+              display_name: fullName.trim(),
+              role_preference: selectedRole,
+            },
+          },
+        });
+
+        if (signUpError) {
+          const msg = signUpError.message?.toLowerCase() || "";
+          if (msg.includes("user already registered") || msg.includes("already registered")) {
+            setSuccess(
+              "Si la dirección de correo es nueva, te enviamos un enlace de activación (revisa también tu carpeta de spam). Si ya tenías una cuenta, puedes iniciar sesión o recuperar tu contraseña."
+            );
+            switchMode("login");
+            setPassword("");
+            setConfirmPassword("");
+            setIsLoading(false);
+            return;
+          }
+          setError(mapAuthError(signUpError.message));
+          setIsLoading(false);
+          return;
+        }
+
+        if (data.session) {
+          if (data.user) {
+            try {
+              await supabase
+                .from("profiles")
+                .update({ global_role: selectedRole })
+                .eq("id", data.user.id);
+            } catch {}
+          }
+          router.replace("/dashboard");
+          router.refresh();
+          return;
+        }
+
+        setSuccess(
+          "¡Cuenta creada exitosamente! Te enviamos un correo con un enlace de activación (revisa también tu carpeta de spam). Confírmalo para comenzar a gestionar tu liga."
+        );
+        switchMode("login");
+        setPassword("");
+        setConfirmPassword("");
+        setIsLoading(false);
+      }
+    } catch (error) {
+      setError(mapAuthError(error instanceof Error ? error.message : "Failed to fetch"));
       setIsLoading(false);
     }
   };

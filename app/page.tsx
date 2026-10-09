@@ -15,6 +15,7 @@ import {
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PublicFooter } from "@/components/public/public-footer";
+import { PublicDataError } from "@/components/public/public-data-error";
 import { FloatingWhatsAppButton } from "@/components/contact/floating-whatsapp-button";
 import { Reveal } from "@/components/home/reveal";
 import { AnimatedCounter } from "@/components/home/animated-counter";
@@ -406,6 +407,8 @@ export default async function Home() {
           </div>
         </div>
 
+        {data.unavailable && <div className="mx-auto max-w-6xl px-4 py-6"><PublicDataError /></div>}
+
         {/* Marquee ligas con fondo unificado */}
         {data.stats.leagueNames.length > 0 && (
           <div className="home-marquee-mask relative border-y border-white/10 bg-slate-900/40 backdrop-blur-sm py-3.5">
@@ -483,11 +486,11 @@ export default async function Home() {
                 <div className="space-y-3.5 p-5">
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { label: "Equipos", value: data.stats.teams || "8" },
-                      { label: "Ligas", value: data.stats.leagues || "3" },
+                      { label: "Equipos", value: data.unavailable ? "—" : data.stats.teams },
+                      { label: "Ligas", value: data.unavailable ? "—" : data.stats.leagues },
                       {
                         label: "Finalizados",
-                        value: data.stats.finishedMatches || "24",
+                        value: data.unavailable ? "—" : data.stats.finishedMatches,
                       },
                     ].map((m) => (
                       <div
