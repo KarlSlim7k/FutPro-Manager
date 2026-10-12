@@ -20,7 +20,6 @@ export function CedulaSignaturesSection({
   fourthOffName,
   homeTeamName,
   awayTeamName,
-  matchId,
 }: CedulaSignaturesSectionProps) {
   const [refereeSig, setRefereeSig] = useState<string | null>(null);
   const [homeCapSig, setHomeCapSig] = useState<string | null>(null);

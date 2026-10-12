@@ -1,17 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Trophy, CheckCircle2, Sparkles, Share2, AlertCircle } from "lucide-react";
+import { CheckCircle2, Sparkles, Share2 } from "lucide-react";
 import {
   calculatePredictionPoints,
   type PredictionEvaluation,
 } from "@/lib/quiniela/quiniela-engine";
 import {
-  getStoredPredictions,
+  PREDICTIONS_EVENT,
   saveStoredPrediction,
   type SavedPrediction,
 } from "@/lib/quiniela/quiniela-storage";
 import { buildWhatsAppShareUrl } from "@/lib/social/share-formatter";
+import { useStoredJson } from "@/lib/browser/use-stored-json";
+
+const emptyPredictions: Record<string, SavedPrediction> = {};
 
 export interface QuinielaMatchItem {
   id: string;
@@ -35,13 +37,9 @@ export function QuinielaBoard({
   leagueName,
   matches,
 }: QuinielaBoardProps) {
-  const [predictions, setPredictions] = useState<Record<string, SavedPrediction>>({});
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setPredictions(getStoredPredictions(leagueSlug));
-  }, [leagueSlug]);
+  const { value: predictions, hydrated: mounted } = useStoredJson(
+    `futpro_quiniela_${leagueSlug}`, emptyPredictions, PREDICTIONS_EVENT
+  );
 
   const handleScoreChange = (
     matchId: string,
@@ -62,21 +60,11 @@ export function QuinielaBoard({
     const newAway = field === "away" ? score : current.awayScore;
 
     saveStoredPrediction(leagueSlug, matchId, newHome, newAway);
-    setPredictions((prev) => ({
-      ...prev,
-      [matchId]: {
-        matchId,
-        homeScore: newHome,
-        awayScore: newAway,
-        updatedAt: new Date().toISOString(),
-      },
-    }));
   };
 
   // Calculate user total points
   let totalUserPoints = 0;
   let exactHits = 0;
-  let evaluatedCount = 0;
 
   for (const match of matches) {
     const pred = predictions[match.id];
@@ -87,7 +75,6 @@ export function QuinielaBoard({
       );
       if (evalResult.points !== null) {
         totalUserPoints += evalResult.points;
-        evaluatedCount += 1;
         if (evalResult.isExact) exactHits += 1;
       }
     }
@@ -225,7 +212,7 @@ export function QuinielaBoard({
                     type="number"
                     min="0"
                     max="99"
-                    disabled={isCompleted}
+                    disabled={!mounted || isCompleted}
                     value={mounted ? pred.homeScore : 0}
                     onChange={(e) => handleScoreChange(match.id, "home", e.target.value)}
                     className="w-10 sm:w-12 h-9 text-center bg-slate-950/80 border border-white/20 rounded-lg text-sm font-bold text-white focus:border-emerald-400 focus:outline-none disabled:opacity-75"
@@ -235,7 +222,7 @@ export function QuinielaBoard({
                     type="number"
                     min="0"
                     max="99"
-                    disabled={isCompleted}
+                    disabled={!mounted || isCompleted}
                     value={mounted ? pred.awayScore : 0}
                     onChange={(e) => handleScoreChange(match.id, "away", e.target.value)}
                     className="w-10 sm:w-12 h-9 text-center bg-slate-950/80 border border-white/20 rounded-lg text-sm font-bold text-white focus:border-emerald-400 focus:outline-none disabled:opacity-75"

@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
   try {
     const results = await performGlobalSearch(supabase, q.trim());
     return NextResponse.json(results);
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Error al realizar búsqueda", leagues: [], teams: [], players: [] },
       { status: 500 }

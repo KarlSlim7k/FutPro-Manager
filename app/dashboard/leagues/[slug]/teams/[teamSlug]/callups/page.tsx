@@ -5,6 +5,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { MatchCallupManager, type MatchOption } from "@/components/teams/match-callup-manager";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions, isTeamStaff } from "@/lib/permissions/league-permissions";
+import type { RosterRegistration } from "@/lib/teams/roster-registration";
+import type { Match } from "@/types/database";
 
 interface TeamCallupsPageProps {
   params: Promise<{ slug: string; teamSlug: string }>;
@@ -89,7 +91,10 @@ export default async function TeamCallupsPage({ params }: TeamCallupsPageProps) 
     opponentMap = new Map((opponents || []).map((o) => [o.id, o.name]));
   }
 
-  const upcomingMatches: MatchOption[] = (matchesData || []).map((m: any) => {
+  type UpcomingMatch = Pick<Match, "id" | "round_name" | "scheduled_at" | "home_team_id" | "away_team_id"> & {
+    venues: { name: string } | null;
+  };
+  const upcomingMatches: MatchOption[] = ((matchesData || []) as unknown as UpcomingMatch[]).map((m) => {
     const isHome = m.home_team_id === team.id;
     const opponentId = isHome ? m.away_team_id : m.home_team_id;
     return {
@@ -115,9 +120,10 @@ export default async function TeamCallupsPage({ params }: TeamCallupsPageProps) 
       )
     `)
     .eq("team_id", team.id)
-    .eq("status", "active");
+    .eq("status", "active")
+    .returns<RosterRegistration[]>();
 
-  const rosterPlayers = (registrations || []).map((r: any) => ({
+  const rosterPlayers = (registrations || []).map((r) => ({
     id: r.players.id,
     full_name: r.players.full_name,
     preferred_number: r.jersey_number,

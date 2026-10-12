@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
-import { parsePlayerCsv, type ParsedPlayerRow } from "@/lib/csv/parse-player-csv";
+import { parsePlayerCsv } from "@/lib/csv/parse-player-csv";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { createClient } from "@/lib/supabase/server";
 

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { Calendar, Download } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { MatchSeasonSelector } from "@/components/matches/match-season-selector";
 import { PublicMatchCard } from "@/components/public/public-match-card";
 import { EmptyState } from "@/components/ui/empty-state";

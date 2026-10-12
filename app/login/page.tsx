@@ -2,17 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowLeft,
-  Calendar,
   CheckCircle2,
-  ChevronRight,
   Flame,
   ShieldCheck,
   Sparkles,
-  Trophy,
   Users,
   Zap,
 } from "lucide-react";
 import { LoginForm } from "@/components/auth/login-form";
+import { BrandIcon } from "@/components/ui/brand-icon";
 import { createClient } from "@/lib/supabase/server";
 import { getLogtoContext } from "@logto/next/server-actions";
 import { logtoConfig } from "@/app/logto";
@@ -104,9 +102,7 @@ export default async function LoginPage({
           </Link>
 
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-md shadow-emerald-950">
-              <Trophy className="h-4 w-4 text-white" />
-            </div>
+            <BrandIcon />
             <span className="text-sm font-bold tracking-tight text-white sm:text-base">
               FutPro <span className="text-emerald-400">Manager</span>
             </span>

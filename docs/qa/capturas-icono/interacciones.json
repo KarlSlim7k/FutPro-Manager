@@ -1,0 +1,9 @@
+{
+  "checks": [
+    "Favorites: storage updates and removal in current tab",
+    "Search: focus, cancelled stale response, short query, close/reopen resets",
+    "FavoriteButton: toggle, persisted reload, cross-tab removal",
+    "Quiniela: score edit and persisted reload (browser storage only)"
+  ],
+  "errors": []
+}

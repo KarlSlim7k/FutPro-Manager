@@ -7,6 +7,7 @@ import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { canOfficiateMatch } from "@/lib/permissions/match-permissions";
 import { recalculateStandingsForSeason } from "@/lib/standings/recalculate-standings";
 import { createClient } from "@/lib/supabase/server";
+import type { MatchStatus, MatchEventType } from "@/types/database";
 
 export type OfflineEventToSync = {
   id: string;
@@ -83,7 +84,7 @@ export async function syncOfflineMatchDataAction(
       .update({
         home_score: data.score.homeScore,
         away_score: data.score.awayScore,
-        status: data.score.status as any,
+        status: data.score.status as MatchStatus,
         updated_at: new Date().toISOString(),
       })
       .eq("id", matchId);
@@ -106,7 +107,7 @@ export async function syncOfflineMatchDataAction(
       match_id: matchId,
       team_id: e.teamId || null,
       player_id: e.playerId || null,
-      event_type: e.eventType as any,
+      event_type: e.eventType as MatchEventType,
       minute: e.minute || null,
       notes: e.notes || null,
       created_by: user.id,

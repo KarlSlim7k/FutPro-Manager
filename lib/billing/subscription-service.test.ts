@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, it, expect, vi } from "vitest";
 import {
   mapStripeStatusToDb,
@@ -46,7 +47,7 @@ describe("subscription-service", () => {
           }),
           update: updateMock,
         })),
-      } as any;
+      } as unknown as SupabaseClient;
 
       const res = await syncLeagueSubscription(mockSupabase, {
         leagueId: "league-123",
@@ -80,7 +81,7 @@ describe("subscription-service", () => {
           }),
           insert: insertMock,
         })),
-      } as any;
+      } as unknown as SupabaseClient;
 
       const res = await syncLeagueSubscription(mockSupabase, {
         leagueId: "league-456",

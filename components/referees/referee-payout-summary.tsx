@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DollarSign, CheckCircle2, Clock, Wallet, ChevronDown, ChevronUp } from "lucide-react";
+import { Wallet, ChevronDown, ChevronUp } from "lucide-react";
 import type { RefereeEarningsSummary } from "@/lib/referees/referee-fees";
 
 interface RefereePayoutSummaryProps {

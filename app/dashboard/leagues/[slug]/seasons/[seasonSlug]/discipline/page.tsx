@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ShieldAlert, AlertOctagon, CheckCircle2, AlertTriangle } from "lucide-react";
+import { ArrowLeft, ShieldAlert, AlertOctagon } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
@@ -59,7 +59,7 @@ export default async function SeasonDisciplinePage({ params }: DisciplinePagePro
   const matchIds = (matches || []).map((m) => m.id);
 
   // Fetch card events in this season
-  let events: any[] = [];
+  let events: Parameters<typeof calculateSeasonDiscipline>[0]["events"] = [];
   if (matchIds.length > 0) {
     const { data: eventsData } = await supabase
       .from("match_events")

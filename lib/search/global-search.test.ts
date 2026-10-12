@@ -1,21 +1,23 @@
 import { describe, it, expect, vi } from "vitest";
 import { performGlobalSearch } from "./global-search";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 describe("performGlobalSearch", () => {
   it("returns empty results for empty or single char query without DB call", async () => {
-    const mockSupabase = { from: vi.fn() } as any;
+    const mockSupabase = { from: vi.fn() } as unknown as SupabaseClient;
     const result = await performGlobalSearch(mockSupabase, " a ");
     expect(result).toEqual({ leagues: [], teams: [], players: [] });
     expect(mockSupabase.from).not.toHaveBeenCalled();
   });
 
   it("queries leagues, teams and players with ilike pattern and maps response correctly", async () => {
-    const createQueryMock = (data: any[]) => {
-      const mockQuery: any = {
+    const createQueryMock = (data: Record<string, unknown>[]) => {
+      const mockQuery = {
         select: vi.fn().mockReturnThis(),
         eq: vi.fn().mockReturnThis(),
         ilike: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockResolvedValue({ data, error: null }),
+        limit: vi.fn().mockReturnThis(),
+        returns: vi.fn().mockResolvedValue({ data, error: null }),
       };
       return mockQuery;
     };
@@ -46,7 +48,7 @@ describe("performGlobalSearch", () => {
         if (table === "players") return createQueryMock(playersData);
         return createQueryMock([]);
       }),
-    } as any;
+    } as unknown as SupabaseClient;
 
     const result = await performGlobalSearch(mockSupabase, "Carlos");
 

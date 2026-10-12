@@ -5,10 +5,24 @@ import {
   mapStripeStatusToDb,
 } from "@/lib/billing/subscription-service";
 
+interface StripeEvent {
+  type?: string;
+  data?: {
+    object?: {
+      metadata?: Record<string, string>;
+      client_reference_id?: string;
+      subscription_details?: { metadata?: Record<string, string> };
+      status?: string;
+      current_period_start?: number;
+      current_period_end?: number;
+    };
+  };
+}
+
 export async function POST(request: NextRequest) {
   try {
     const rawBody = await request.text();
-    let event: any;
+    let event: StripeEvent | null;
 
     try {
       event = JSON.parse(rawBody);
@@ -69,9 +83,9 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ received: true, updated: syncResult.subscriptionId });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { error: error?.message ?? "Webhook processing error" },
+      { error: error instanceof Error ? error.message : "Webhook processing error" },
       { status: 500 }
     );
   }

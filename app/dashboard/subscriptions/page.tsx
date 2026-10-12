@@ -58,7 +58,7 @@ export default async function SubscriptionsPage() {
     const plan = planById.get(s.plan_id);
     return {
       id: s.id,
-      status: s.status as any,
+      status: s.status as SubscriptionMetricRecord["status"],
       planName: plan?.name ?? "Plan General",
       planSlug: plan?.slug ?? "general",
       priceMonthly: Number(plan?.price_monthly ?? 0),

@@ -13,7 +13,6 @@ interface UsersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_ROLES: AppRole[] = [
   "super_admin",
   "league_admin",
@@ -102,12 +101,10 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
   };
 
   let users: UserRow[] = [];
-  let totalShown = 0;
   let usingFallback = false;
 
   if (!rpcResult.error) {
     users = rpcResult.users.map((u) => ({ ...u, is_suspended: u.is_suspended ?? false }));
-    totalShown = users.length;
   } else {
     usingFallback = true;
     let query = supabase
@@ -139,7 +136,6 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         last_sign_in_at: null,
         league_memberships: 0,
       }));
-    totalShown = users.length;
   }
 
   // Conteos por rol: con RPC usamos una segunda llamada ligera; con fallback, perfiles visibles.
@@ -159,8 +155,6 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
     }
   }
 
-  const buildRoleHref = (role: AppRole) =>
-    filterRole === role ? "/dashboard/users" : `/dashboard/users?role=${role}`;
 
   function formatDateTime(value: string | null) {
     if (!value) return null;

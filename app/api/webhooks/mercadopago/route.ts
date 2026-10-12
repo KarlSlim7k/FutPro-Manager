@@ -5,10 +5,21 @@ import {
   mapMercadoPagoStatusToDb,
 } from "@/lib/billing/subscription-service";
 
+interface MercadoPagoEvent {
+  type?: string;
+  topic?: string;
+  external_reference?: string;
+  data?: Record<string, unknown> & {
+    external_reference?: string;
+    status?: string;
+    metadata?: Record<string, string>;
+  };
+}
+
 export async function POST(request: NextRequest) {
   try {
     const rawBody = await request.text();
-    let event: any;
+    let event: MercadoPagoEvent | null;
 
     try {
       event = JSON.parse(rawBody);
@@ -52,9 +63,9 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({ received: true, updated: syncResult.subscriptionId });
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
-      { error: error?.message ?? "MercadoPago webhook processing error" },
+      { error: error instanceof Error ? error.message : "MercadoPago webhook processing error" },
       { status: 500 }
     );
   }

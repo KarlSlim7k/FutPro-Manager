@@ -2,17 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Calendar,
-  Clock,
-  MapPin,
-  Users,
-  AlertTriangle,
-  CheckCircle2,
-  ChevronRight,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
+import { Calendar, Clock, MapPin, Users, AlertTriangle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
 import {
   generateRoundRobinFixture,
   type FixtureTeam,
@@ -49,7 +39,7 @@ export function FixtureGeneratorWizard({
   );
   const [twoLegs, setTwoLegs] = useState<boolean>(false);
   const [startDate, setStartDate] = useState<string>(
-    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
+    () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
   );
   const [timeSlotsStr, setTimeSlotsStr] = useState<string>("09:00, 11:00, 13:00, 15:00");
 

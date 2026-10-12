@@ -5,6 +5,8 @@ export interface SavedPrediction {
   updatedAt: string;
 }
 
+export const PREDICTIONS_EVENT = "futpro_predictions_updated";
+
 export function getStoredPredictions(leagueSlug: string): Record<string, SavedPrediction> {
   if (typeof window === "undefined") return {};
   try {
@@ -32,6 +34,7 @@ export function saveStoredPrediction(
       updatedAt: new Date().toISOString(),
     };
     localStorage.setItem(`futpro_quiniela_${leagueSlug}`, JSON.stringify(current));
+    window.dispatchEvent(new Event(PREDICTIONS_EVENT));
   } catch {
     // ignore error
   }

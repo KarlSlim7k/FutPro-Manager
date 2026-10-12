@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import {
-  isFavoriteTeam,
+  FAVORITES_STORAGE_KEY,
   toggleFavoriteTeam,
   FAVORITES_EVENT,
   type FavoriteTeam,
 } from "@/lib/favorites/favorites-storage";
+import { useStoredJson } from "@/lib/browser/use-stored-json";
+
+const emptyFavorites: FavoriteTeam[] = [];
 
 interface FavoriteButtonProps {
   team: FavoriteTeam;
@@ -20,26 +22,15 @@ export function FavoriteButton({
   variant = "badge",
   className = "",
 }: FavoriteButtonProps) {
-  const [favorite, setFavorite] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setFavorite(isFavoriteTeam(team.id));
-
-    const handleUpdate = () => {
-      setFavorite(isFavoriteTeam(team.id));
-    };
-
-    window.addEventListener(FAVORITES_EVENT, handleUpdate);
-    return () => window.removeEventListener(FAVORITES_EVENT, handleUpdate);
-  }, [team.id]);
+  const { value: storedFavorites, hydrated: mounted } = useStoredJson(
+    FAVORITES_STORAGE_KEY, emptyFavorites, FAVORITES_EVENT
+  );
+  const favorite = Array.isArray(storedFavorites) && storedFavorites.some((item) => item.id === team.id);
 
   const handleToggle = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const newState = toggleFavoriteTeam(team);
-    setFavorite(newState);
+    toggleFavoriteTeam(team);
   };
 
   if (!mounted) {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { Wifi, WifiOff, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
+import { useEffect, useState, useCallback, useSyncExternalStore, useRef } from "react";
+import { WifiOff, RefreshCw, CheckCircle2 } from "lucide-react";
 import {
   getUnsyncedEvents,
   getUnsyncedScore,
@@ -19,12 +19,22 @@ interface OfflineStatusBannerProps {
   onSyncComplete?: () => void;
 }
 
+function subscribeOnline(notify: () => void) {
+  window.addEventListener("online", notify);
+  window.addEventListener("offline", notify);
+  return () => {
+    window.removeEventListener("online", notify);
+    window.removeEventListener("offline", notify);
+  };
+}
+
 export function OfflineStatusBanner({
   leagueSlug,
   matchId,
   onSyncComplete,
 }: OfflineStatusBannerProps) {
-  const [isOnline, setIsOnline] = useState<boolean>(true);
+  const isOnline = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const syncInFlight = useRef(false);
   const [pendingEvents, setPendingEvents] = useState<OfflineMatchEvent[]>([]);
   const [pendingScore, setPendingScore] = useState<OfflineMatchScore | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
@@ -44,9 +54,10 @@ export function OfflineStatusBanner({
   }, [matchId]);
 
   const handleSync = useCallback(async () => {
-    if (!navigator.onLine || isSyncing) return;
+    if (!navigator.onLine || syncInFlight.current) return;
     if (pendingEvents.length === 0 && !pendingScore) return;
 
+    syncInFlight.current = true;
     setIsSyncing(true);
     setSyncFeedback(null);
 
@@ -88,32 +99,26 @@ export function OfflineStatusBanner({
       const msg = err instanceof Error ? err.message : "Fallo de conexión";
       setSyncFeedback(`Error: ${msg}`);
     } finally {
+      syncInFlight.current = false;
       setIsSyncing(false);
     }
-  }, [leagueSlug, matchId, pendingEvents, pendingScore, isSyncing, onSyncComplete, refreshPendingCount]);
+  }, [leagueSlug, matchId, pendingEvents, pendingScore, onSyncComplete, refreshPendingCount]);
 
   useEffect(() => {
-    setIsOnline(navigator.onLine);
-    refreshPendingCount();
+    const initialRefresh = setTimeout(() => void refreshPendingCount(), 0);
 
     const handleOnline = () => {
-      setIsOnline(true);
       refreshPendingCount();
     };
 
-    const handleOffline = () => {
-      setIsOnline(false);
-    };
-
     window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
 
     // Periodic check for unsynced changes
     const interval = setInterval(refreshPendingCount, 5000);
 
     return () => {
+      clearTimeout(initialRefresh);
       window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
       clearInterval(interval);
     };
   }, [refreshPendingCount]);
@@ -121,7 +126,9 @@ export function OfflineStatusBanner({
   // Auto-sync when coming back online if pending items exist
   useEffect(() => {
     if (isOnline && (pendingEvents.length > 0 || pendingScore)) {
-      handleSync();
+      // Schedule the external synchronization and cancel it if inputs change.
+      const timeout = setTimeout(() => void handleSync(), 0);
+      return () => clearTimeout(timeout);
     }
   }, [isOnline, pendingEvents.length, pendingScore, handleSync]);
 

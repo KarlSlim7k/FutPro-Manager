@@ -1,19 +1,15 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Trophy, Shield, User, Loader2, X } from "lucide-react";
 import type { GlobalSearchResult } from "@/lib/search/global-search";
 
 export const OPEN_SEARCH_EVENT = "futpro_open_search";
+const emptyResults: GlobalSearchResult = { leagues: [], teams: [], players: [] };
 
 export function GlobalSearchModal() {
-  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  const [query, setQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [results, setResults] = useState<GlobalSearchResult>({ leagues: [], teams: [], players: [] });
-  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -38,46 +34,48 @@ export function GlobalSearchModal() {
     };
   }, []);
 
-  useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    } else {
-      setQuery("");
-      setResults({ leagues: [], teams: [], players: [] });
-    }
-  }, [isOpen]);
+  return isOpen ? <SearchDialog onClose={() => setIsOpen(false)} /> : null;
+}
+
+function SearchDialog({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [response, setResponse] = useState({ query: "", data: emptyResults });
+  const searchQuery = query.trim();
+  const hasQuery = searchQuery.length >= 2;
+  const isLoading = hasQuery && response.query !== searchQuery;
+  const results = hasQuery && response.query === searchQuery ? response.data : emptyResults;
 
   useEffect(() => {
-    if (!query.trim() || query.trim().length < 2) {
-      setResults({ leagues: [], teams: [], players: [] });
-      setIsLoading(false);
-      return;
-    }
-
-    setIsLoading(true);
+    if (searchQuery.length < 2) return;
+    const controller = new AbortController();
     const timeoutId = setTimeout(async () => {
+      let data = emptyResults;
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query.trim())}`);
+        const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`, {
+          signal: controller.signal,
+        });
         if (res.ok) {
-          const data = await res.json();
-          setResults(data);
+          data = await res.json();
         }
       } catch {
         // error handled gracefully
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setResponse({ query: searchQuery, data });
       }
     }, 200);
 
-    return () => clearTimeout(timeoutId);
-  }, [query]);
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [searchQuery]);
 
   const handleSelect = (href: string) => {
-    setIsOpen(false);
+    onClose();
     router.push(href);
   };
 
-  if (!isOpen) return null;
 
   const totalResults =
     results.leagues.length + results.teams.length + results.players.length;
@@ -85,7 +83,7 @@ export function GlobalSearchModal() {
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 md:p-20 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={() => setIsOpen(false)}
+      onClick={onClose}
     >
       <div
         className="w-full max-w-2xl rounded-2xl border border-white/15 bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 text-white"
@@ -95,7 +93,7 @@ export function GlobalSearchModal() {
         <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5">
           <Search className="h-5 w-5 text-emerald-400 shrink-0" />
           <input
-            ref={inputRef}
+            autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

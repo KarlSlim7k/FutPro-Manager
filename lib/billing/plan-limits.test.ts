@@ -1,10 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, it, expect, vi } from "vitest";
-import {
-  getPlanLimits,
-  isWithinLimit,
-  verifyTeamCreationLimit,
-  verifySeasonCreationLimit,
-} from "./plan-limits";
+import { getPlanLimits, isWithinLimit, verifyTeamCreationLimit } from "./plan-limits";
 
 describe("plan-limits", () => {
   describe("getPlanLimits", () => {
@@ -67,7 +63,7 @@ describe("plan-limits", () => {
           }
           return {};
         }),
-      } as any;
+      } as unknown as SupabaseClient;
 
       const result = await verifyTeamCreationLimit(mockSupabase, "league-1");
       expect(result.allowed).toBe(true);
@@ -96,7 +92,7 @@ describe("plan-limits", () => {
           }
           return {};
         }),
-      } as any;
+      } as unknown as SupabaseClient;
 
       const result = await verifyTeamCreationLimit(mockSupabase, "league-2");
       expect(result.allowed).toBe(false);

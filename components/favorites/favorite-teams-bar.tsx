@@ -1,35 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Star, X } from "lucide-react";
 import {
-  getFavoriteTeams,
+  FAVORITES_STORAGE_KEY,
   removeFavoriteTeam,
   FAVORITES_EVENT,
   type FavoriteTeam,
 } from "@/lib/favorites/favorites-storage";
+import { useStoredJson } from "@/lib/browser/use-stored-json";
+
+const emptyFavorites: FavoriteTeam[] = [];
 
 export function FavoriteTeamsBar() {
-  const [favorites, setFavorites] = useState<FavoriteTeam[]>([]);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    setFavorites(getFavoriteTeams());
-
-    const handleUpdate = (e: Event) => {
-      const customEvent = e as CustomEvent<FavoriteTeam[]>;
-      if (customEvent.detail) {
-        setFavorites(customEvent.detail);
-      } else {
-        setFavorites(getFavoriteTeams());
-      }
-    };
-
-    window.addEventListener(FAVORITES_EVENT, handleUpdate);
-    return () => window.removeEventListener(FAVORITES_EVENT, handleUpdate);
-  }, []);
+  const { value: storedFavorites, hydrated: mounted } = useStoredJson(
+    FAVORITES_STORAGE_KEY, emptyFavorites, FAVORITES_EVENT
+  );
+  const favorites = Array.isArray(storedFavorites) ? storedFavorites : emptyFavorites;
 
   if (!mounted || favorites.length === 0) return null;
 

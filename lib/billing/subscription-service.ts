@@ -103,7 +103,7 @@ export async function syncLeagueSubscription(
       if (insertError) return { success: false, error: insertError.message };
       return { success: true, subscriptionId: inserted.id };
     }
-  } catch (err: any) {
-    return { success: false, error: err?.message ?? "Error inesperado en sync" };
+  } catch (err: unknown) {
+    return { success: false, error: err instanceof Error ? err.message : "Error inesperado en sync" };
   }
 }

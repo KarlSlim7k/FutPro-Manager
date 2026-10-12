@@ -7,7 +7,8 @@ export interface FavoriteTeam {
   logoUrl?: string | null;
 }
 
-const STORAGE_KEY = "futpro_favorite_teams";
+export const FAVORITES_STORAGE_KEY = "futpro_favorite_teams";
+const STORAGE_KEY = FAVORITES_STORAGE_KEY;
 export const FAVORITES_EVENT = "futpro_favorites_updated";
 
 export function getFavoriteTeams(): FavoriteTeam[] {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import { PenTool, Check, RotateCcw, ShieldCheck, X } from "lucide-react";
 
 interface DigitalSignaturePadProps {
@@ -22,11 +22,11 @@ export function DigitalSignaturePad({
   const [hasDrawn, setHasDrawn] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  useEffect(() => {
-    if (existingSignatureUrl) {
-      setSignatureUrl(existingSignatureUrl);
-    }
-  }, [existingSignatureUrl]);
+  const [previousSignatureUrl, setPreviousSignatureUrl] = useState(existingSignatureUrl);
+  if (existingSignatureUrl !== previousSignatureUrl) {
+    setPreviousSignatureUrl(existingSignatureUrl);
+    setSignatureUrl(existingSignatureUrl ?? null);
+  }
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;

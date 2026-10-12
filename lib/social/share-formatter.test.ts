@@ -1,12 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  formatMatchShareText,
-  formatStandingsShareText,
-  formatTopScorerShareText,
-  formatTeamShareText,
-  buildWhatsAppShareUrl,
-  buildTwitterShareUrl,
-} from "./share-formatter";
+import { formatMatchShareText, formatStandingsShareText, formatTopScorerShareText, buildWhatsAppShareUrl, buildTwitterShareUrl } from "./share-formatter";
 
 describe("share-formatter", () => {
   it("formats match share text for finished match with score", () => {

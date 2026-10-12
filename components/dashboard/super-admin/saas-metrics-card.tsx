@@ -1,4 +1,4 @@
-import { TrendingUp, DollarSign, Users, AlertTriangle, ArrowUpRight } from "lucide-react";
+import { TrendingUp, DollarSign, Users, AlertTriangle } from "lucide-react";
 import type { SaaSBusinessMetrics } from "@/lib/billing/mrr-metrics";
 
 interface SaasMetricsCardProps {

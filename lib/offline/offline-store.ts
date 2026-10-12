@@ -169,7 +169,6 @@ export async function clearAllOfflineSynced(): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction([EVENTS_STORE, SCORES_STORE], "readwrite");
     const eventStore = tx.objectStore(EVENTS_STORE);
-    const scoreStore = tx.objectStore(SCORES_STORE);
 
     // Get all events and delete synced
     const reqEvents = eventStore.getAll();

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useEffect } from "react";
-import { Radio, Sparkles } from "lucide-react";
+import { Radio } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -113,9 +113,11 @@ export function PublicMatchEvents({
   const [activeFilter, setActiveFilter] = useState<EventFilter>("all");
   const [liveAlert, setLiveAlert] = useState<string | null>(null);
 
-  useEffect(() => {
+  const [previousEvents, setPreviousEvents] = useState(events);
+  if (events !== previousEvents) {
+    setPreviousEvents(events);
     setEventsList(events);
-  }, [events]);
+  }
 
   useEffect(() => {
     if (!matchId) return;

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TacticalBoard } from "@/components/teams/tactical-board";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions, isTeamStaff } from "@/lib/permissions/league-permissions";
+import type { RosterRegistration } from "@/lib/teams/roster-registration";
 
 interface TeamTacticsPageProps {
   params: Promise<{ slug: string; teamSlug: string }>;
@@ -66,9 +67,10 @@ export default async function TeamTacticsPage({ params }: TeamTacticsPageProps) 
       )
     `)
     .eq("team_id", team.id)
-    .eq("status", "active");
+    .eq("status", "active")
+    .returns<RosterRegistration[]>();
 
-  const players = (registrations || []).map((r: any) => ({
+  const players = (registrations || []).map((r) => ({
     id: r.players.id,
     full_name: r.players.full_name,
     preferred_number: r.jersey_number,

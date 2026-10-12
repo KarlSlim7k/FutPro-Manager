@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { QrCode, Search, CheckCircle2, AlertOctagon, X, ExternalLink, Loader2 } from "lucide-react";
+import { QrCode, Search, X } from "lucide-react";
 
 export function PlayerQrScanner() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [isVerifying, setIsVerifying] = useState(false);
+  const isVerifying = false;
 
   const handleVerify = () => {
     if (!query.trim()) return;

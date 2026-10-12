@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Compass, Plus, Trophy } from "lucide-react";
+import { ArrowLeft, Compass, Plus } from "lucide-react";
+import { BrandIcon } from "@/components/ui/brand-icon";
 import { PublicFooter } from "@/components/public/public-footer";
 import { FavoriteTeamsBar } from "@/components/favorites/favorite-teams-bar";
 import {
@@ -96,9 +97,7 @@ export default async function ExploreLeaguesPage({ searchParams }: SearchProps) 
           </Link>
 
           <Link href="/" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-md shadow-emerald-950">
-              <Trophy className="h-4 w-4 text-white" />
-            </div>
+            <BrandIcon />
             <span className="text-sm font-bold tracking-tight text-white">
               FutPro <span className="text-emerald-400">Manager</span>
             </span>

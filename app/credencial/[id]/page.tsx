@@ -1,8 +1,17 @@
-import { notFound } from "next/navigation";
-import { Shield, CheckCircle2, AlertOctagon, User } from "lucide-react";
+
+import { CheckCircle2, AlertOctagon } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { generatePlayerQrSvg } from "@/lib/id-card/player-id-token";
 import { PlayerCredentialCard } from "@/components/id-card/player-credential-card";
+import type { Player, Team, Season, League, PlayerTeamRegistration } from "@/types/database";
+
+type CredentialRegistration = Pick<PlayerTeamRegistration, "id" | "jersey_number" | "registered_at"> & {
+  status: PlayerTeamRegistration["status"] | "suspended";
+  players: Pick<Player, "id" | "full_name" | "photo_url" | "preferred_position" | "dominant_foot" | "status">;
+  teams: Pick<Team, "id" | "name" | "logo_url" | "slug">;
+  seasons: Pick<Season, "id" | "name" | "slug">;
+  leagues: Pick<League, "id" | "name" | "slug">;
+};
 
 interface CredentialPageProps {
   params: Promise<{ id: string }>;
@@ -51,6 +60,7 @@ export default async function CredentialVerificationPage({ params }: CredentialP
       )
     `)
     .eq("id", id)
+    .returns<CredentialRegistration[]>()
     .maybeSingle();
 
   if (regError || !registration) {
@@ -67,14 +77,14 @@ export default async function CredentialVerificationPage({ params }: CredentialP
     );
   }
 
-  const player = registration.players as any;
-  const team = registration.teams as any;
-  const season = registration.seasons as any;
-  const league = registration.leagues as any;
+  const player = registration.players;
+  const team = registration.teams;
+  const season = registration.seasons;
+  const league = registration.leagues;
 
   // Determine disciplinary status: player is active if both player and registration are active
   const isSuspended = registration.status === "suspended" || player.status === "suspended";
-  const displayStatus = isSuspended ? "suspended" : (registration.status as any);
+  const displayStatus = isSuspended ? "suspended" : registration.status;
 
   const verificationUrl = `https://futpromanager.com/credencial/${registration.id}`;
   const qrSvg = await generatePlayerQrSvg(verificationUrl);

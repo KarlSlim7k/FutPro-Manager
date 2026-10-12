@@ -1,4 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { League, Team, Player } from "@/types/database";
+
+type SearchLeague = Pick<League, "id" | "name" | "slug" | "logo_url">;
+type LeagueReference = Pick<League, "name" | "slug"> | null;
+type SearchTeam = Pick<Team, "id" | "name" | "slug" | "logo_url"> & { league: LeagueReference };
+type SearchPlayer = Pick<Player, "id" | "full_name" | "preferred_position"> & { league: LeagueReference };
 
 export interface GlobalSearchLeagueItem {
   id: string;
@@ -49,7 +55,8 @@ export async function performGlobalSearch(
     .eq("is_public", true)
     .eq("status", "active")
     .ilike("name", pattern)
-    .limit(limitPerCategory);
+    .limit(limitPerCategory)
+    .returns<SearchLeague[]>();
 
   // 2. Search teams
   const teamsPromise = supabase
@@ -64,7 +71,8 @@ export async function performGlobalSearch(
     .eq("leagues.is_public", true)
     .eq("leagues.status", "active")
     .ilike("name", pattern)
-    .limit(limitPerCategory);
+    .limit(limitPerCategory)
+    .returns<SearchTeam[]>();
 
   // 3. Search players
   const playersPromise = supabase
@@ -78,7 +86,8 @@ export async function performGlobalSearch(
     .eq("leagues.is_public", true)
     .eq("leagues.status", "active")
     .ilike("full_name", pattern)
-    .limit(limitPerCategory);
+    .limit(limitPerCategory)
+    .returns<SearchPlayer[]>();
 
   const [leaguesRes, teamsRes, playersRes] = await Promise.all([
     leaguesPromise,
@@ -86,14 +95,14 @@ export async function performGlobalSearch(
     playersPromise,
   ]);
 
-  const leagues: GlobalSearchLeagueItem[] = (leaguesRes.data ?? []).map((l: any) => ({
+  const leagues: GlobalSearchLeagueItem[] = (leaguesRes.data ?? []).map((l) => ({
     id: l.id,
     name: l.name,
     slug: l.slug,
     logoUrl: l.logo_url,
   }));
 
-  const teams: GlobalSearchTeamItem[] = (teamsRes.data ?? []).map((t: any) => ({
+  const teams: GlobalSearchTeamItem[] = (teamsRes.data ?? []).map((t) => ({
     id: t.id,
     name: t.name,
     slug: t.slug,
@@ -102,7 +111,7 @@ export async function performGlobalSearch(
     logoUrl: t.logo_url,
   }));
 
-  const players: GlobalSearchPlayerItem[] = (playersRes.data ?? []).map((p: any) => ({
+  const players: GlobalSearchPlayerItem[] = (playersRes.data ?? []).map((p) => ({
     id: p.id,
     fullName: p.full_name,
     position: p.preferred_position,

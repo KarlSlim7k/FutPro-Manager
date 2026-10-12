@@ -70,11 +70,11 @@ export async function verifyTeamCreationLimit(
     .in("status", ["trialing", "active"])
     .maybeSingle();
 
-  const planSlug = (sub?.plan as any)?.slug ?? "gratis";
+  const planSlug = (sub?.plan as { slug?: string } | null)?.slug ?? "gratis";
   const limits = getPlanLimits(planSlug);
 
   // 2. Count existing teams in league
-  const { count, error } = await supabase
+  const { count } = await supabase
     .from("teams")
     .select("id", { count: "exact", head: true })
     .eq("league_id", leagueId);
@@ -108,7 +108,7 @@ export async function verifySeasonCreationLimit(
     .in("status", ["trialing", "active"])
     .maybeSingle();
 
-  const planSlug = (sub?.plan as any)?.slug ?? "gratis";
+  const planSlug = (sub?.plan as { slug?: string } | null)?.slug ?? "gratis";
   const limits = getPlanLimits(planSlug);
 
   const { count } = await supabase

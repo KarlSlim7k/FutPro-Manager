@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, Copy, Check, Calendar, MapPin, Shirt, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { Users, Copy, Check } from "lucide-react";
 
 export type CallupPlayer = {
   id: string;
@@ -36,8 +36,6 @@ interface MatchCallupManagerProps {
 
 export function MatchCallupManager({
   teamName,
-  primaryColor,
-  secondaryColor,
   upcomingMatches,
   rosterPlayers,
 }: MatchCallupManagerProps) {

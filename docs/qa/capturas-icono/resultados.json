@@ -1,0 +1,101 @@
+[
+  {
+    "device": "desktop",
+    "route": "/",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "route": "/login",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "desktop",
+    "route": "/explorar",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "route": "/",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "route": "/login",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile",
+    "route": "/explorar",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile-small",
+    "route": "/",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile-small",
+    "route": "/login",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "device": "mobile-small",
+    "route": "/explorar",
+    "width": 36,
+    "height": 36,
+    "radius": "3.35544e+07px",
+    "source": "/_next/image?url=%2Ficons%2Ficon-192.png&w=96&q=75",
+    "loaded": true,
+    "overflow": false,
+    "errors": []
+  }
+]

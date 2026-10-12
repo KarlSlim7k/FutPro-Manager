@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DollarSign, Check, Copy, CheckCircle2, AlertCircle, Share2, Users, Wallet } from "lucide-react";
+import { Check, Copy, CheckCircle2, Wallet } from "lucide-react";
 
 export type CooperachaPlayer = {
   id: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertOctagon, CheckCircle2, ShieldAlert, Search, Filter, Loader2, Sparkles } from "lucide-react";
+import { AlertOctagon, CheckCircle2, ShieldAlert, Search, Loader2 } from "lucide-react";
 import type { PlayerCardRecord } from "@/lib/discipline/discipline-engine";
 import { togglePlayerSuspensionAction } from "@/app/dashboard/leagues/[slug]/seasons/[seasonSlug]/discipline/actions";
 
@@ -21,7 +21,7 @@ export function DisciplineTable({
   const [records, setRecords] = useState(initialRecords);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterType, setFilterType] = useState<"all" | "suspended" | "warning">("all");
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
   const [loadingPlayerId, setLoadingPlayerId] = useState<string | null>(null);
 
   const handleToggle = (record: PlayerCardRecord) => {

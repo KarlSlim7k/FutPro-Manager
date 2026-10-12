@@ -9,11 +9,9 @@ import {
   ShieldCheck,
   Trophy,
   Users,
-  Volleyball,
   Zap,
 } from "lucide-react";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { BrandIcon } from "@/components/ui/brand-icon";
 import { PublicFooter } from "@/components/public/public-footer";
 import { PublicDataError } from "@/components/public/public-data-error";
 import { FloatingWhatsAppButton } from "@/components/contact/floating-whatsapp-button";
@@ -190,9 +188,7 @@ export default async function Home() {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-950/80 backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <Link href="/" className="group flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 shadow-md shadow-emerald-950 transition group-hover:from-emerald-400 group-hover:to-teal-600">
-              <Volleyball className="h-5 w-5 text-white" aria-hidden />
-            </div>
+            <BrandIcon />
             <div>
               <span className="text-sm sm:text-base font-bold tracking-tight text-white">
                 FutPro <span className="text-emerald-400">Manager</span>

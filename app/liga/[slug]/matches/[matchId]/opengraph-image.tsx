@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- ImageResponse renders server-side images with Satori, which requires native img elements. */
 import { ImageResponse } from "next/og";
 import { createPublicClient } from "@/lib/supabase/public";
 

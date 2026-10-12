@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Shield, CheckCircle2, AlertOctagon, Printer, Share2 } from "lucide-react";
+import { Shield, CheckCircle2, AlertOctagon, Printer } from "lucide-react";
 
 interface PlayerCredentialCardProps {
   leagueName: string;
