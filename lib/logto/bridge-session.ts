@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { getLogtoContext } from '@logto/next/server-actions';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
@@ -9,6 +10,7 @@ import { describeError } from '@/lib/auth/describe-error';
 export interface BridgeResult {
   success: boolean;
   error?: string;
+  code?: 'email_unverified';
   email?: string | null;
   authUserId?: string;
 }
@@ -42,6 +44,12 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
     return { success: false, error: 'No email in Logto context' };
   }
 
+  // El verificado debe venir de la misma fuente que el correo.
+  const emailVerified =
+    (ctx.claims.email
+      ? (ctx.claims.email_verified as boolean | undefined)
+      : (ctx.userInfo as { email_verified?: boolean } | undefined)?.email_verified) === true;
+
   const name =
     (ctx.claims.name as string | undefined) ??
     (ctx.userInfo as { name?: string } | undefined)?.name ??
@@ -65,13 +73,20 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
   }
 
   let authUserId: string | null = null;
+  // Correo con el que se abre la sesión: siempre el de la cuenta vinculada.
+  let accountEmail = email;
 
   if (existing?.id) {
-    const { data } = await admin.auth.admin.getUserById(existing.id);
+    const { data, error: getUserError } = await admin.auth.admin.getUserById(existing.id);
     if (data?.user) {
       authUserId = data.user.id;
+      accountEmail = data.user.email ?? email;
       console.log('[bridgeSupabaseSession] Found existing auth user');
-    } else {
+    } else if (getUserError && getUserError.status !== 404) {
+      // Un fallo temporal no significa que el perfil sea huérfano: no borrarlo.
+      console.error('[bridgeSupabaseSession] Error loading auth user:', describeError(getUserError));
+      return { success: false, error: 'Failed to load auth user' };
+    } else if (emailVerified) {
       console.log('[bridgeSupabaseSession] Cleaning orphan profile without auth user');
       await admin.from('profiles').delete().eq('id', existing.id);
     }
@@ -84,6 +99,12 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
   const preferredRole = (rawRole && validRoles.includes(rawRole)) ? rawRole : null;
 
   if (!authUserId) {
+    // Vincular por correo solo si Logto confirma que pertenece al usuario.
+    if (!emailVerified) {
+      console.warn('[bridgeSupabaseSession] Email not verified in Logto, refusing to link');
+      return { success: false, code: 'email_unverified', error: 'Email not verified in Logto' };
+    }
+
     const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (listError) {
       console.error('[bridgeSupabaseSession] Error listing auth users:', describeError(listError));
@@ -93,6 +114,18 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
     );
     if (byEmail) {
       authUserId = byEmail.id;
+      if (!byEmail.email_confirmed_at) {
+        // Nadie demostró ser dueño de este registro: su contraseña pudo ponerla
+        // otra persona. Se invalida antes de confirmar la cuenta.
+        const { error: claimError } = await admin.auth.admin.updateUserById(byEmail.id, {
+          password: randomBytes(32).toString('base64url'),
+          email_confirm: true,
+        });
+        if (claimError) {
+          console.error('[bridgeSupabaseSession] Error claiming unconfirmed user:', describeError(claimError));
+          return { success: false, error: 'Failed to claim unconfirmed user' };
+        }
+      }
       console.log('[bridgeSupabaseSession] Reusing existing auth user by email');
     } else {
       const { data: created, error } = await admin.auth.admin.createUser({
@@ -167,11 +200,16 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
   // 3) Generar magiclink y verificar token_hash
   const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({
     type: 'magiclink',
-    email,
+    email: accountEmail,
   });
   if (linkError || !linkData?.properties) {
     console.error('[bridgeSupabaseSession] Error generating magic link:', describeError(linkError));
     return { success: false, error: linkError?.message ?? 'Failed to generate magic link' };
+  }
+
+  if (linkData.user?.id !== authUserId) {
+    console.error('[bridgeSupabaseSession] Magic link belongs to a different user');
+    return { success: false, error: 'Session user mismatch' };
   }
 
   const tokenHash = linkData.properties.hashed_token;
@@ -204,7 +242,7 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
     verifyError = error;
   } else if (emailOtp) {
     const { error } = await supabase.auth.verifyOtp({
-      email,
+      email: accountEmail,
       token: emailOtp,
       type: 'email',
     });

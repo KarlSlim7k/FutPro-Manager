@@ -37,7 +37,10 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    await bridgeSupabaseSession();
+    const result = await bridgeSupabaseSession();
+    if (result.code === 'email_unverified') {
+      redirect('/login?signed_out=1&error=email_unverified');
+    }
   } catch (err) {
     if (err && typeof err === 'object' && 'digest' in err) {
       throw err;

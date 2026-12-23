@@ -52,7 +52,7 @@ function mockAdmin({ verifyError = null as typeof leakyError | null } = {}) {
         listUsers: async () => ({ data: { users: [] }, error: leakyError }),
         createUser: async () => ({ data: { user: { id: userId } }, error: null }),
         generateLink: async () => ({
-          data: { properties: { hashed_token: "hash" } },
+          data: { properties: { hashed_token: "hash" }, user: { id: userId } },
           error: null,
         }),
       },
@@ -75,7 +75,7 @@ describe("bridgeSupabaseSession logging", () => {
     }
     vi.mocked(getLogtoContext).mockResolvedValue({
       isAuthenticated: true,
-      claims: { sub, email, name, phone_number: phone },
+      claims: { sub, email, email_verified: true, name, phone_number: phone },
       userInfo: { sub, email, name, phone_number: phone },
     } as unknown as Awaited<ReturnType<typeof getLogtoContext>>);
   });

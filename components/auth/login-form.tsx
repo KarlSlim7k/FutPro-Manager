@@ -103,12 +103,15 @@ export function LoginForm({
     if (authError === "oauth_failed") {
       return "No se pudo completar la autenticación con Google. Inténtalo nuevamente.";
     }
+    if (authError === "email_unverified") {
+      return "Verifica tu correo electrónico antes de iniciar sesión con esta cuenta.";
+    }
     return null;
   }, [suspendedNotice, authError]);
 
   const [error, setError] = useState<string | null>(initialError);
   const [success, setSuccess] = useState<string | null>(
-    signedOutNotice ? "Has cerrado sesión correctamente." : null
+    signedOutNotice && !authError ? "Has cerrado sesión correctamente." : null
   );
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
