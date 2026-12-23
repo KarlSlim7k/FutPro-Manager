@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { logtoConfig } from '@/app/logto';
 import { getSupabaseEnv } from '@/lib/supabase/env';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { describeError } from '@/lib/auth/describe-error';
 
 export interface BridgeResult {
   success: boolean;
@@ -21,10 +22,8 @@ export interface BridgeResult {
  */
 export async function bridgeSupabaseSession(): Promise<BridgeResult> {
   const ctx = await getLogtoContext(logtoConfig, { fetchUserInfo: true });
-  console.log('[bridgeSupabaseSession] Logto context debug:', {
+  console.log('[bridgeSupabaseSession] Logto context loaded:', {
     isAuthenticated: ctx.isAuthenticated,
-    claims: ctx.claims,
-    userInfo: ctx.userInfo,
   });
 
   if (!ctx.isAuthenticated || !ctx.claims?.sub) {
@@ -39,11 +38,9 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
     null;
 
   if (!email) {
-    console.warn('[bridgeSupabaseSession] No email found in Logto claims or userInfo for sub:', sub);
+    console.warn('[bridgeSupabaseSession] No email found in Logto claims or userInfo');
     return { success: false, error: 'No email in Logto context' };
   }
-
-  console.log('[bridgeSupabaseSession] Resolved email:', email, 'for sub:', sub);
 
   const name =
     (ctx.claims.name as string | undefined) ??
@@ -64,7 +61,7 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
     .maybeSingle();
 
   if (existingError) {
-    console.error('[bridgeSupabaseSession] Error querying existing profile:', existingError);
+    console.error('[bridgeSupabaseSession] Error querying existing profile:', describeError(existingError));
   }
 
   let authUserId: string | null = null;
@@ -73,9 +70,9 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
     const { data } = await admin.auth.admin.getUserById(existing.id);
     if (data?.user) {
       authUserId = data.user.id;
-      console.log('[bridgeSupabaseSession] Found existing auth user:', authUserId);
+      console.log('[bridgeSupabaseSession] Found existing auth user');
     } else {
-      console.log('[bridgeSupabaseSession] Cleaning orphan profile without auth user:', existing.id);
+      console.log('[bridgeSupabaseSession] Cleaning orphan profile without auth user');
       await admin.from('profiles').delete().eq('id', existing.id);
     }
   }
@@ -89,14 +86,14 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
   if (!authUserId) {
     const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (listError) {
-      console.error('[bridgeSupabaseSession] Error listing auth users:', listError);
+      console.error('[bridgeSupabaseSession] Error listing auth users:', describeError(listError));
     }
     const byEmail = listed?.users?.find(
       (u) => u.email?.toLowerCase() === email.toLowerCase()
     );
     if (byEmail) {
       authUserId = byEmail.id;
-      console.log('[bridgeSupabaseSession] Reusing existing auth user by email:', authUserId);
+      console.log('[bridgeSupabaseSession] Reusing existing auth user by email');
     } else {
       const { data: created, error } = await admin.auth.admin.createUser({
         email,
@@ -108,11 +105,11 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
         },
       });
       if (error || !created?.user) {
-        console.error('[bridgeSupabaseSession] Error creating shadow auth user:', error);
+        console.error('[bridgeSupabaseSession] Error creating shadow auth user:', describeError(error));
         return { success: false, error: error?.message ?? 'Failed to create auth user' };
       }
       authUserId = created.user.id;
-      console.log('[bridgeSupabaseSession] Created shadow auth user:', authUserId);
+      console.log('[bridgeSupabaseSession] Created shadow auth user');
     }
 
     const { data: profileByAuth } = await admin
@@ -143,7 +140,7 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
       { onConflict: 'id' }
     );
     if (upsertError) {
-      console.error('[bridgeSupabaseSession] Error upserting profile:', upsertError);
+      console.error('[bridgeSupabaseSession] Error upserting profile:', describeError(upsertError));
     }
   } else if (existing) {
     const updates: Record<string, unknown> = {};
@@ -173,7 +170,7 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
     email,
   });
   if (linkError || !linkData?.properties) {
-    console.error('[bridgeSupabaseSession] Error generating magic link:', linkError);
+    console.error('[bridgeSupabaseSession] Error generating magic link:', describeError(linkError));
     return { success: false, error: linkError?.message ?? 'Failed to generate magic link' };
   }
 
@@ -215,10 +212,10 @@ export async function bridgeSupabaseSession(): Promise<BridgeResult> {
   }
 
   if (verifyError) {
-    console.error('[bridgeSupabaseSession] Error verifying OTP:', verifyError);
+    console.error('[bridgeSupabaseSession] Error verifying OTP:', describeError(verifyError));
     return { success: false, error: verifyError.message };
   }
 
-  console.log('[bridgeSupabaseSession] Successfully established Supabase session for:', email);
+  console.log('[bridgeSupabaseSession] Successfully established Supabase session');
   return { success: true, email, authUserId };
 }

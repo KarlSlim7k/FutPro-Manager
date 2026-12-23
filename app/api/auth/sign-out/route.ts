@@ -4,6 +4,7 @@ import LogtoClient from '@logto/next/server-actions';
 import { createServerClient } from '@supabase/ssr';
 import { logtoConfig } from '@/app/logto';
 import { getSupabaseEnv } from '@/lib/supabase/env';
+import { describeError } from '@/lib/auth/describe-error';
 
 async function performSignOut(request: NextRequest) {
   const cookieStore = await cookies();
@@ -25,7 +26,7 @@ async function performSignOut(request: NextRequest) {
     });
     await supabase.auth.signOut();
   } catch (err) {
-    console.warn('[sign-out] Error en supabase.auth.signOut:', err);
+    console.warn('[sign-out] Error en supabase.auth.signOut:', describeError(err));
   }
 
   // 2. Destruir explícitamente todas las cookies de autenticación de Supabase y Logto
@@ -59,7 +60,7 @@ async function performSignOut(request: NextRequest) {
       const client = new LogtoClient(logtoConfig);
       logtoNavigateUrl = await client.handleSignOut(postLogoutRedirectUri);
     } catch (err) {
-      console.warn('[sign-out] Logto handleSignOut no retornó URL OIDC:', err);
+      console.warn('[sign-out] Logto handleSignOut no retornó URL OIDC:', describeError(err));
     }
   }
 

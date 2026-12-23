@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import type { NextRequest } from 'next/server';
 import { logtoConfig } from '../logto';
 import { bridgeSupabaseSession } from '@/lib/logto/bridge-session';
+import { describeError } from '@/lib/auth/describe-error';
 
 /**
  * Callback Logto Fase 2+: además de cerrar el login Logto, crea/vincula un
@@ -16,7 +17,11 @@ export async function GET(request: NextRequest) {
   // Si el proveedor OAuth devolvió error o el usuario canceló
   const errorParam = searchParams.get('error');
   if (errorParam) {
-    console.warn('[callback] OAuth provider error:', errorParam, searchParams.get('error_description'));
+    // Los parámetros vienen de la URL: solo se registra un código con formato OAuth.
+    console.warn(
+      '[callback] OAuth provider error:',
+      /^[a-z_]{1,64}$/.test(errorParam) ? errorParam : 'unrecognized'
+    );
     const code = errorParam === 'access_denied' ? 'cancelled' : 'oauth_failed';
     redirect(`/login?error=${code}`);
   }
@@ -27,7 +32,7 @@ export async function GET(request: NextRequest) {
     if (err && typeof err === 'object' && 'digest' in err) {
       throw err;
     }
-    console.error('[callback] Error in handleSignIn:', err);
+    console.error('[callback] Error in handleSignIn:', describeError(err));
     redirect('/login?error=oauth_failed');
   }
 
@@ -37,7 +42,7 @@ export async function GET(request: NextRequest) {
     if (err && typeof err === 'object' && 'digest' in err) {
       throw err;
     }
-    console.error('[callback] Error in bridgeSupabaseSession:', err);
+    console.error('[callback] Error in bridgeSupabaseSession:', describeError(err));
     // Fallback: el auto-puente en proxy.ts lo recuperará
   }
 

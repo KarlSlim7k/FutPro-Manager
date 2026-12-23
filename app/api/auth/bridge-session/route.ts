@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import type { NextRequest } from 'next/server';
 import { bridgeSupabaseSession } from '@/lib/logto/bridge-session';
+import { describeError } from '@/lib/auth/describe-error';
 
 /**
  * Endpoint de auto-puente:
@@ -19,7 +20,8 @@ export async function GET(request: NextRequest) {
   try {
     const result = await bridgeSupabaseSession();
     if (!result.success) {
-      console.warn('[bridge-session route] Bridge failed:', result.error);
+      // `result.error` puede citar el correo; el puente ya registra el código.
+      console.warn('[bridge-session route] Bridge failed');
       redirect('/login');
     }
   } catch (err) {
@@ -27,7 +29,7 @@ export async function GET(request: NextRequest) {
     if (err && typeof err === 'object' && 'digest' in err) {
       throw err;
     }
-    console.error('[bridge-session route] Error:', err);
+    console.error('[bridge-session route] Error:', describeError(err));
     redirect('/login');
   }
 
