@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { LogtoSignInButton } from "./logto-buttons";
+import { GoogleSignInButton } from "./google-sign-in-button";
 import {
   calculatePasswordStrength,
   mapAuthError,
@@ -443,8 +443,9 @@ export function LoginForm({
 
             {/* Registro rápido con Google respetando el rol seleccionado */}
             <div className="pt-2">
-              <LogtoSignInButton
+              <GoogleSignInButton
                 rolePreference={selectedRole}
+                onError={setError}
                 label={`Registrarse con Google como ${
                   ROLE_OPTIONS.find((opt) => opt.id === selectedRole)?.label || "Usuario"
                 }`}
@@ -712,7 +713,7 @@ export function LoginForm({
                 o accede con
               </span>
             </div>
-            <LogtoSignInButton label="Iniciar sesión con Google" />
+            <GoogleSignInButton label="Iniciar sesión con Google" onError={setError} />
           </div>
         )}
 
