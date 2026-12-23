@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { GoogleSignInButton } from "./google-sign-in-button";
 import {
   calculatePasswordStrength,
   mapAuthError,
@@ -103,6 +102,12 @@ export function LoginForm({
     if (authError === "oauth_failed") {
       return "No se pudo completar la autenticación con Google. Inténtalo nuevamente.";
     }
+    if (authError === "link_invalid") {
+      return "El enlace no es válido o ya caducó. Si tu cuenta sigue sin confirmar, inicia sesión para pedir otro correo.";
+    }
+    if (authError === "confirm_other_device") {
+      return "No pudimos iniciar tu sesión desde el enlace. Si acabas de confirmar tu correo, entra con tu contraseña.";
+    }
     if (authError === "email_unverified") {
       return "Verifica tu correo electrónico antes de iniciar sesión con esta cuenta.";
     }
@@ -114,6 +119,7 @@ export function LoginForm({
     signedOutNotice && !authError ? "Has cerrado sesión correctamente." : null
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [needsConfirmation, setNeedsConfirmation] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -136,6 +142,7 @@ export function LoginForm({
     setMode(next);
     setError(null);
     setSuccess(null);
+    setNeedsConfirmation(false);
     if (onModeChange) {
       onModeChange(next);
     }
@@ -146,6 +153,29 @@ export function LoginForm({
     }
   }
 
+  const resendConfirmation = async () => {
+    if (isLoading) return;
+    setIsLoading(true);
+    setError(null);
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (resendError) {
+        setError(mapAuthError(resendError.message));
+      } else {
+        setNeedsConfirmation(false);
+        setSuccess("Te enviamos un nuevo enlace de confirmación. Revisa también tu carpeta de spam.");
+      }
+    } catch (error) {
+      setError(mapAuthError(error instanceof Error ? error.message : "Failed to fetch"));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -153,6 +183,7 @@ export function LoginForm({
     try {
       setError(null);
       setSuccess(null);
+      setNeedsConfirmation(false);
 
       if (isForgotPassword) {
         if (!email || !email.includes("@")) {
@@ -161,7 +192,7 @@ export function LoginForm({
         }
 
         setIsLoading(true);
-        const redirectTo = `${window.location.origin}/update-password`;
+        const redirectTo = `${window.location.origin}/auth/callback?next=/update-password`;
         const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo,
         });
@@ -202,6 +233,7 @@ export function LoginForm({
 
         if (signInError) {
           setError(mapAuthError(signInError.message));
+          setNeedsConfirmation(signInError.code === "email_not_confirmed");
           setIsLoading(false);
           return;
         }
@@ -240,7 +272,7 @@ export function LoginForm({
         }
 
         setIsLoading(true);
-        const emailRedirectTo = `${window.location.origin}/dashboard`;
+        const emailRedirectTo = `${window.location.origin}/auth/callback`;
         const { data, error: signUpError } = await supabase.auth.signUp({
           email,
           password,
@@ -254,41 +286,28 @@ export function LoginForm({
           },
         });
 
-        if (signUpError) {
-          const msg = signUpError.message?.toLowerCase() || "";
-          if (msg.includes("user already registered") || msg.includes("already registered")) {
-            setSuccess(
-              "Si la dirección de correo es nueva, te enviamos un enlace de activación (revisa también tu carpeta de spam). Si ya tenías una cuenta, puedes iniciar sesión o recuperar tu contraseña."
-            );
-            switchMode("login");
-            setPassword("");
-            setConfirmPassword("");
-            setIsLoading(false);
-            return;
-          }
+        const alreadyRegistered = signUpError?.message
+          ?.toLowerCase()
+          .includes("already registered");
+        if (signUpError && !alreadyRegistered) {
           setError(mapAuthError(signUpError.message));
           setIsLoading(false);
           return;
         }
 
+        // El rol elegido (`role_preference`) se aplica en el servidor al abrir el panel.
         if (data.session) {
-          if (data.user) {
-            try {
-              await supabase
-                .from("profiles")
-                .update({ global_role: selectedRole })
-                .eq("id", data.user.id);
-            } catch {}
-          }
           router.replace("/dashboard");
           router.refresh();
           return;
         }
 
-        setSuccess(
-          "¡Cuenta creada exitosamente! Te enviamos un correo con un enlace de activación (revisa también tu carpeta de spam). Confírmalo para comenzar a gestionar tu liga."
-        );
+        // `switchMode` limpia los avisos: el mensaje se muestra después. Es el mismo
+        // para correos ya registrados, que Supabase no distingue en su respuesta.
         switchMode("login");
+        setSuccess(
+          "Revisa tu correo (también la carpeta de spam): si la dirección es nueva, te enviamos un enlace para activar tu cuenta. Si ya tenías una, inicia sesión o recupera tu contraseña."
+        );
         setPassword("");
         setConfirmPassword("");
         setIsLoading(false);
@@ -438,25 +457,6 @@ export function LoginForm({
                     </button>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* Registro rápido con Google respetando el rol seleccionado */}
-            <div className="pt-2">
-              <GoogleSignInButton
-                rolePreference={selectedRole}
-                onError={setError}
-                label={`Registrarse con Google como ${
-                  ROLE_OPTIONS.find((opt) => opt.id === selectedRole)?.label || "Usuario"
-                }`}
-              />
-              <div className="relative my-3.5 flex items-center justify-center">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <span className="relative bg-white px-2.5 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
-                  o con correo y contraseña
-                </span>
               </div>
             </div>
           </div>
@@ -661,7 +661,19 @@ export function LoginForm({
         {error && (
           <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 animate-enter-fade-scale">
             <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
-            <p className="leading-relaxed font-medium">{error}</p>
+            <div className="space-y-1.5">
+              <p className="leading-relaxed font-medium">{error}</p>
+              {needsConfirmation && (
+                <button
+                  type="button"
+                  onClick={resendConfirmation}
+                  disabled={isLoading}
+                  className="font-semibold underline underline-offset-2 hover:text-red-900 disabled:opacity-60"
+                >
+                  Reenviar correo de confirmación
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -701,21 +713,6 @@ export function LoginForm({
             </>
           )}
         </Button>
-
-        {/* Acceso social en Iniciar Sesión */}
-        {isLogin && (
-          <div className="pt-1">
-            <div className="relative my-3 flex items-center justify-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200" />
-              </div>
-              <span className="relative bg-white px-2.5 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
-                o accede con
-              </span>
-            </div>
-            <GoogleSignInButton label="Iniciar sesión con Google" onError={setError} />
-          </div>
-        )}
 
         {/* Pie y acciones secundarias */}
         {isForgotPassword ? (

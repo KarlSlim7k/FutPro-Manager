@@ -122,7 +122,19 @@ export function mapAuthError(message: string): string {
     return "La contraseña debe tener al menos 6 caracteres.";
   }
 
-  if (normalized.includes("rate limit") || normalized.includes("too many requests")) {
+  if (normalized.includes("should be different from the old password")) {
+    return "La nueva contraseña debe ser distinta de la anterior.";
+  }
+
+  if (normalized.includes("session missing") || normalized.includes("session_not_found")) {
+    return "Tu enlace de recuperación caducó. Solicita uno nuevo.";
+  }
+
+  if (
+    normalized.includes("rate limit") ||
+    normalized.includes("too many requests") ||
+    normalized.includes("for security purposes")
+  ) {
     return "Demasiados intentos. Por favor espera unos minutos antes de volver a intentar.";
   }
 

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
+import { mapAuthError } from "@/lib/auth/auth-utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,17 +25,10 @@ export default function UpdatePasswordPage() {
     let isMounted = true;
 
     async function initRecovery() {
-      // Si llega un code de intercambio PKCE en la query string
-      if (typeof window !== "undefined") {
-        const params = new URLSearchParams(window.location.search);
-        const code = params.get("code");
-        if (code) {
-          try {
-            await supabase.auth.exchangeCodeForSession(code);
-          } catch {
-            // Continuar verificación con getUser
-          }
-        }
+      // Un enlace fallido no debe mostrar el formulario de otra sesión ya abierta.
+      if (new URLSearchParams(window.location.search).has("error")) {
+        setIsVerifyingSession(false);
+        return;
       }
 
       const { data: { user } } = await supabase.auth.getUser();
@@ -48,7 +42,7 @@ export default function UpdatePasswordPage() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event: string, session: unknown) => {
       if (event === "PASSWORD_RECOVERY" || session) {
-        if (isMounted) {
+        if (isMounted && !new URLSearchParams(window.location.search).has("error")) {
           setHasValidSession(true);
           setIsVerifyingSession(false);
         }
@@ -83,7 +77,7 @@ export default function UpdatePasswordPage() {
     });
 
     if (updateError) {
-      setError(updateError.message || "No se pudo actualizar la contraseña. Inténtalo de nuevo.");
+      setError(mapAuthError(updateError.message));
       setIsLoading(false);
       return;
     }
@@ -125,7 +119,7 @@ export default function UpdatePasswordPage() {
               </div>
               <h2 className="text-lg font-semibold text-gray-900">Enlace no válido o expirado</h2>
               <p className="text-sm text-gray-600">
-                El enlace de recuperación ha caducado o no se detectó una sesión válida. Solicita uno nuevo para continuar.
+                El enlace caducó, ya se usó o se abrió en otro navegador. Solicita uno nuevo y ábrelo en este mismo dispositivo.
               </p>
               <div className="pt-2">
                 <Link

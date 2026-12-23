@@ -106,6 +106,16 @@ describe("auth-utils", () => {
 
     it("maps rate limit error", () => {
       expect(mapAuthError("Rate limit exceeded. Too many requests.")).toContain("Demasiados intentos");
+      expect(
+        mapAuthError("For security purposes, you can only request this after 52 seconds.")
+      ).toContain("Demasiados intentos");
+    });
+
+    it("maps password update errors", () => {
+      expect(
+        mapAuthError("New password should be different from the old password.")
+      ).toContain("distinta de la anterior");
+      expect(mapAuthError("Auth session missing!")).toContain("Solicita uno nuevo");
     });
   });
 });
