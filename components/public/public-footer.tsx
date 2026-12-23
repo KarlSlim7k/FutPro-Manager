@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { BrandIcon } from "@/components/ui/brand-icon";
 import { CookieSettingsButton } from "@/components/privacy/cookie-settings-button";
 import { buildWhatsAppLink } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -32,15 +33,18 @@ export function PublicFooter({
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-5">
           {/* Brand Column */}
           <div className="col-span-2 lg:col-span-2">
-            <Eyebrow
-              tone={isDark ? "brand" : "brand"}
-              className={cn(
-                "text-sm tracking-[0.18em]",
-                isDark && "text-emerald-400"
-              )}
-            >
-              FutPro Manager
-            </Eyebrow>
+            <Link href="/" className="inline-flex items-center gap-3">
+              <BrandIcon />
+              <Eyebrow
+                tone={isDark ? "brand" : "brand"}
+                className={cn(
+                  "text-sm tracking-[0.18em]",
+                  isDark && "text-emerald-400"
+                )}
+              >
+                FutPro Manager
+              </Eyebrow>
+            </Link>
             <p
               className={cn(
                 "mt-3 max-w-sm text-sm",

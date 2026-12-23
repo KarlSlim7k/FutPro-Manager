@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Eyebrow } from "@/components/ui/eyebrow";
+import { BrandIcon } from "@/components/ui/brand-icon";
 import { cn } from "@/lib/utils";
 import {
   getNavigationForRole,
@@ -22,11 +23,16 @@ export function DashboardSidebar({ role = "viewer" }: DashboardSidebarProps) {
   return (
     <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-r md:border-gray-800 md:bg-gray-950 md:text-gray-100">
       <div className="px-6 py-8">
-        <Eyebrow className="tracking-[0.18em] text-emerald-400">
-          FutPro Manager
-        </Eyebrow>
-        <h2 className="mt-2 text-lg font-semibold text-white">Dashboard</h2>
-        <p className="mt-0.5 text-xs text-emerald-400/80 font-medium">
+        <Link href="/dashboard" className="flex items-center gap-3">
+          <BrandIcon />
+          <div className="min-w-0">
+            <Eyebrow className="tracking-[0.16em] text-emerald-400">
+              FutPro Manager
+            </Eyebrow>
+            <h2 className="mt-0.5 text-base font-semibold text-white">Dashboard</h2>
+          </div>
+        </Link>
+        <p className="mt-3 text-xs text-emerald-400/80 font-medium">
           {roleLabel}
         </p>
       </div>

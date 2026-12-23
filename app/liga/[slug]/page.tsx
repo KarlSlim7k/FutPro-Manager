@@ -55,7 +55,7 @@ export async function generateMetadata({
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 640, height: 640 }],
+      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary",

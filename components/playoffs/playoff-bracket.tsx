@@ -45,11 +45,7 @@ function TeamRow({
           {team.logo_url ? (
             <Image src={team.logo_url} alt={team.name} fill className="object-cover" />
           ) : (
-            <div className={`flex h-full w-full items-center justify-center text-[10px] font-semibold ${
-              isDark ? "text-gray-400" : "text-gray-500"
-            }`}>
-              {team.name.charAt(0).toUpperCase()}
-            </div>
+            <Image src="/brand/team-placeholder.png" alt={team.name} fill className="object-cover" />
           )}
         </div>
         <TextLink

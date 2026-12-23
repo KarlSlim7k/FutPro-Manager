@@ -43,9 +43,12 @@ export function FavoriteTeamsBar() {
                 className="h-5 w-5 rounded object-contain"
               />
             ) : (
-              <span className="flex h-5 w-5 items-center justify-center rounded bg-emerald-500/20 text-[10px] font-bold text-emerald-400">
-                {team.name.charAt(0)}
-              </span>
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src="/brand/team-placeholder.png"
+                alt={team.name}
+                className="h-5 w-5 rounded object-cover"
+              />
             )}
             <Link
               href={`/liga/${team.leagueSlug}/teams/${team.slug}`}

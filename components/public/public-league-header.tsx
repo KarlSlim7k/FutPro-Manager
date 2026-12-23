@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PublicShareButton } from "@/components/public/public-share-button";
@@ -10,8 +11,20 @@ type PublicLeagueHeaderProps = {
 
 export function PublicLeagueHeader({ league }: PublicLeagueHeaderProps) {
   return (
-    <div className="relative rounded-2xl border border-white/10 bg-slate-900/70 p-5 sm:p-6 backdrop-blur-xl shadow-xl text-white">
-      <div className="space-y-3">
+    <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#022c22] p-5 sm:p-6 shadow-xl text-white">
+      <Image
+        src="/brand/league-banner-default.png"
+        alt=""
+        fill
+        priority
+        sizes="(max-width: 1024px) 100vw, 1024px"
+        className="object-cover object-center opacity-55 pointer-events-none select-none"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#022c22]/90 via-[#022c22]/75 to-[#022c22]/45"
+      />
+      <div className="relative z-10 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/explorar"
