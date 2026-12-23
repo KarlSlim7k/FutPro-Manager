@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -13,7 +14,7 @@ import type { Team } from "@/types/database";
 
 export const revalidate = 60;
 
-type TeamItem = Pick<Team, "id" | "name" | "slug" | "status">;
+type TeamItem = Pick<Team, "id" | "name" | "slug" | "status" | "logo_url">;
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 640, height: 640 }],
+      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
@@ -55,7 +56,7 @@ export default async function PublicTeamsPage({ params }: Props) {
 
   const { data: teamsData } = await supabase
     .from("teams")
-    .select("id, name, slug, status")
+    .select("id, name, slug, status, logo_url")
     .eq("league_id", league.id)
     .order("name", { ascending: true });
 
@@ -87,8 +88,23 @@ export default async function PublicTeamsPage({ params }: Props) {
                 className="group flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900/60 p-4 shadow-lg backdrop-blur-xl transition-all duration-300 hover:border-emerald-500/30 hover:bg-slate-900/80 hover:shadow-emerald-950/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 border border-white/10 text-emerald-400 font-bold group-hover:bg-emerald-500/20 group-hover:border-emerald-500/30 transition-colors">
-                    {team.name.charAt(0).toUpperCase()}
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
+                    {team.logo_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={team.logo_url}
+                        alt={`Logo de ${team.name}`}
+                        className="h-full w-full object-contain p-0.5"
+                      />
+                    ) : (
+                      <Image
+                        src="/brand/team-placeholder.png"
+                        alt={`Escudo genérico de ${team.name}`}
+                        width={40}
+                        height={40}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
                   </div>
                   <span className="font-semibold text-white group-hover:text-emerald-400 transition-colors truncate">
                     {team.name}

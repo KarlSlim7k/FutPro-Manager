@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: QuinielaPageProps): Promise<M
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 640, height: 640 }],
+      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
   };
 }

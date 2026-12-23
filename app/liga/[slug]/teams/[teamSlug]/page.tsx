@@ -149,7 +149,7 @@ export async function generateMetadata({ params }: PublicTeamDetailPageProps): P
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 640, height: 640 }],
+      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary",
@@ -266,19 +266,26 @@ export default async function PublicTeamDetailPage({ params, searchParams }: Pub
                 <p className="mt-1 text-sm text-gray-200">{String(team.founded_year)}</p>
               </div>
             ) : null}
-            {team.logo_url ? (
-              <div className="sm:col-span-2">
-                <Eyebrow className="text-emerald-400">Logo</Eyebrow>
-                <div className="mt-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="sm:col-span-2">
+              <Eyebrow className="text-emerald-400">Escudo</Eyebrow>
+              <div className="mt-2">
+                {team.logo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={team.logo_url}
                     alt={`Logo de ${team.name}`}
                     className="h-24 w-24 rounded-xl border border-white/10 bg-white/5 object-contain p-2"
                   />
-                </div>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src="/brand/team-placeholder.png"
+                    alt={`Escudo genérico de ${team.name}`}
+                    className="h-24 w-24 rounded-xl border border-white/10 bg-gray-100 object-cover"
+                  />
+                )}
               </div>
-            ) : null}
+            </div>
             {team.primary_color ? (
               <div>
                 <Eyebrow className="text-emerald-400">Color primario</Eyebrow>
