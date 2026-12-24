@@ -228,7 +228,7 @@ export default async function Image({
             <span>Estadísticas de Goleo</span>
             <span>Equipos y Plantillas</span>
           </div>
-          <span style={{ color: "#ffffff", fontWeight: 700 }}>futpro.app</span>
+          <span style={{ color: "#ffffff", fontWeight: 700 }}>futpro.ks7k.dev</span>
         </div>
       </div>
     ),

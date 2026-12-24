@@ -2,6 +2,7 @@
 import { CheckCircle2, OctagonAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { generatePlayerQrSvg } from "@/lib/id-card/player-id-token";
+import { SITE_URL } from "@/lib/site";
 import { BrandLockup } from "@/components/ui/brand-icon";
 import { PublicShell } from "@/components/public/public-shell";
 import { PlayerCredentialCard } from "@/components/id-card/player-credential-card";
@@ -91,7 +92,7 @@ export default async function CredentialVerificationPage({ params }: CredentialP
   const isSuspended = registration.status === "suspended" || player.status === "suspended";
   const displayStatus = isSuspended ? "suspended" : registration.status;
 
-  const verificationUrl = `https://futpromanager.com/credencial/${registration.id}`;
+  const verificationUrl = `${SITE_URL}/credencial/${registration.id}`;
   const qrSvg = await generatePlayerQrSvg(verificationUrl);
 
   const folioNumber = `FUT-${registration.id.slice(0, 8).toUpperCase()}`;

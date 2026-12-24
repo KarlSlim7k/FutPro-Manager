@@ -72,5 +72,5 @@ Bienvenido a **FutPro Manager**, la plataforma para administrar y seguir ligas a
 ## ¿Necesitas ayuda?
 
 * Para dudas sobre tu liga o equipo, contacta a tu **administrador de liga**.
-* Para temas de la plataforma, usa el [formulario de contacto](https://futpromanager.com/contacto) público.
-* Consulta los [términos](https://futpromanager.com/terminos) y el [aviso de privacidad](https://futpromanager.com/privacidad).
+* Para temas de la plataforma, usa el [formulario de contacto](https://futpro.ks7k.dev/contacto) público.
+* Consulta los [términos](https://futpro.ks7k.dev/terminos) y el [aviso de privacidad](https://futpro.ks7k.dev/privacidad).

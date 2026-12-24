@@ -37,7 +37,7 @@ npm run dev                  # http://localhost:3000
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase (requerida) |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave anónima/publishable (requerida) |
-| `NEXT_PUBLIC_SITE_URL` | URL base pública (metadata, OpenGraph) |
+| `NEXT_PUBLIC_SITE_URL` | URL base pública (metadata, OpenGraph y QR de credenciales). Producción: `https://futpro.ks7k.dev` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Correo público de contacto/soporte |
 | `NEXT_PUBLIC_CDN_DOMAIN` | Opcional: dominio CDN para media (`resolveCdnMediaUrl`) |
 

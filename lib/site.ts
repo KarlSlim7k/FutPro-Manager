@@ -2,6 +2,11 @@
 // WhatsApp is intentionally unconfigured: the dedicated business number
 // is pending, so the UI renders WhatsApp entry points as "Próximamente".
 
+/** Dirección pública del sitio, sin barra final. La usan los QR impresos. */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://futpro.ks7k.dev"
+).replace(/\/+$/, "");
+
 export const CONTACT_EMAIL =
   process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "contacto@futpromanager.com";
 

@@ -51,7 +51,7 @@ export async function GET(
     return new NextResponse("Error al consultar partidos del equipo", { status: 500 });
   }
 
-  const origin = request.nextUrl.origin || "https://futpro-manager.com";
+  const origin = request.nextUrl.origin;
 
   const icsMatches: IcsMatchItem[] = matches.map((m) => {
     const venue = m.venue_id ? venueMap.get(m.venue_id) : undefined;

@@ -52,20 +52,21 @@ async function performSignOut(request: NextRequest) {
   }
 
   // 3. Manejar revocación y fin de sesión OIDC en Logto
-  const postLogoutRedirectUri = `${logtoConfig.baseUrl}/login?signed_out=1`;
+  // Solo con sesión de Logto: su servidor rechaza los dominios que no tiene registrados.
+  const loginUrl = `${request.nextUrl.origin}/login?signed_out=1`;
+  const hasLogtoSession = allCookies.some((c) => c.name.startsWith('logto'));
   let logtoNavigateUrl: string | null = null;
 
-  if (logtoConfig.appSecret && logtoConfig.cookieSecret) {
+  if (hasLogtoSession && logtoConfig.appSecret && logtoConfig.cookieSecret) {
     try {
       const client = new LogtoClient(logtoConfig);
-      logtoNavigateUrl = await client.handleSignOut(postLogoutRedirectUri);
+      logtoNavigateUrl = await client.handleSignOut(loginUrl);
     } catch (err) {
       console.warn('[sign-out] Logto handleSignOut no retornó URL OIDC:', describeError(err));
     }
   }
 
-  const destination = logtoNavigateUrl || `${logtoConfig.baseUrl}/login?signed_out=1`;
-  const response = NextResponse.redirect(new URL(destination, request.url));
+  const response = NextResponse.redirect(logtoNavigateUrl ?? loginUrl);
 
   // 4. Adjuntar cabeceras Set-Cookie para expirar cookies en el navegador inmediatamente
   for (const name of cookiesToClear) {
