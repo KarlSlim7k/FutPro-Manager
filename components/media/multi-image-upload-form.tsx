@@ -2,7 +2,9 @@
 
 import { useActionState, useRef, useState } from "react";
 import Image from "next/image";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { formatCount } from "@/lib/labels/plural";
 import type { BatchUploadState } from "@/app/dashboard/leagues/[slug]/media/actions";
 
 interface MultiImageUploadFormProps {
@@ -104,7 +106,7 @@ export function MultiImageUploadForm({
       {previews.length > 0 ? (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-gray-700">
-            <span>{previews.length} archivo(s) seleccionado(s)</span>
+            <span>{formatCount(previews.length, "archivo seleccionado", "archivos seleccionados")}</span>
             <button
               type="button"
               onClick={handleClearAll}
@@ -130,18 +132,18 @@ export function MultiImageUploadForm({
                     unoptimized
                   />
                 </div>
-                <p className="mt-1 truncate px-1 text-[11px] font-medium text-gray-800" title={preview.name}>
+                <p className="mt-1 truncate px-1 text-xs font-medium text-gray-800" title={preview.name}>
                   {preview.name}
                 </p>
-                <p className="text-[10px] text-gray-500">{(preview.size / 1024).toFixed(0)} KB</p>
+                <p className="text-xs tabular-nums text-gray-600">{(preview.size / 1024).toFixed(0)} KB</p>
 
                 <button
                   type="button"
                   onClick={() => handleRemoveFile(index)}
                   aria-label={`Quitar imagen ${preview.name}`}
-                  className="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 p-1 text-white opacity-90 transition hover:bg-black active:bg-black/80 touch-manipulation group-hover:opacity-100"
+                  className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center rounded-lg bg-black/60 p-1 text-white opacity-90 transition-colors duration-150 hover:bg-black active:bg-black/80 touch-manipulation group-hover:opacity-100 sm:h-8 sm:w-8"
                 >
-                  ✕
+                  <X className="h-4 w-4" aria-hidden />
                 </button>
               </div>
             ))}
@@ -152,8 +154,10 @@ export function MultiImageUploadForm({
       <div className="flex items-center gap-3">
         <Button type="submit" className="min-h-[44px] touch-manipulation text-sm" disabled={pending || selectedFiles.length === 0}>
           {pending
-            ? `Subiendo ${selectedFiles.length} imagen(es)...`
-            : `${buttonText} (${selectedFiles.length})`}
+            ? `Subiendo ${formatCount(selectedFiles.length, "imagen", "imágenes")}...`
+            : selectedFiles.length > 0
+            ? `${buttonText} (${selectedFiles.length})`
+            : buttonText}
         </Button>
       </div>
 

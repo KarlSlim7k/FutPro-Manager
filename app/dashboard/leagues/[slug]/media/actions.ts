@@ -51,6 +51,28 @@ export async function updateLeagueLogoAction(
 
 export type CleanupMediaState = { success: boolean; message: string | null; cleanedCount?: number };
 
+const PAGE_SIZE = 1000;
+
+/**
+ * Lee todas las filas por páginas. Avanza según lo recibido y termina solo con una
+ * página vacía: la API puede devolver menos filas de las pedidas sin haber acabado.
+ */
+async function fetchAllRows<T>(
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: { code?: string; message: string } | null }>
+) {
+  const rows: T[] = [];
+  for (;;) {
+    const from = rows.length;
+    const { data, error } = await fetchPage(from, from + PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    if (!data?.length) return { data: rows, error: null };
+    rows.push(...data);
+  }
+}
+
 /**
  * Elimina archivos huérfanos: uploads de la liga cuya ruta ya no referencia
  * ningún logo/foto actual (logos reemplazados o entidades eliminadas).
@@ -69,15 +91,39 @@ export async function cleanupOrphanMediaAction(
   if (!league) return { success: false, message: "Liga no encontrada." };
 
   const permissions = await getLeaguePermissions({ supabase, userId: user.id, leagueId: league.id });
-  if (!permissions.canManageLeague) return { success: false, message: "No tienes permisos para limpiar archivos." };
+  if (!permissions.canManageLeague) return { success: false, message: "No tienes permisos para borrar archivos." };
 
   const graceCutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  const [{ data: uploads }, { data: teams }, { data: players }] = await Promise.all([
-    supabase.from("media_uploads").select("id, bucket, path, created_at").eq("league_id", league.id).lt("created_at", graceCutoff),
-    supabase.from("teams").select("logo_url").eq("league_id", league.id),
-    supabase.from("players").select("photo_url").eq("league_id", league.id),
+  // Solo logos y fotos: la galería no la referencia ninguna entidad y no debe borrarse aquí
+  const [uploadsResult, teamsResult, playersResult] = await Promise.all([
+    supabase
+      .from("media_uploads")
+      .select("id, bucket, path, created_at")
+      .eq("league_id", league.id)
+      .in("entity_type", ["league", "team", "player"])
+      .lt("created_at", graceCutoff),
+    fetchAllRows((from, to) =>
+      supabase.from("teams").select("logo_url").eq("league_id", league.id).order("id").range(from, to)
+    ),
+    fetchAllRows((from, to) =>
+      supabase.from("players").select("photo_url").eq("league_id", league.id).order("id").range(from, to)
+    ),
   ]);
+
+  // Sin saber qué está en uso no se borra nada
+  const loadError = uploadsResult.error ?? teamsResult.error ?? playersResult.error;
+  if (loadError) {
+    console.error("Archivos sin usar: no se pudo revisar el uso", {
+      code: loadError.code,
+      message: loadError.message,
+    });
+    return { success: false, message: "No se pudo revisar qué archivos están en uso. No se borró nada." };
+  }
+
+  const uploads = uploadsResult.data;
+  const teams = teamsResult.data;
+  const players = playersResult.data;
 
   const referenced = new Set<string>();
   const liveUrls = [
@@ -123,8 +169,8 @@ export async function cleanupOrphanMediaAction(
     success: true,
     message:
       cleanedCount === 0
-        ? "No se encontraron archivos huérfanos para limpiar."
-        : `Se limpiaron ${cleanedCount} archivo(s) huérfano(s).`,
+        ? "No hay archivos sin usar para borrar."
+        : `Archivos sin usar borrados: ${cleanedCount}.`,
     cleanedCount,
   };
 }
@@ -228,7 +274,7 @@ export async function uploadBatchLeagueMediaAction(
     success: uploadedCount > 0,
     message:
       uploadedCount === files.length
-        ? `Se subieron ${uploadedCount} archivo(s) correctamente.`
+        ? `Archivos subidos: ${uploadedCount}.`
         : uploadedCount > 0
         ? `Se subieron ${uploadedCount} de ${files.length} archivos. Algunos fueron omitidos por formato o tamaño.`
         : "No se pudo subir ningún archivo. Verifica que sean imágenes JPG, PNG o WebP menores a 4 MB.",
