@@ -50,6 +50,12 @@ npm run dev                  # http://localhost:3000
 * Para probar con datos: `supabase/migrations/20260916090000_tercertiempo_seed.sql` (seed de liga de demostración).
 * El primer `super_admin` se asigna **por SQL administrativo** sobre `profiles.global_role`.
 
+### Correos de acceso
+
+* Plantillas en `supabase/templates/` (el asunto es el `<title>`). Se copian a mano en Supabase, **Authentication → Emails**: `confirmation.html` en *Confirm sign up* y `recovery.html` en *Reset password*.
+* Los enlaces usan `token_hash` y pasan por `/auth/callback`, así que funcionan en cualquier dispositivo. Siempre llevan al **Site URL**, también los que se piden desde un preview o en local.
+* Primero se publica `/auth/callback` en producción y después se pegan las plantillas; al revés, los enlaces dan 404.
+
 ## 3. Estructura del repositorio
 
 ```txt
