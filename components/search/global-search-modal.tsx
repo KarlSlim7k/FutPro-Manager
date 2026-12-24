@@ -318,7 +318,7 @@ function SearchDialog({ onClose, variant }: { onClose: () => void; variant: Sear
                   <button
                     key={player.id}
                     type="button"
-                    onClick={() => handleSelect(`/credencial/${player.id}`)}
+                    onClick={() => handleSelect(`/liga/${player.leagueSlug}/players/${player.id}`)}
                     className={s.item}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -335,7 +335,7 @@ function SearchDialog({ onClose, variant }: { onClose: () => void; variant: Sear
                       </div>
                     </div>
                     <span className={s.action}>
-                      Credencial QR →
+                      Ver perfil →
                     </span>
                   </button>
                 ))}
