@@ -11,6 +11,14 @@ import { AuditRetentionForm } from "@/components/audit/audit-retention-form";
 import { parseAuditAction, parseAuditEntityType } from "@/lib/audit/audit-filters";
 import { filterAuditLogsByQuery } from "@/lib/audit/audit-search";
 import { AuditLogTable, type AuditLogRow } from "@/components/audit/audit-log-table";
+import {
+  AUDIT_PAGE_SIZE,
+  AUDIT_SEARCH_LIMIT,
+  AuditPagination,
+  buildAuditPageHref,
+  parseAuditPage,
+} from "@/components/audit/audit-pagination";
+import { formatCount } from "@/lib/labels/plural";
 
 interface AuditPageProps {
   params: Promise<{ slug: string }>;
@@ -56,8 +64,8 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
         <PageHeader
           backHref={`/dashboard/leagues/${league.slug}`}
           backLabel="Volver a la liga"
-          title="Auditoria"
-          description={`Auditoria de ${league.name}`}
+          title="Auditoría"
+          description={`Auditoría de ${league.name}`}
         />
         <Card>
           <CardHeader>
@@ -65,7 +73,7 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
           </CardHeader>
           <CardContent>
             <p className="text-sm text-gray-600">
-              Solo los administradores de la liga pueden ver los registros de auditoria.
+              Solo los administradores de la liga pueden ver los registros de auditoría.
             </p>
           </CardContent>
         </Card>
@@ -98,12 +106,23 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
   const filterFrom = (currentFrom && mexicoDayStartIso(currentFrom)) || undefined;
   const filterTo = (currentTo && mexicoDayEndIso(currentTo)) || undefined;
 
+  const page = parseAuditPage(sp.page);
+  const basePath = `/dashboard/leagues/${league.slug}/audit`;
+  const filters = {
+    action: filterAction,
+    entityType: filterEntityType,
+    actorId: filterActorId,
+    from: currentFrom,
+    to: currentTo,
+    q: filterQuery,
+  };
+
   let query = supabase
     .from("audit_logs")
-    .select("id, actor_id, action, entity_type, entity_id, metadata, created_at")
+    .select("id, actor_id, action, entity_type, entity_id, metadata, created_at", { count: "exact" })
     .eq("league_id", league.id)
     .order("created_at", { ascending: false })
-    .limit(100);
+    .order("id", { ascending: false });
 
   if (filterAction) query = query.eq("action", filterAction);
   if (filterEntityType) query = query.eq("entity_type", filterEntityType);
@@ -111,16 +130,31 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
   if (filterFrom) query = query.gte("created_at", filterFrom);
   if (filterTo) query = query.lte("created_at", filterTo);
 
-  const { data: logsData, error: logsError } = await query;
+  // La búsqueda de texto se aplica en memoria: con `q` se revisa un bloque grande y
+  // se pagina después; sin `q` pagina la base.
+  const offset = (page - 1) * AUDIT_PAGE_SIZE;
+  const {
+    data: logsData,
+    error: logsError,
+    count,
+  } = await (filterQuery
+    ? query.limit(AUDIT_SEARCH_LIMIT)
+    : query.range(offset, offset + AUDIT_PAGE_SIZE - 1));
+
+  // PGRST103: la página pedida queda fuera del total.
+  if (logsError?.code === "PGRST103" && page > 1) {
+    redirect(buildAuditPageHref(basePath, filters, 1));
+  }
 
   if (logsError) {
+    console.error("[league-audit] registros", { code: logsError.code, message: logsError.message });
     return (
       <section className="space-y-6">
         <PageHeader
           backHref={`/dashboard/leagues/${league.slug}`}
           backLabel="Volver a la liga"
-          title="Auditoria"
-          description={`Historial de acciones administrativas de ${league.name}`}
+          title="Auditoría"
+          description={`Cambios hechos en ${league.name}`}
         />
         <AuditLogFilters
           currentAction={filterAction}
@@ -131,14 +165,23 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
           slug={league.slug}
         />
         <EmptyState
-          title="Error al cargar registros"
-          description="No fue posible cargar los registros de auditoria. Intenta nuevamente."
+          title="No se pudieron cargar los registros"
+          description="Recarga la página para intentarlo de nuevo"
         />
       </section>
     );
   }
 
-  const logs = logsData ?? [];
+  const fetched = (logsData ?? []).map((log) => ({
+    ...log,
+    metadata: (log.metadata as Record<string, unknown>) ?? {},
+  }));
+  const matched = filterAuditLogsByQuery(fetched, filterQuery);
+  const total = filterQuery ? matched.length : (count ?? matched.length);
+  const logs = filterQuery ? matched.slice(offset, offset + AUDIT_PAGE_SIZE) : matched;
+  if (page > 1 && logs.length === 0) redirect(buildAuditPageHref(basePath, filters, 1));
+  // Con `q`: cuántos registros se revisaron cuando quedaron otros fuera.
+  const searchedOnly = filterQuery && (count ?? 0) > fetched.length ? fetched.length : null;
   const actorIds = [
     ...new Set(logs.map((l) => l.actor_id).filter((id): id is string => id !== null)),
   ];
@@ -156,31 +199,27 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
     }
   }
 
-  const auditLogRows: AuditLogRow[] = filterAuditLogsByQuery(
-    logs.map((log) => {
-      const profile = log.actor_id ? profilesMap.get(log.actor_id) : undefined;
-      const actorDisplayName = profile?.full_name ?? profile?.display_name ?? null;
-      return {
-        id: log.id,
-        actor_id: log.actor_id,
-        action: log.action,
-        entity_type: log.entity_type,
-        entity_id: log.entity_id,
-        metadata: (log.metadata as Record<string, unknown>) ?? {},
-        created_at: log.created_at,
-        actorDisplayName,
-      };
-    }),
-    filterQuery
-  );
+  const auditLogRows: AuditLogRow[] = logs.map((log) => {
+    const profile = log.actor_id ? profilesMap.get(log.actor_id) : undefined;
+    return {
+      id: log.id,
+      actor_id: log.actor_id,
+      action: log.action,
+      entity_type: log.entity_type,
+      entity_id: log.entity_id,
+      metadata: log.metadata,
+      created_at: log.created_at,
+      actorDisplayName: profile?.full_name ?? profile?.display_name ?? null,
+    };
+  });
 
   return (
     <section className="space-y-6">
       <PageHeader
         backHref={`/dashboard/leagues/${league.slug}`}
         backLabel="Volver a la liga"
-        title="Auditoria"
-        description={`Historial de acciones administrativas de ${league.name}`}
+        title="Auditoría"
+        description={`Cambios hechos en ${league.name}`}
       />
       <AuditLogFilters
         currentAction={filterAction}
@@ -191,13 +230,15 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
         currentQuery={filterQuery}
         slug={league.slug}
       />
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">
-          {logs.length === 100
-            ? "Mostrando los primeros 100 registros. Aplica filtros para acotar los resultados."
-            : `${logs.length} registro(s).`}
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm tabular-nums text-gray-600">
+          {formatCount(total, "registro", "registros")}
+          {searchedOnly === null
+            ? ""
+            : ` · La búsqueda revisa solo los ${searchedOnly.toLocaleString("es-MX")} más recientes`}
         </p>
         <TextLink
+          className="min-h-11 shrink-0 md:min-h-0"
           href={`/dashboard/leagues/${league.slug}/audit/export${
             (() => {
               const params = new URLSearchParams();
@@ -218,11 +259,12 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
       {auditLogRows.length === 0 ? (
         <EmptyState
           title="Sin registros"
-          description="No hay registros de auditoria que coincidan con los filtros seleccionados."
+          description="No hay registros de auditoría que coincidan con los filtros seleccionados."
         />
       ) : (
         <AuditLogTable logs={auditLogRows} />
       )}
+      <AuditPagination basePath={basePath} filters={filters} page={page} total={total} />
       {permissions.canManageAuditLogs ? <AuditRetentionForm leagueSlug={league.slug} /> : null}
     </section>
   );

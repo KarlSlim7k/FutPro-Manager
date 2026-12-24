@@ -5,7 +5,7 @@ interface AuditMetadataPreviewProps {
 export function AuditMetadataPreview({ metadata }: AuditMetadataPreviewProps) {
   const entries = Object.entries(metadata).slice(0, 5);
   if (entries.length === 0) {
-    return <span className="text-xs text-gray-400">Sin detalles</span>;
+    return <span className="text-xs text-gray-500">Sin detalles</span>;
   }
   return (
     <dl className="space-y-0.5 text-xs">
@@ -14,7 +14,7 @@ export function AuditMetadataPreview({ metadata }: AuditMetadataPreviewProps) {
           <dt className="text-gray-500 shrink-0">{key}:</dt>
           <dd className="text-gray-700 break-all">
             {value === null || value === undefined
-              ? "-"
+              ? "—"
               : typeof value === "object"
                 ? "[objeto]"
                 : String(value)}

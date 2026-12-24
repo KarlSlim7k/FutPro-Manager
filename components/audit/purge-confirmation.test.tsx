@@ -4,13 +4,21 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GlobalAuditRetention } from "./global-audit-retention";
 import { ContactRetention } from "@/components/contact/contact-retention";
+import { AuditRetentionForm } from "./audit-retention-form";
 
-const mocks = vi.hoisted(() => ({ purgeAudit: vi.fn(), purgeContact: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  purgeAudit: vi.fn(),
+  purgeContact: vi.fn(),
+  purgeLeague: vi.fn(),
+}));
 vi.mock("@/app/dashboard/audit/actions", () => ({
   purgeGlobalAuditLogsAction: mocks.purgeAudit,
 }));
 vi.mock("@/app/dashboard/contact-messages/actions", () => ({
   purgeContactMessagesAction: mocks.purgeContact,
+}));
+vi.mock("@/app/dashboard/leagues/[slug]/audit/actions", () => ({
+  purgeAuditLogsAction: mocks.purgeLeague,
 }));
 
 const auditStats = {
@@ -79,5 +87,46 @@ describe("confirmación al purgar", () => {
     confirm.mockReturnValue(true);
     await clickSubmit();
     expect(mocks.purgeContact).toHaveBeenCalledTimes(1);
+  });
+
+  function chooseDays(days: string) {
+    const select = container.querySelector<HTMLSelectElement>("select[name=days]");
+    if (select) select.value = days;
+  }
+
+  it("auditoría de liga: cancelar no envía nada", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await act(async () => root.render(<AuditRetentionForm leagueSlug="liga-uno" />));
+    await clickSubmit();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(mocks.purgeLeague).not.toHaveBeenCalled();
+  });
+
+  it("auditoría de liga: aceptar envía los días elegidos y el aviso dice qué se borra", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    mocks.purgeLeague.mockResolvedValue({ success: true, message: "ok" });
+    await act(async () => root.render(<AuditRetentionForm leagueSlug="liga-uno" />));
+    chooseDays("90");
+    await clickSubmit();
+    const message = String(confirm.mock.calls[0][0]);
+    expect(message).toContain("registros de auditoría de esta liga");
+    expect(message).toContain("90 días");
+    expect(message).toContain("no se puede deshacer");
+    expect(mocks.purgeLeague).toHaveBeenCalledTimes(1);
+    expect(mocks.purgeLeague.mock.calls[0][0]).toBe("liga-uno");
+    expect((mocks.purgeLeague.mock.calls[0][2] as FormData).get("days")).toBe("90");
+  });
+
+  it("auditoría de liga: mientras borra el botón dice Borrando y queda deshabilitado", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    let finish: (value: unknown) => void = () => {};
+    mocks.purgeLeague.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await act(async () => root.render(<AuditRetentionForm leagueSlug="liga-uno" />));
+    await clickSubmit();
+    const button = container.querySelector<HTMLButtonElement>("button[type=submit]");
+    expect(button?.textContent).toBe("Borrando…");
+    expect(button?.disabled).toBe(true);
+    await act(async () => finish({ success: true, message: "ok" }));
+    expect(button?.textContent).toBe("Borrar registros antiguos");
   });
 });

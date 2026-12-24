@@ -20,7 +20,7 @@ export function PlanLimitPaywall({ item, check }: PlanLimitPaywallProps) {
   return (
     <Card className="sm:p-6">
       <section aria-labelledby="plan-limit-title" className="max-w-2xl">
-        <Lock className="h-5 w-5 text-emerald-700" strokeWidth={1.75} aria-hidden />
+        <Lock className="h-4 w-4 text-gray-500" aria-hidden />
         <h2 id="plan-limit-title" className="mt-3 text-lg font-semibold text-gray-900">
           Para {item} necesitas {alreadyOnPro ? "un plan más grande" : "el Plan Pro"}
         </h2>
@@ -38,7 +38,7 @@ export function PlanLimitPaywall({ item, check }: PlanLimitPaywallProps) {
 
         <Link
           href="/contacto"
-          className="mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-medium text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+          className="mt-5 inline-flex h-11 items-center justify-center rounded-lg bg-emerald-700 px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
         >
           {alreadyOnPro ? "Solicitar cambio de plan" : "Solicitar el Plan Pro"}
         </Link>

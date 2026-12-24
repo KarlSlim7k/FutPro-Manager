@@ -1,4 +1,5 @@
 import { StatusBadge, type StatusBadgeVariant } from "@/components/ui/status-badge";
+import { formatAuditAction } from "@/lib/labels/audit-action-labels";
 
 const actionVariantMap: Record<string, StatusBadgeVariant> = {
   "member.role_updated": "info",
@@ -36,5 +37,9 @@ interface AuditActionBadgeProps {
 
 export function AuditActionBadge({ action }: AuditActionBadgeProps) {
   const variant = actionVariantMap[action] ?? "neutral";
-  return <StatusBadge variant={variant}>{action}</StatusBadge>;
+  return (
+    <StatusBadge variant={variant} title={action}>
+      {formatAuditAction(action)}
+    </StatusBadge>
+  );
 }

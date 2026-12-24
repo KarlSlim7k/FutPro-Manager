@@ -29,7 +29,7 @@ export async function updateLeagueStatusAction(
     .maybeSingle();
 
   if (profile?.global_role !== "super_admin") {
-    return { success: false, message: "Solo super_admin puede cambiar estados de liga." };
+    return { success: false, message: "Solo un superadministrador puede cambiar el estado de una liga." };
   }
 
   if (!(LEAGUE_STATUSES as readonly string[]).includes(nextStatus)) {

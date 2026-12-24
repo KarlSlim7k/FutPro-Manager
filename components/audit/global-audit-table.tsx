@@ -1,7 +1,8 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { AuditActionBadge } from "@/components/audit/audit-action-badge";
+import { AuditRecordCard } from "@/components/audit/audit-record-card";
 import { AuditMetadataPreview } from "@/components/audit/audit-metadata-preview";
+import { formatAuditEntityType } from "@/components/audit/audit-labels";
 import { formatInstant } from "@/lib/dates/format-panel-date";
 
 export interface GlobalAuditRow {
@@ -30,41 +31,30 @@ function getActorLabel(log: GlobalAuditRow): string {
 export function GlobalAuditTable({ logs }: { logs: GlobalAuditRow[] }) {
   return (
     <>
-      <div className="space-y-3 md:hidden">
+      <ul className="space-y-2 md:hidden">
         {logs.map((log) => (
-          <Card key={log.id}>
-            <CardContent className="space-y-2 p-4 text-sm text-gray-700">
-              <p className="text-xs text-gray-500">{formatDateTime(log.created_at)}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                <AuditActionBadge action={log.action} />
-              </div>
-              <p className="text-xs text-gray-500">Liga: {log.leagueName ?? "—"}</p>
-              <div>
-                <Eyebrow as="span">Actor</Eyebrow>
-                <p className="mt-0.5">{getActorLabel(log)}</p>
-              </div>
-              <div>
-                <Eyebrow as="span">Entidad</Eyebrow>
-                <p className="mt-0.5">{log.entity_type}</p>
-              </div>
-              <div>
-                <Eyebrow as="span">Detalles</Eyebrow>
-                <div className="mt-0.5">
-                  <AuditMetadataPreview metadata={log.metadata} />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <AuditRecordCard
+            key={log.id}
+            action={log.action}
+            date={formatDateTime(log.created_at)}
+            summary={[getActorLabel(log), formatAuditEntityType(log.entity_type), log.leagueName]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            {Object.keys(log.metadata).length > 0 ? (
+              <AuditMetadataPreview metadata={log.metadata} />
+            ) : null}
+          </AuditRecordCard>
         ))}
-      </div>
+      </ul>
 
       <div className="hidden overflow-x-auto rounded-lg border border-gray-200 md:block">
         <table className="min-w-full divide-y divide-gray-200 bg-white text-sm">
           <thead className="bg-gray-50">
-            <tr className="text-left text-gray-500">
-              <th className="px-4 py-3"><Eyebrow as="span">Fecha/Hora</Eyebrow></th>
+            <tr className="text-left">
+              <th className="px-4 py-3"><Eyebrow as="span">Fecha y hora</Eyebrow></th>
               <th className="px-4 py-3"><Eyebrow as="span">Liga</Eyebrow></th>
-              <th className="px-4 py-3"><Eyebrow as="span">Actor</Eyebrow></th>
+              <th className="px-4 py-3"><Eyebrow as="span">Usuario</Eyebrow></th>
               <th className="px-4 py-3"><Eyebrow as="span">Acción</Eyebrow></th>
               <th className="px-4 py-3"><Eyebrow as="span">Entidad</Eyebrow></th>
               <th className="px-4 py-3"><Eyebrow as="span">Detalles</Eyebrow></th>
@@ -73,11 +63,11 @@ export function GlobalAuditTable({ logs }: { logs: GlobalAuditRow[] }) {
           <tbody className="divide-y divide-gray-100 text-gray-700">
             {logs.map((log) => (
               <tr key={log.id}>
-                <td className="whitespace-nowrap px-4 py-3 text-xs text-gray-500">{formatDateTime(log.created_at)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-gray-500">{formatDateTime(log.created_at)}</td>
                 <td className="px-4 py-3">{log.leagueName ?? "—"}</td>
                 <td className="px-4 py-3">{getActorLabel(log)}</td>
                 <td className="px-4 py-3"><AuditActionBadge action={log.action} /></td>
-                <td className="px-4 py-3">{log.entity_type}</td>
+                <td className="px-4 py-3">{formatAuditEntityType(log.entity_type)}</td>
                 <td className="max-w-xs px-4 py-3"><AuditMetadataPreview metadata={log.metadata} /></td>
               </tr>
             ))}

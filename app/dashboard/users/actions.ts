@@ -38,7 +38,7 @@ export async function listUsersViaRpcAction(params: {
     .maybeSingle();
 
   if (profile?.global_role !== "super_admin") {
-    return { users: [], error: "Solo super_admin puede listar usuarios." };
+    return { users: [], error: "Solo un superadministrador puede listar usuarios." };
   }
 
   // p_suspended va explicito (null = sin filtro): con los 5 argumentos solo coincide

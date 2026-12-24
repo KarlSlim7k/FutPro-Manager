@@ -4,12 +4,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Avatar } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { RoleBadge } from "@/components/members/role-badge";
+import { CopyIdButton } from "@/components/users/copy-id-button";
+import { USER_ROLE_BADGE_VARIANTS, USER_ROLE_LABELS } from "@/components/users/role-labels";
 import { createClient } from "@/lib/supabase/server";
 import { listUsersViaRpcAction } from "@/app/dashboard/users/actions";
 import { UserRoleControls, UserSuspensionControls } from "@/components/users/user-admin-controls";
 import type { AppRole } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { formatCount } from "@/lib/labels/plural";
 
 interface UsersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -34,6 +36,10 @@ function Unknown() {
   );
 }
 
+function RoleLabelBadge({ role }: { role: AppRole }) {
+  return <StatusBadge variant={USER_ROLE_BADGE_VARIANTS[role]}>{USER_ROLE_LABELS[role]}</StatusBadge>;
+}
+
 /** Suspendido se marca; activo no lleva marca; desconocido se ve como "—". */
 function AccountStatus({ isSuspended }: { isSuspended: boolean | null }) {
   if (isSuspended === null) {
@@ -44,6 +50,14 @@ function AccountStatus({ isSuspended }: { isSuspended: boolean | null }) {
     );
   }
   return isSuspended ? <StatusBadge variant="danger">Suspendido</StatusBadge> : null;
+}
+
+function filterChipClassName(active: boolean) {
+  return `inline-flex min-h-11 items-center rounded-lg border px-3 py-1.5 text-xs font-medium tabular-nums transition-colors duration-150 md:min-h-0 ${
+    active
+      ? "border-emerald-700 bg-emerald-700 text-white"
+      : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
+  }`;
 }
 
 function getString(sp: Record<string, string | string[] | undefined>, key: string) {
@@ -74,7 +88,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           backHref="/dashboard"
           backLabel="Volver al panel"
           title="Usuarios"
-          description="Directorio de usuarios registrados (solo super_admin)"
+          description="Quién tiene cuenta y qué puede hacer"
         />
         <Card>
           <CardHeader>
@@ -82,7 +96,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-gray-600">
-              Solo los super administradores pueden ver el directorio de usuarios.
+              Solo los superadministradores pueden ver la lista de usuarios.
             </p>
           </CardContent>
         </Card>
@@ -215,17 +229,13 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
         backHref="/dashboard"
         backLabel="Volver al panel"
         title="Usuarios"
-        description="Directorio de usuarios registrados (solo super_admin)"
+        description="Quién tiene cuenta y qué puede hacer"
       />
 
       <div className="flex flex-wrap items-center gap-2">
         <a
           href="/dashboard/users"
-          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-            !filterRole
-              ? "border-emerald-600 bg-emerald-600 text-white"
-              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-          }`}
+          className={filterChipClassName(!filterRole)}
         >
           Todos
         </a>
@@ -236,13 +246,9 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
             <a
               key={role}
               href={`/dashboard/users?role=${role}`}
-              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                filterRole === role
-                  ? "border-emerald-600 bg-emerald-600 text-white"
-                  : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-              }`}
+              className={filterChipClassName(filterRole === role)}
             >
-              {typeof count === "number" ? `${role} (${count})` : role}
+              {typeof count === "number" ? `${USER_ROLE_LABELS[role]} (${count})` : USER_ROLE_LABELS[role]}
             </a>
           );
         })}
@@ -253,7 +259,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           role="status"
           className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
         >
-          <p className="font-semibold">Datos incompletos</p>
+          <p className="font-medium">Datos incompletos</p>
           <p className="mt-1">
             No se pudieron cargar el correo, el último acceso, las ligas ni el estado de cada
             cuenta; aparecen como «—». Mientras tanto no se puede suspender ni rehabilitar
@@ -264,10 +270,12 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
       ) : null}
 
       {loadFailed ? null : (
-        <p className="text-sm text-gray-500">
-          Mostrando {users.length} usuario(s)
-          {filterQuery ? ` que coinciden con "${filterQuery}"` : ""}
-          {users.length === PAGE_SIZE ? " (primeros 200; usa filtros para acotar)" : ""}.
+        <p className="text-sm tabular-nums text-gray-600">
+          {formatCount(users.length, "usuario", "usuarios")}
+          {filterQuery
+            ? ` ${users.length === 1 ? "coincide" : "coinciden"} con "${filterQuery}"`
+            : ""}
+          {users.length === PAGE_SIZE ? " · Primeros 200; usa los filtros para acotar" : ""}
         </p>
       )}
 
@@ -298,13 +306,13 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                     size="md"
                   />
                   <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-gray-900">
+                    <span className="block truncate text-sm font-medium text-gray-900">
                       {u.full_name ?? u.display_name ?? "Sin nombre"}
                     </span>
                     {u.email ? (
                       <a
                         href={`mailto:${u.email}`}
-                        className="block truncate text-xs text-emerald-700 hover:underline"
+                        className="block truncate py-3.5 text-xs text-emerald-700 hover:underline"
                       >
                         {u.email}
                       </a>
@@ -315,25 +323,25 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                     )}
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <RoleBadge role={u.global_role} />
+                    <RoleLabelBadge role={u.global_role} />
                     <AccountStatus isSuspended={u.is_suspended} />
                   </div>
                 </div>
 
                 <dl className="grid grid-cols-3 gap-2 text-xs">
                   <div className="min-w-0">
-                    <dt className="text-gray-500">Ligas</dt>
-                    <dd className="font-medium text-gray-900">
+                    <dt className="text-gray-600">Ligas</dt>
+                    <dd className="font-medium tabular-nums text-gray-900">
                       {u.league_memberships ?? <Unknown />}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-gray-500">Registro</dt>
-                    <dd className="font-medium text-gray-900">{formatDateTime(u.created_at)}</dd>
+                    <dt className="text-gray-600">Registro</dt>
+                    <dd className="font-medium tabular-nums text-gray-900">{formatDateTime(u.created_at)}</dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-gray-500">Último acceso</dt>
-                    <dd className="font-medium text-gray-900">
+                    <dt className="text-gray-600">Último acceso</dt>
+                    <dd className="font-medium tabular-nums text-gray-900">
                       {formatDateTime(u.last_sign_in_at) ?? <Unknown />}
                     </dd>
                   </div>
@@ -354,23 +362,23 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
           </div>
 
           {/* Desktop Table (md+) */}
-          <div className="hidden overflow-x-auto rounded-lg border border-gray-200 md:block">
+          <div className="hidden overflow-x-auto rounded-xl border border-gray-200 md:block">
             <table className="min-w-full divide-y divide-gray-200 bg-white text-sm">
-              <thead className="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
+              <thead className="bg-gray-50 text-left text-xs text-gray-600">
                 <tr>
-                  <th className="px-4 py-3">Usuario</th>
-                  <th className="px-4 py-3">Email</th>
-                  <th className="px-4 py-3">Rol global</th>
-                  <th className="px-4 py-3">Ligas</th>
-                  <th className="px-4 py-3">Registro</th>
-                  <th className="px-4 py-3">Último acceso</th>
-                  <th className="px-4 py-3">Administración</th>
+                  <th className="px-3 py-3 font-medium">Usuario</th>
+                  <th className="px-3 py-3 font-medium">Correo</th>
+                  <th className="px-3 py-3 font-medium">Rol global</th>
+                  <th className="px-3 py-3 font-medium">Ligas</th>
+                  <th className="px-3 py-3 font-medium">Registro</th>
+                  <th className="px-3 py-3 font-medium">Último acceso</th>
+                  <th className="px-3 py-3 font-medium">Administración</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-gray-700">
                 {users.map((u) => (
                   <tr key={u.id}>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar
                           src={u.avatar_url}
@@ -378,22 +386,25 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                           fallback={u.full_name ?? u.display_name ?? undefined}
                           size="sm"
                         />
-                        <div>
+                        <div className="min-w-36">
                           <span className="block font-medium text-gray-900">
                             {u.full_name ?? u.display_name ?? "Sin nombre"}
                           </span>
                           {u.phone ? (
-                            <span className="block text-[11px] text-gray-500">{u.phone}</span>
+                            <span className="block text-xs tabular-nums text-gray-500">{u.phone}</span>
                           ) : null}
-                          <span className="block font-mono text-[10px] text-gray-400">{u.id}</span>
+                          <CopyIdButton
+                            id={u.id}
+                            userName={u.full_name ?? u.display_name ?? "usuario sin nombre"}
+                          />
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       {u.email ? (
                         <a
                           href={`mailto:${u.email}`}
-                          className="text-emerald-700 hover:underline"
+                          className="block min-w-40 text-emerald-700 [overflow-wrap:anywhere] hover:underline"
                         >
                           {u.email}
                         </a>
@@ -401,16 +412,16 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
                         <Unknown />
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex flex-col items-start gap-1">
-                        <RoleBadge role={u.global_role} />
+                        <RoleLabelBadge role={u.global_role} />
                         <AccountStatus isSuspended={u.is_suspended} />
                       </div>
                     </td>
-                    <td className="px-4 py-3">{u.league_memberships ?? <Unknown />}</td>
-                    <td className="px-4 py-3">{formatDateTime(u.created_at)}</td>
-                    <td className="px-4 py-3">{formatDateTime(u.last_sign_in_at) ?? <Unknown />}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 tabular-nums">{u.league_memberships ?? <Unknown />}</td>
+                    <td className="px-3 py-3 tabular-nums">{formatDateTime(u.created_at)}</td>
+                    <td className="px-3 py-3 tabular-nums">{formatDateTime(u.last_sign_in_at) ?? <Unknown />}</td>
+                    <td className="px-3 py-3">
                       <div className="flex flex-col gap-2">
                         <UserRoleControls
                           targetUserId={u.id}

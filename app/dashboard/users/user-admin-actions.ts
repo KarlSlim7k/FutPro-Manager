@@ -23,19 +23,26 @@ async function requireSuperAdmin() {
   };
 }
 
+// Mensajes de la base que ya están escritos para la persona que usa el panel.
+const READABLE_RPC_ERRORS = ["No puedes suspender tu propia cuenta", "El usuario objetivo no existe"];
+
 function rpcErrorMessage(error: { message?: string } | null): string {
   const msg = error?.message ?? "";
+  console.error("[user-admin] fallo el RPC", { message: msg });
   if (msg.includes("unico super_admin") || msg.includes("último")) {
-    return "No puedes degradarte: eres el único super_admin activo.";
+    return "No puedes degradarte: eres el único superadministrador activo.";
   }
-  if (msg.includes("suspendido")) return "No puedes asignar super_admin a un usuario suspendido.";
-  if (msg.includes("ti mismo") || msg.includes("ti mismo")) {
+  if (msg.includes("suspendido")) {
+    return "No puedes hacer superadministrador a un usuario suspendido.";
+  }
+  if (msg.includes("ti mismo")) {
     return "No puedes realizar esta acción sobre tu propia cuenta.";
   }
   if (msg.includes("No puedes cambiar el rol de otro super_admin")) {
-    return "No puedes cambiar el rol de otro super_admin.";
+    return "No puedes cambiar el rol de otro superadministrador.";
   }
-  return msg || "No se pudo completar la operación.";
+  if (READABLE_RPC_ERRORS.includes(msg)) return msg;
+  return "No se pudo completar la operación.";
 }
 
 export async function assignSuperAdminAction(
@@ -43,7 +50,7 @@ export async function assignSuperAdminAction(
   formData: FormData
 ): Promise<UserAdminActionState> {
   const { supabase, userId } = await requireSuperAdmin();
-  if (!userId) return { success: false, message: "Solo super_admin puede asignar el rol." };
+  if (!userId) return { success: false, message: "Solo un superadministrador puede asignar este rol." };
 
   const targetId = String(formData.get("targetUserId") ?? "");
   const confirmPhrase = String(formData.get("confirmPhrase") ?? "").trim();
@@ -60,9 +67,9 @@ export async function assignSuperAdminAction(
 
   revalidatePath("/dashboard/users");
   if (data === "already") {
-    return { success: true, message: "El usuario ya tiene el rol super_admin." };
+    return { success: true, message: "El usuario ya es superadministrador." };
   }
-  return { success: true, message: "Rol super_admin asignado y auditado." };
+  return { success: true, message: "Superadministrador asignado y auditado." };
 }
 
 export async function setGlobalRoleAction(
@@ -70,7 +77,7 @@ export async function setGlobalRoleAction(
   formData: FormData
 ): Promise<UserAdminActionState> {
   const { supabase, userId } = await requireSuperAdmin();
-  if (!userId) return { success: false, message: "Solo super_admin puede cambiar roles." };
+  if (!userId) return { success: false, message: "Solo un superadministrador puede cambiar roles." };
 
   const targetId = String(formData.get("targetUserId") ?? "");
   const newRole = String(formData.get("newRole") ?? "") as AppRole;
@@ -97,7 +104,7 @@ export async function setUserSuspensionAction(
   suspended: boolean
 ): Promise<UserAdminActionState> {
   const { supabase, userId } = await requireSuperAdmin();
-  if (!userId) return { success: false, message: "Solo super_admin puede suspender cuentas." };
+  if (!userId) return { success: false, message: "Solo un superadministrador puede suspender cuentas." };
 
   const { data, error } = await supabase.rpc("admin_set_user_suspension", {
     p_target_user_id: targetUserId,

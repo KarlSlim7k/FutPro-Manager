@@ -44,7 +44,7 @@ export default async function ContactMessagesPage() {
           backHref="/dashboard"
           backLabel="Volver al panel"
           title="Mensajes de contacto"
-          description="Bandeja de entrada del formulario público (solo super_admin)"
+          description="Lo que llega desde el formulario de contacto"
         />
         <Card>
           <CardHeader>
@@ -52,7 +52,7 @@ export default async function ContactMessagesPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-gray-600">
-              Solo los super administradores pueden ver los mensajes de contacto.
+              Solo los superadministradores pueden ver los mensajes de contacto.
             </p>
           </CardContent>
         </Card>
@@ -68,6 +68,7 @@ export default async function ContactMessagesPage() {
     .order("created_at", { ascending: false })
     .limit(200);
 
+  if (error) console.error("[contact-messages] mensajes", { code: error.code, message: error.message });
   const messages = (error ? [] : (data ?? [])) as ContactMessageRow[];
   const stats = await getContactMessageStatsAction();
 
@@ -77,15 +78,15 @@ export default async function ContactMessagesPage() {
         backHref="/dashboard"
         backLabel="Volver al panel"
         title="Mensajes de contacto"
-        description="Bandeja de entrada del formulario público (solo super_admin)."
+        description="Lo que llega desde el formulario de contacto"
       />
 
       <ContactRetention stats={stats} />
 
       {error ? (
         <EmptyState
-          title="No fue posible cargar los mensajes"
-          description="La política RLS actual no permite lecturas autenticadas de contact_messages. Aplica la migración 20260917120000_admin_rpcs_super_admin.sql para habilitar la lectura para super_admin."
+          title="No se pudieron cargar los mensajes"
+          description="Recarga la página; si sigue igual, inténtalo de nuevo más tarde"
         />
       ) : messages.length === 0 ? (
         <EmptyState
@@ -98,16 +99,16 @@ export default async function ContactMessagesPage() {
             <div key={m.id} className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <span className="block font-semibold text-gray-900">{m.name}</span>
+                  <span className="block break-words font-medium text-gray-900">{m.name}</span>
                   <a
                     href={`mailto:${m.email}`}
-                    className="block truncate text-xs text-emerald-700 hover:underline"
+                    className="block truncate py-3.5 text-xs text-emerald-700 hover:underline md:py-0"
                   >
                     {m.email}
                   </a>
-                  {m.phone ? <span className="block text-xs text-gray-500">{m.phone}</span> : null}
+                  {m.phone ? <span className="block text-xs tabular-nums text-gray-600">{m.phone}</span> : null}
                 </div>
-                <span className="text-xs text-gray-400">{formatDateTime(m.created_at)}</span>
+                <span className="text-xs tabular-nums text-gray-500">{formatDateTime(m.created_at)}</span>
               </div>
               {m.league_name ? (
                 <p className="mt-2 text-xs font-medium text-gray-600">
@@ -118,7 +119,7 @@ export default async function ContactMessagesPage() {
             </div>
           ))}
           {messages.length === 200 ? (
-            <p className="text-xs text-gray-400">Mostrando los primeros 200 mensajes.</p>
+            <p className="text-xs text-gray-600">Mostrando los primeros 200 mensajes</p>
           ) : null}
         </div>
       )}

@@ -27,7 +27,7 @@ export default async function BroadcastPage() {
           backHref="/dashboard"
           backLabel="Volver al panel"
           title="Avisos globales"
-          description="Broadcast de notificaciones (solo super_admin)"
+          description="Un mensaje para todos o para un rol"
         />
         <Card>
           <CardHeader>
@@ -35,7 +35,7 @@ export default async function BroadcastPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-gray-600">
-              Solo los super administradores pueden enviar avisos globales.
+              Solo los superadministradores pueden enviar avisos globales.
             </p>
           </CardContent>
         </Card>
@@ -49,7 +49,7 @@ export default async function BroadcastPage() {
         backHref="/dashboard"
         backLabel="Volver al panel"
         title="Avisos globales"
-        description="Broadcast de notificaciones in-app a todos los usuarios o por rol (solo super_admin)."
+        description="Un mensaje para todos o para un rol"
       />
       <BroadcastForm />
     </section>
