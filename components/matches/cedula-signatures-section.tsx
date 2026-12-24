@@ -13,6 +13,9 @@ interface CedulaSignaturesSectionProps {
   matchId: string;
 }
 
+/** Espacio duro: el renglón del nombre queda en blanco sin perder su altura. */
+const BLANK_NAME = "\u00a0";
+
 export function CedulaSignaturesSection({
   headRefName,
   firstAstName,
@@ -31,36 +34,36 @@ export function CedulaSignaturesSection({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-center text-xs">
         <div className="flex flex-col items-center">
           <DigitalSignaturePad
-            roleName="Árbitro Central"
-            signatoryName={headRefName ?? "Árbitro Central"}
+            roleName="Árbitro central"
+            signatoryName={headRefName ?? "Árbitro central"}
             onSaveSignature={(sig) => setRefereeSig(sig)}
             existingSignatureUrl={refereeSig}
           />
-          <div className="border-t border-gray-800 pt-1 font-bold text-gray-900 truncate w-full mt-1">
-            {headRefName ?? "Árbitro Central"}
+          <div className="border-t border-gray-800 pt-1 font-medium text-gray-900 truncate w-full mt-1">
+            {headRefName ?? BLANK_NAME}
           </div>
-          <span className="text-[10px] text-gray-500 uppercase">Árbitro Central</span>
+          <span className="text-xs text-gray-600 print:text-[10px]">Árbitro central</span>
         </div>
 
         <div className="flex flex-col items-center">
-          <div className="border-t border-gray-800 pt-1 font-bold text-gray-900 truncate w-full mt-auto">
-            {firstAstName ?? "Primer Asistente"}
+          <div className="border-t border-gray-800 pt-1 font-medium text-gray-900 truncate w-full mt-auto">
+            {firstAstName ?? BLANK_NAME}
           </div>
-          <span className="text-[10px] text-gray-500 uppercase">Primer Asistente</span>
+          <span className="text-xs text-gray-600 print:text-[10px]">Primer asistente</span>
         </div>
 
         <div className="flex flex-col items-center">
-          <div className="border-t border-gray-800 pt-1 font-bold text-gray-900 truncate w-full mt-auto">
-            {secondAstName ?? "Segundo Asistente"}
+          <div className="border-t border-gray-800 pt-1 font-medium text-gray-900 truncate w-full mt-auto">
+            {secondAstName ?? BLANK_NAME}
           </div>
-          <span className="text-[10px] text-gray-500 uppercase">Segundo Asistente</span>
+          <span className="text-xs text-gray-600 print:text-[10px]">Segundo asistente</span>
         </div>
 
         <div className="flex flex-col items-center">
-          <div className="border-t border-gray-800 pt-1 font-bold text-gray-900 truncate w-full mt-auto">
-            {fourthOffName ?? "Cuarto Oficial"}
+          <div className="border-t border-gray-800 pt-1 font-medium text-gray-900 truncate w-full mt-auto">
+            {fourthOffName ?? BLANK_NAME}
           </div>
-          <span className="text-[10px] text-gray-500 uppercase">Cuarto Oficial</span>
+          <span className="text-xs text-gray-600 print:text-[10px]">Cuarto oficial</span>
         </div>
       </div>
 
@@ -73,10 +76,10 @@ export function CedulaSignaturesSection({
             onSaveSignature={(sig) => setHomeCapSig(sig)}
             existingSignatureUrl={homeCapSig}
           />
-          <div className="border-t border-gray-800 pt-1 font-bold text-gray-900 w-full mt-1">
-            Capitán / Delegado
+          <div className="border-t border-gray-800 pt-1 font-medium text-gray-900 w-full mt-1">
+            Capitán / delegado
           </div>
-          <span className="text-[10px] text-gray-500 uppercase">{homeTeamName}</span>
+          <span className="text-xs text-gray-600 print:text-[10px]">{homeTeamName}</span>
         </div>
 
         <div className="flex flex-col items-center">
@@ -86,10 +89,10 @@ export function CedulaSignaturesSection({
             onSaveSignature={(sig) => setAwayCapSig(sig)}
             existingSignatureUrl={awayCapSig}
           />
-          <div className="border-t border-gray-800 pt-1 font-bold text-gray-900 w-full mt-1">
-            Capitán / Delegado
+          <div className="border-t border-gray-800 pt-1 font-medium text-gray-900 w-full mt-1">
+            Capitán / delegado
           </div>
-          <span className="text-[10px] text-gray-500 uppercase">{awayTeamName}</span>
+          <span className="text-xs text-gray-600 print:text-[10px]">{awayTeamName}</span>
         </div>
       </div>
     </div>

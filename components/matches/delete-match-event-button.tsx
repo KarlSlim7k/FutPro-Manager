@@ -44,7 +44,7 @@ export function DeleteMatchEventButton({
         size="sm"
         disabled={isDeleting}
         onClick={handleDelete}
-        className="h-7 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
+        className="h-11 text-xs text-red-600 hover:bg-red-50 hover:text-red-700 sm:h-8"
       >
         {isDeleting ? "Eliminando..." : "Eliminar"}
       </Button>

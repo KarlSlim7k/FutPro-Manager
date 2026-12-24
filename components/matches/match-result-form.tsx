@@ -64,7 +64,7 @@ export function MatchResultForm({
   return (
     <form action={formAction} className="space-y-6">
       <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs sm:text-sm text-emerald-800">
-        Esta acción marcará el partido como completado y recalculará automáticamente la tabla de
+        Esta acción marcará el partido como finalizado y recalculará automáticamente la tabla de
         posiciones de la temporada.
       </div>
 
@@ -87,21 +87,21 @@ export function MatchResultForm({
       ) : null}
 
       {/* Modo Cancha: Stepper de Marcador de Alto Contraste */}
-      <div className="rounded-2xl border-2 border-gray-900 bg-white p-4 sm:p-6 shadow-sm">
+      <div className="rounded-xl border-2 border-gray-900 bg-white p-4 sm:p-6 shadow-sm">
         <div className="mb-4 flex items-center justify-between border-b border-gray-200 pb-3">
-          <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-gray-900">
-            <Trophy className="h-4 w-4 text-emerald-700" />
-            Marcador Oficial
+          <span className="flex items-center gap-2 text-sm font-medium text-gray-900">
+            <Trophy className="h-4 w-4 text-gray-500" aria-hidden />
+            Marcador oficial
           </span>
-          <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-            Modo Cancha Activo
+          <span className="text-xs font-medium text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            Modo cancha activo
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8">
           {/* Equipo Local */}
           <div className="flex flex-col items-center rounded-xl bg-gray-50 border border-gray-200 p-4">
-            <label htmlFor="match-result-home-score" className="text-center font-bold text-gray-900 text-sm sm:text-base break-words">
+            <label htmlFor="match-result-home-score" className="text-center font-medium text-gray-900 text-sm sm:text-base break-words">
               {homeTeamName} (Local)
             </label>
             <div className="mt-3 flex items-center gap-3">
@@ -110,12 +110,12 @@ export function MatchResultForm({
                 onClick={() => stepScore("home", -1)}
                 disabled={isPending || !canSubmit || homeScore <= 0}
                 aria-label={`Restar gol a ${homeTeamName}`}
-                className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border-2 border-gray-300 text-gray-900 text-xl font-black shadow-sm transition hover:border-gray-900 active:scale-95 active:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
+                className="flex h-12 w-12 items-center justify-center rounded-lg bg-white border-2 border-gray-300 text-gray-900 shadow-sm transition-colors duration-150 hover:border-gray-900 active:scale-95 active:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
               >
                 <Minus className="h-5 w-5" />
               </button>
 
-              <div className="flex h-16 w-20 items-center justify-center rounded-xl bg-white border-2 border-gray-900 text-3xl sm:text-4xl font-black text-gray-900 shadow-inner">
+              <div className="flex h-16 w-20 items-center justify-center rounded-lg bg-white border-2 border-gray-900 font-display text-3xl sm:text-4xl font-semibold tabular-nums text-gray-900">
                 {homeScore}
               </div>
 
@@ -124,7 +124,7 @@ export function MatchResultForm({
                 onClick={() => stepScore("home", 1)}
                 disabled={isPending || !canSubmit || homeScore >= 99}
                 aria-label={`Sumar gol a ${homeTeamName}`}
-                className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 border-2 border-emerald-700 text-white text-xl font-black shadow-sm transition hover:bg-emerald-700 active:scale-95 active:bg-emerald-800 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
+                className="flex h-12 w-12 items-center justify-center rounded-lg bg-emerald-700 border-2 border-emerald-700 text-white shadow-sm transition-colors duration-150 hover:bg-emerald-800 active:scale-95 active:bg-emerald-800 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
               >
                 <Plus className="h-5 w-5" />
               </button>
@@ -148,7 +148,7 @@ export function MatchResultForm({
 
           {/* Equipo Visitante */}
           <div className="flex flex-col items-center rounded-xl bg-gray-50 border border-gray-200 p-4">
-            <label htmlFor="match-result-away-score" className="text-center font-bold text-gray-900 text-sm sm:text-base break-words">
+            <label htmlFor="match-result-away-score" className="text-center font-medium text-gray-900 text-sm sm:text-base break-words">
               {awayTeamName} (Visitante)
             </label>
             <div className="mt-3 flex items-center gap-3">
@@ -157,12 +157,12 @@ export function MatchResultForm({
                 onClick={() => stepScore("away", -1)}
                 disabled={isPending || !canSubmit || awayScore <= 0}
                 aria-label={`Restar gol a ${awayTeamName}`}
-                className="flex h-12 w-12 items-center justify-center rounded-xl bg-white border-2 border-gray-300 text-gray-900 text-xl font-black shadow-sm transition hover:border-gray-900 active:scale-95 active:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
+                className="flex h-12 w-12 items-center justify-center rounded-lg bg-white border-2 border-gray-300 text-gray-900 shadow-sm transition-colors duration-150 hover:border-gray-900 active:scale-95 active:bg-gray-100 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
               >
                 <Minus className="h-5 w-5" />
               </button>
 
-              <div className="flex h-16 w-20 items-center justify-center rounded-xl bg-white border-2 border-gray-900 text-3xl sm:text-4xl font-black text-gray-900 shadow-inner">
+              <div className="flex h-16 w-20 items-center justify-center rounded-lg bg-white border-2 border-gray-900 font-display text-3xl sm:text-4xl font-semibold tabular-nums text-gray-900">
                 {awayScore}
               </div>
 
@@ -171,7 +171,7 @@ export function MatchResultForm({
                 onClick={() => stepScore("away", 1)}
                 disabled={isPending || !canSubmit || awayScore >= 99}
                 aria-label={`Sumar gol a ${awayTeamName}`}
-                className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-600 border-2 border-emerald-700 text-white text-xl font-black shadow-sm transition hover:bg-emerald-700 active:scale-95 active:bg-emerald-800 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
+                className="flex h-12 w-12 items-center justify-center rounded-lg bg-emerald-700 border-2 border-emerald-700 text-white shadow-sm transition-colors duration-150 hover:bg-emerald-800 active:scale-95 active:bg-emerald-800 disabled:opacity-40 disabled:pointer-events-none touch-manipulation"
               >
                 <Plus className="h-5 w-5" />
               </button>
@@ -218,7 +218,7 @@ export function MatchResultForm({
         <Button
           type="submit"
           disabled={isPending || !canSubmit}
-          className="w-full sm:w-auto h-12 text-base font-bold shadow-lg touch-manipulation"
+          className="w-full sm:w-auto h-12 text-base font-medium shadow-lg touch-manipulation"
         >
           {isPending ? "Guardando resultado..." : "Guardar resultado final"}
         </Button>

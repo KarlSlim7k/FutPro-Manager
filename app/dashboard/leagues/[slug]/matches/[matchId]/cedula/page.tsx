@@ -1,11 +1,15 @@
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
+import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
 import { createClient } from "@/lib/supabase/server";
 import { TextLink } from "@/components/ui/text-link";
 import { PrintCedulaButton } from "@/components/matches/print-cedula-button";
 import { MobileCedulaTabs } from "@/components/matches/mobile-cedula-tabs";
 import { CedulaSignaturesSection } from "@/components/matches/cedula-signatures-section";
+import { getMatchEventTypeLabel } from "@/components/matches/match-event-type-badge";
+import { CedulaScore } from "@/components/matches/cedula-score";
+import { MATCH_STATUS_LABELS } from "@/lib/labels/status-labels";
 import type { League, Match, Season, Team, Venue, Profile, PlayerTeamRegistration, Player, MatchEvent } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
 
@@ -70,6 +74,17 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
     | "away_penalty_score"
   >;
 
+  // Una consulta caída no puede pasar por "no hay datos": la cédula se imprime y se firma.
+  let loadFailed = false;
+  const reportError = (source: string, error: { code?: string; message: string } | null) => {
+    if (!error) return;
+    loadFailed = true;
+    console.error(`Cédula arbitral: no se pudo cargar ${source}`, {
+      code: error.code,
+      message: error.message,
+    });
+  };
+
   // Consultas complementarias
   const [seasonRes, teamsRes, venueRes, refereeRes, registrationsRes, eventsRes, officialsRes] = await Promise.all([
     supabase.from("seasons").select("id, name").eq("id", match.season_id).maybeSingle(),
@@ -93,6 +108,14 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
       .eq("match_id", match.id),
   ]);
 
+  reportError("la temporada", seasonRes.error);
+  reportError("los equipos", teamsRes.error);
+  reportError("la sede", venueRes.error);
+  reportError("el árbitro", refereeRes.error);
+  reportError("las plantillas", registrationsRes.error);
+  reportError("los eventos", eventsRes.error);
+  reportError("el cuerpo arbitral", officialsRes.error);
+
   const season = seasonRes.data as Pick<Season, "id" | "name"> | null;
   const teams = (teamsRes.data ?? []) as Pick<Team, "id" | "name" | "slug" | "logo_url">[];
   const venue = venueRes.data as Pick<Venue, "id" | "name" | "address"> | null;
@@ -110,10 +133,11 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
 
   let officialsProfileMap = new Map<string, string>();
   if (officialProfileIds.length > 0) {
-    const { data: offProfiles } = await supabase
+    const { data: offProfiles, error: offProfilesError } = await supabase
       .from("profiles")
       .select("id, full_name")
       .in("id", officialProfileIds);
+    reportError("los nombres de los árbitros", offProfilesError);
     if (offProfiles) {
       officialsProfileMap = new Map(
         offProfiles.map((p) => [p.id, p.full_name || `Usuario ${p.id.slice(0, 8)}...`])
@@ -143,10 +167,11 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
   const playerIds = [...new Set(registrations.map((r) => r.player_id))];
   let players: Pick<Player, "id" | "full_name" | "preferred_position">[] = [];
   if (playerIds.length > 0) {
-    const { data: playersData } = await supabase
+    const { data: playersData, error: playersError } = await supabase
       .from("players")
       .select("id, full_name, preferred_position")
       .in("id", playerIds);
+    reportError("los jugadores", playersError);
     players = playersData ?? [];
   }
 
@@ -189,15 +214,26 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
     <div className="min-h-screen bg-gray-50 py-6 px-4 sm:px-6 print:p-0 print:bg-white text-gray-900">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Barra de Navegación y Botón de Imprimir (Ocultos al imprimir) */}
-        <div className="flex items-center justify-between print:hidden">
-          <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <TextLink
+            href={`/dashboard/leagues/${league.slug}/matches/${match.id}`}
+            className="min-h-11"
+          >
             <ArrowLeft className="h-4 w-4" aria-hidden /> Volver al detalle del partido
           </TextLink>
           <PrintCedulaButton />
         </div>
 
+        {/* Sin print:hidden: una hoja incompleta también debe decirlo en papel. */}
+        {loadFailed ? (
+          <LoadErrorNotice
+            title="La cédula está incompleta"
+            description="No se pudieron cargar todos los datos. Recarga la página antes de imprimir."
+          />
+        ) : null}
+
         {/* Cédula Formato Físico / Hoja de Partido */}
-        <div className="bg-white border border-gray-300 rounded-xl shadow-xs print:shadow-none print:border-black p-6 sm:p-8 space-y-6">
+        <div className="bg-white border border-gray-300 rounded-xl shadow-xs print:shadow-none print:border-black p-4 sm:p-8 space-y-6">
           {/* Encabezado Oficial */}
           <div className="flex items-center justify-between border-b-2 border-gray-800 pb-4">
             <div className="flex items-center gap-4">
@@ -207,14 +243,14 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
                 </div>
               )}
               <div>
-                <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-gray-900">
+                <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
                   {league.name}
                 </h1>
                 <p className="text-xs sm:text-sm text-gray-500">
-                  CÉDULA OFICIAL ARBITRAL Y ACTA DE ENCUENTRO
+                  Cédula oficial arbitral y acta de encuentro
                 </p>
                 {league.city && (
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-gray-600">
                     {league.city} {league.region ? `• ${league.region}` : ""}
                   </p>
                 )}
@@ -222,11 +258,11 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
             </div>
 
             <div className="text-right">
-              <span className="inline-block border border-gray-800 px-2 py-1 text-xs font-mono font-bold uppercase tracking-wider">
+              <span className="inline-block border border-gray-800 px-2 py-1 text-xs font-mono font-medium">
                 Folio: #{match.id.slice(0, 8).toUpperCase()}
               </span>
               <p className="text-xs text-gray-500 mt-1">
-                {match.status.toUpperCase()}
+                {MATCH_STATUS_LABELS[match.status]}
               </p>
             </div>
           </div>
@@ -234,63 +270,62 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
           {/* Ficha Técnica del Partido */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-gray-50 p-4 rounded-lg border border-gray-200 text-xs">
             <div>
-              <span className="font-semibold text-gray-500 block uppercase text-[10px]">Temporada</span>
-              <span className="font-bold text-gray-800">{season?.name ?? "No asignada"}</span>
+              <span className="font-medium text-gray-600 block text-xs print:text-[10px]">Temporada</span>
+              <span className="font-medium text-gray-800">{season?.name ?? "No asignada"}</span>
             </div>
             <div>
-              <span className="font-semibold text-gray-500 block uppercase text-[10px]">Jornada / Fase</span>
-              <span className="font-bold text-gray-800">{match.round_name || "Partido regular"}</span>
+              <span className="font-medium text-gray-600 block text-xs print:text-[10px]">Jornada / fase</span>
+              <span className="font-medium text-gray-800">{match.round_name || "Partido regular"}</span>
             </div>
             <div>
-              <span className="font-semibold text-gray-500 block uppercase text-[10px]">Fecha y Hora</span>
-              <span className="font-bold text-gray-800">{formatDateTime(match.scheduled_at)}</span>
+              <span className="font-medium text-gray-600 block text-xs print:text-[10px]">Fecha y hora</span>
+              <span className="font-medium tabular-nums text-gray-800">{formatDateTime(match.scheduled_at)}</span>
             </div>
             <div>
-              <span className="font-semibold text-gray-500 block uppercase text-[10px]">Cancha / Sede</span>
-              <span className="font-bold text-gray-800">{venue?.name ?? "Por definir"}</span>
+              <span className="font-medium text-gray-600 block text-xs print:text-[10px]">Cancha / sede</span>
+              <span className="font-medium text-gray-800">{venue?.name ?? "Por definir"}</span>
             </div>
             <div className="col-span-2 sm:col-span-4 border-t border-gray-200 pt-2 space-y-1">
-              <span className="font-semibold text-gray-500 uppercase text-[10px]">Cuerpo Arbitral</span>
+              <span className="font-medium text-gray-600 text-xs print:text-[10px]">Cuerpo arbitral</span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 <div>
-                  <span className="text-[10px] text-gray-500 block">Central:</span>
-                  <span className="font-bold text-gray-900">{headRefName ?? "Sin asignar"}</span>
+                  <span className="text-xs text-gray-600 block print:text-[10px]">Central:</span>
+                  <span className="font-medium text-gray-900">{headRefName ?? "Sin asignar"}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-gray-500 block">Primer Asistente:</span>
-                  <span className="font-bold text-gray-900">{firstAstName ?? "Sin asignar"}</span>
+                  <span className="text-xs text-gray-600 block print:text-[10px]">Primer asistente:</span>
+                  <span className="font-medium text-gray-900">{firstAstName ?? "Sin asignar"}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-gray-500 block">Segundo Asistente:</span>
-                  <span className="font-bold text-gray-900">{secondAstName ?? "Sin asignar"}</span>
+                  <span className="text-xs text-gray-600 block print:text-[10px]">Segundo asistente:</span>
+                  <span className="font-medium text-gray-900">{secondAstName ?? "Sin asignar"}</span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-gray-500 block">Cuarto Oficial:</span>
-                  <span className="font-bold text-gray-900">{fourthOffName ?? "Sin asignar"}</span>
+                  <span className="text-xs text-gray-600 block print:text-[10px]">Cuarto oficial:</span>
+                  <span className="font-medium text-gray-900">{fourthOffName ?? "Sin asignar"}</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Marcador Principal */}
-          <div className="flex items-center justify-around py-3 bg-emerald-50/60 rounded-xl border border-emerald-200 text-center">
-            <div className="flex-1 px-2">
-              <span className="text-xs font-bold uppercase text-gray-500 block">Local</span>
-              <h2 className="text-base sm:text-xl font-black text-gray-900 truncate">{homeTeam.name}</h2>
+          <div className="grid grid-cols-2 items-start gap-y-2 py-3 bg-emerald-50/60 rounded-xl border border-emerald-200 text-center sm:flex sm:items-center sm:justify-around">
+            <div className="min-w-0 flex-1 px-1 sm:px-2">
+              <span className="text-xs font-medium text-gray-600 block">Local</span>
+              <h2 className="break-words hyphens-auto text-sm sm:text-xl font-semibold text-gray-900">{homeTeam.name}</h2>
             </div>
-            <div className="px-4">
-              <div className="text-2xl sm:text-4xl font-black text-emerald-800 tracking-wider">
-                {match.home_score} - {match.away_score}
-              </div>
-              {match.home_penalty_score !== null && match.home_penalty_score !== undefined && (
-                <span className="text-xs font-semibold text-gray-500 block">
-                  ({match.home_penalty_score} - {match.away_penalty_score} penales)
-                </span>
-              )}
+            <div className="order-last col-span-2 px-4 sm:order-none">
+              <CedulaScore
+                status={match.status}
+                homeScore={match.home_score}
+                awayScore={match.away_score}
+                homePenaltyScore={match.home_penalty_score}
+                awayPenaltyScore={match.away_penalty_score}
+              />
             </div>
-            <div className="flex-1 px-2">
-              <span className="text-xs font-bold uppercase text-gray-500 block">Visitante</span>
-              <h2 className="text-base sm:text-xl font-black text-gray-900 truncate">{awayTeam.name}</h2>
+            <div className="min-w-0 flex-1 px-1 sm:px-2">
+              <span className="text-xs font-medium text-gray-600 block">Visitante</span>
+              <h2 className="break-words hyphens-auto text-sm sm:text-xl font-semibold text-gray-900">{awayTeam.name}</h2>
             </div>
           </div>
 
@@ -311,18 +346,18 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
           <div className="hidden md:grid md:grid-cols-2 gap-4 print:grid print:grid-cols-2">
             {/* Plantilla Local */}
             <div className="border border-gray-300 rounded-lg overflow-hidden">
-              <div className="bg-gray-100 px-3 py-1.5 font-bold text-xs uppercase tracking-wide border-b border-gray-300 flex justify-between">
+              <div className="bg-gray-100 px-3 py-1.5 font-medium text-xs tabular-nums border-b border-gray-300 flex justify-between gap-2">
                 <span>{homeTeam.name} (Local)</span>
                 <span>{homeRoster.length} jug.</span>
               </div>
-              <table className="min-w-full divide-y divide-gray-200 text-[11px]">
-                <thead className="bg-gray-50 text-gray-600">
+              <table className="min-w-full divide-y divide-gray-200 text-xs tabular-nums print:text-[11px] print:leading-normal">
+                <thead className="bg-gray-50 text-gray-600 [&_th]:font-medium">
                   <tr>
                     <th className="px-2 py-1 text-center w-8">#</th>
                     <th className="px-2 py-1 text-left">Jugador</th>
                     <th className="px-1 py-1 text-center w-6" title="Goles">G</th>
-                    <th className="px-1 py-1 text-center w-6" title="Tarjeta Amarilla">TA</th>
-                    <th className="px-1 py-1 text-center w-6" title="Tarjeta Roja">TR</th>
+                    <th className="px-1 py-1 text-center w-6" title="Tarjeta amarilla">TA</th>
+                    <th className="px-1 py-1 text-center w-6" title="Tarjeta roja">TR</th>
                     <th className="px-2 py-1 text-center w-16">Firma</th>
                   </tr>
                 </thead>
@@ -334,19 +369,19 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
 
                     return (
                       <tr key={item.id} className="h-6">
-                        <td className="px-2 py-0.5 text-center font-bold text-gray-700">
+                        <td className="px-2 py-0.5 text-center font-medium text-gray-700">
                           {item.jersey_number ?? "-"}
                         </td>
                         <td className="px-2 py-0.5 truncate font-medium text-gray-900">
                           {item.player?.full_name ?? "Sin nombre"}
                         </td>
-                        <td className="px-1 py-0.5 text-center font-bold text-emerald-700">
+                        <td className="px-1 py-0.5 text-center font-medium text-emerald-700">
                           {goals > 0 ? goals : ""}
                         </td>
-                        <td className="px-1 py-0.5 text-center font-bold text-amber-600">
+                        <td className="px-1 py-0.5 text-center font-medium text-amber-700">
                           {yellows > 0 ? yellows : ""}
                         </td>
-                        <td className="px-1 py-0.5 text-center font-bold text-rose-600">
+                        <td className="px-1 py-0.5 text-center font-medium text-rose-600">
                           {reds > 0 ? reds : ""}
                         </td>
                         <td className="px-2 py-0.5 border-l border-gray-200"></td>
@@ -359,18 +394,18 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
 
             {/* Plantilla Visitante */}
             <div className="border border-gray-300 rounded-lg overflow-hidden">
-              <div className="bg-gray-100 px-3 py-1.5 font-bold text-xs uppercase tracking-wide border-b border-gray-300 flex justify-between">
+              <div className="bg-gray-100 px-3 py-1.5 font-medium text-xs tabular-nums border-b border-gray-300 flex justify-between gap-2">
                 <span>{awayTeam.name} (Visitante)</span>
                 <span>{awayRoster.length} jug.</span>
               </div>
-              <table className="min-w-full divide-y divide-gray-200 text-[11px]">
-                <thead className="bg-gray-50 text-gray-600">
+              <table className="min-w-full divide-y divide-gray-200 text-xs tabular-nums print:text-[11px] print:leading-normal">
+                <thead className="bg-gray-50 text-gray-600 [&_th]:font-medium">
                   <tr>
                     <th className="px-2 py-1 text-center w-8">#</th>
                     <th className="px-2 py-1 text-left">Jugador</th>
                     <th className="px-1 py-1 text-center w-6" title="Goles">G</th>
-                    <th className="px-1 py-1 text-center w-6" title="Tarjeta Amarilla">TA</th>
-                    <th className="px-1 py-1 text-center w-6" title="Tarjeta Roja">TR</th>
+                    <th className="px-1 py-1 text-center w-6" title="Tarjeta amarilla">TA</th>
+                    <th className="px-1 py-1 text-center w-6" title="Tarjeta roja">TR</th>
                     <th className="px-2 py-1 text-center w-16">Firma</th>
                   </tr>
                 </thead>
@@ -382,19 +417,19 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
 
                     return (
                       <tr key={item.id} className="h-6">
-                        <td className="px-2 py-0.5 text-center font-bold text-gray-700">
+                        <td className="px-2 py-0.5 text-center font-medium text-gray-700">
                           {item.jersey_number ?? "-"}
                         </td>
                         <td className="px-2 py-0.5 truncate font-medium text-gray-900">
                           {item.player?.full_name ?? "Sin nombre"}
                         </td>
-                        <td className="px-1 py-0.5 text-center font-bold text-emerald-700">
+                        <td className="px-1 py-0.5 text-center font-medium text-emerald-700">
                           {goals > 0 ? goals : ""}
                         </td>
-                        <td className="px-1 py-0.5 text-center font-bold text-amber-600">
+                        <td className="px-1 py-0.5 text-center font-medium text-amber-700">
                           {yellows > 0 ? yellows : ""}
                         </td>
-                        <td className="px-1 py-0.5 text-center font-bold text-rose-600">
+                        <td className="px-1 py-0.5 text-center font-medium text-rose-600">
                           {reds > 0 ? reds : ""}
                         </td>
                         <td className="px-2 py-0.5 border-l border-gray-200"></td>
@@ -409,13 +444,13 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
           {/* Resumen de Incidencias Registradas */}
           {events.length > 0 && (
             <div className="border border-gray-300 rounded-lg p-3 text-xs">
-              <span className="font-bold text-gray-700 block uppercase text-[10px] mb-1">
-                Incidencias Registradas en Sistema
+              <span className="font-medium text-gray-700 block text-xs mb-1 print:text-[10px]">
+                Incidencias registradas en sistema
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {events.map((e) => (
-                  <div key={e.id} className="text-[11px] text-gray-700">
-                    <span className="font-mono font-bold text-gray-500">{e.minute}&apos;</span> - {e.event_type.replace(/_/g, " ")} ({playerMap.get(e.player_id ?? "")?.full_name ?? "Sin jugador"})
+                  <div key={e.id} className="text-xs text-gray-700 print:text-[11px]">
+                    <span className="font-medium tabular-nums text-gray-500">{e.minute}&apos;</span> - {getMatchEventTypeLabel(e.event_type)} ({playerMap.get(e.player_id ?? "")?.full_name ?? "Sin jugador"})
                   </div>
                 ))}
               </div>
@@ -424,8 +459,8 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
 
           {/* Observaciones Arbitrales Manuscritas */}
           <div className="border border-gray-300 rounded-lg p-3 space-y-1">
-            <span className="font-bold text-gray-700 block uppercase text-[10px]">
-              Observaciones e Informe Arbitral:
+            <span className="font-medium text-gray-700 block text-xs print:text-[10px] print:leading-normal">
+              Observaciones e informe arbitral:
             </span>
             <div className="h-14 border-b border-dashed border-gray-300"></div>
           </div>

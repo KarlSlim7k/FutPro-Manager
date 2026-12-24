@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { CreateMatchEventForm } from "@/components/matches/create-match-event-form";
 import { MatchEventCard } from "@/components/matches/match-event-card";
+import { MatchScore } from "@/components/matches/match-score";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { OfflineStatusBanner } from "@/components/offline/offline-status-banner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -255,19 +256,19 @@ export default async function MatchEventsPage({ params }: MatchEventsPageProps) 
         <CardHeader>
           <CardTitle>Resumen del partido</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-2 gap-3 break-words sm:gap-4">
           <div>
             <Eyebrow>Temporada</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{season?.name ?? "No disponible"}</p>
           </div>
           <div>
-            <Eyebrow>Jornada / Ronda</Eyebrow>
+            <Eyebrow>Jornada / ronda</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{match.round_name || "No definida"}</p>
           </div>
           <div>
             <Eyebrow>Marcador actual</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">
-              {match.home_score} - {match.away_score}
+            <p className="mt-1">
+              <MatchScore status={match.status} homeScore={match.home_score} awayScore={match.away_score} />
             </p>
           </div>
           <div>
@@ -276,8 +277,8 @@ export default async function MatchEventsPage({ params }: MatchEventsPageProps) 
               <MatchStatusBadge status={match.status} />
             </p>
           </div>
-          <div className="sm:col-span-2">
-            <Eyebrow>Sede / Cancha</Eyebrow>
+          <div className="col-span-2">
+            <Eyebrow>Sede / cancha</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{venue?.name ?? "Sin sede asignada"}</p>
           </div>
         </CardContent>

@@ -1,15 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FileText } from "lucide-react";
+import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TextLink } from "@/components/ui/text-link";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { ToolbarActions } from "@/components/ui/toolbar-actions";
+import {
+  formatMatchCardDate,
+  MATCH_CARD_ACTION_CLASS,
+  MATCH_CARD_ACTIONS_CLASS,
+  MatchTitle,
+} from "@/components/matches/match-card-parts";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { RefereeAvailabilityManager } from "@/components/referees/referee-availability-manager";
 import { RefereePayoutSummary } from "@/components/referees/referee-payout-summary";
+import { LEAGUE_STATUS_LABELS } from "@/lib/labels/status-labels";
 import { calculateRefereeEarnings } from "@/lib/referees/referee-fees";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -18,7 +25,6 @@ import type {
   MatchStatus,
   RefereeAvailability,
 } from "@/types/database";
-import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueItem = Pick<League, "id" | "name" | "slug" | "status">;
 
@@ -39,10 +45,6 @@ interface AssignedMatchItem {
   role: MatchOfficialRole;
 }
 
-function formatDateTime(value: string) {
-  return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
-}
-
 export default async function MatchesHubPage() {
   const supabase = await createClient();
   const {
@@ -51,7 +53,10 @@ export default async function MatchesHubPage() {
   if (!user) redirect("/login");
 
   // 1. Fetch matches assigned to current user as head referee or match official
-  const [{ data: matchesAsHead }, { data: matchesAsOfficial }] = await Promise.all([
+  const [
+    { data: matchesAsHead, error: headError },
+    { data: matchesAsOfficial, error: officialsError },
+  ] = await Promise.all([
     supabase
       .from("matches")
       .select(
@@ -64,18 +69,32 @@ export default async function MatchesHubPage() {
       .eq("profile_id", user.id),
   ]);
 
+  // Sin estas consultas no hay forma de distinguir "sin partidos" de un fallo.
+  let assignedFailed = false;
+  const reportError = (source: string, error: { code?: string; message: string } | null) => {
+    if (!error) return;
+    assignedFailed = true;
+    console.error(`Partidos asignados: no se pudo cargar ${source}`, {
+      code: error.code,
+      message: error.message,
+    });
+  };
+  reportError("los partidos como árbitro central", headError);
+  reportError("las designaciones", officialsError);
+
   const roleByMatch = new Map<string, MatchOfficialRole>(
     (matchesAsOfficial ?? []).map((o) => [o.match_id, o.role as MatchOfficialRole])
   );
   const officialMatchIds = (matchesAsOfficial ?? []).map((o) => o.match_id);
   let additionalMatches: typeof matchesAsHead = [];
   if (officialMatchIds.length > 0) {
-    const { data: moreMatches } = await supabase
+    const { data: moreMatches, error: moreError } = await supabase
       .from("matches")
       .select(
         "id, league_id, season_id, home_team_id, away_team_id, venue_id, scheduled_at, status, home_score, away_score, round_name"
       )
       .in("id", officialMatchIds);
+    reportError("los partidos designados", moreError);
     additionalMatches = moreMatches ?? [];
   }
 
@@ -191,17 +210,19 @@ export default async function MatchesHubPage() {
         title="Partidos"
         description="Gestiona tus partidos asignados o navega por liga."
         backHref="/dashboard"
-        backLabel="Dashboard"
+        backLabel="Panel"
       />
 
       {/* Sección Mis partidos asignados y liquidación arbitral */}
-      {assignedMatches.length > 0 ? (
+      {assignedFailed ? (
+        <LoadErrorNotice title="No se pudieron cargar tus partidos asignados" />
+      ) : assignedMatches.length > 0 ? (
         <div className="space-y-6">
           <RefereePayoutSummary summary={earningsSummary} />
 
           <div className="space-y-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">
+            <h2 className="text-lg font-semibold text-gray-900">
               Mis partidos asignados
             </h2>
             <p className="text-sm text-gray-600">
@@ -211,67 +232,60 @@ export default async function MatchesHubPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {assignedMatches.map((m) => (
-              <Card key={m.id} className="flex flex-col justify-between">
-                <CardHeader className="space-y-2 pb-2">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
-                      Árbitro asignado
-                    </span>
+              <Card key={m.id} className="flex flex-col gap-1 pb-2 sm:pb-2">
+                <div className="flow-root">
+                  <div className="float-right ml-2">
                     <MatchStatusBadge status={m.status} />
                   </div>
-                  <div>
-                    <CardTitle className="text-base font-bold text-gray-900">
-                      {m.homeTeamName} vs {m.awayTeamName}
-                    </CardTitle>
-                    <p className="text-xs text-gray-500">
-                      {m.leagueName} • {m.roundName || "Jornada no definida"}
-                    </p>
-                  </div>
-                </CardHeader>
+                  <MatchTitle
+                    homeTeamName={m.homeTeamName}
+                    awayTeamName={m.awayTeamName}
+                    status={m.status}
+                    homeScore={m.homeScore}
+                    awayScore={m.awayScore}
+                  />
+                </div>
 
-                <CardContent className="space-y-3 text-sm text-gray-700">
-                  <p>
-                    <span className="font-medium text-gray-900">Fecha y hora:</span>{" "}
-                    {formatDateTime(m.scheduledAt)}
-                  </p>
-                  <p>
-                    <span className="font-medium text-gray-900">Sede:</span>{" "}
-                    {m.venueName || "Sin sede asignada"}
-                  </p>
-                  <p>
-                    <span className="font-medium text-gray-900">Marcador:</span>{" "}
-                    {m.homeScore} - {m.awayScore}
-                  </p>
+                <p className="text-sm tabular-nums text-gray-600">
+                  {m.roundName ? `${m.roundName} · ` : ""}
+                  {formatMatchCardDate(m.scheduledAt)}
+                </p>
+                <p className="break-words text-sm text-gray-600">
+                  {[m.leagueName, m.venueName || (m.status === "scheduled" ? "Sin sede asignada" : null)]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
 
-                  <ToolbarActions className="pt-2">
+                <div className={`mt-auto ${MATCH_CARD_ACTIONS_CLASS}`}>
+                  <TextLink
+                    href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}`}
+                    className={MATCH_CARD_ACTION_CLASS}
+                  >
+                    Detalle
+                  </TextLink>
+                  {m.status !== "cancelled" ? (
                     <TextLink
-                      href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}`}
+                      href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}/result`}
+                      className={MATCH_CARD_ACTION_CLASS}
                     >
-                      Detalle
+                      Resultado
                     </TextLink>
-                    {m.status !== "cancelled" ? (
-                      <TextLink
-                        href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}/result`}
-                      >
-                        Resultado
-                      </TextLink>
-                    ) : null}
-                    {m.status !== "cancelled" ? (
-                      <TextLink
-                        href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}/events`}
-                      >
-                        Eventos
-                      </TextLink>
-                    ) : null}
+                  ) : null}
+                  {m.status !== "cancelled" ? (
                     <TextLink
-                      href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}/cedula`}
+                      href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}/events`}
+                      className={MATCH_CARD_ACTION_CLASS}
                     >
-                      <span className="inline-flex items-center gap-1">
-                        <FileText className="h-3.5 w-3.5" aria-hidden /> Cédula
-                      </span>
+                      Eventos
                     </TextLink>
-                  </ToolbarActions>
-                </CardContent>
+                  ) : null}
+                  <TextLink
+                    href={`/dashboard/leagues/${m.leagueSlug}/matches/${m.id}/cedula`}
+                    className={MATCH_CARD_ACTION_CLASS}
+                  >
+                    <FileText className="h-4 w-4" aria-hidden /> Cédula
+                  </TextLink>
+                </div>
               </Card>
             ))}
           </div>
@@ -291,7 +305,7 @@ export default async function MatchesHubPage() {
       <div className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">
-            {assignedMatches.length > 0 ? "Explorar por liga" : "Ligas disponibles"}
+            {assignedFailed || assignedMatches.length > 0 ? "Explorar por liga" : "Ligas disponibles"}
           </h2>
           <p className="text-sm text-gray-600">
             Selecciona una liga para gestionar o consultar sus partidos.
@@ -315,12 +329,12 @@ export default async function MatchesHubPage() {
                   <StatusBadge
                     variant={league.status === "active" ? "success" : "neutral"}
                   >
-                    {league.status}
+                    {LEAGUE_STATUS_LABELS[league.status]}
                   </StatusBadge>
                   <div>
                     <Link
                       href={`/dashboard/leagues/${league.slug}/matches`}
-                      className="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                      className="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
                     >
                       Ver partidos
                     </Link>

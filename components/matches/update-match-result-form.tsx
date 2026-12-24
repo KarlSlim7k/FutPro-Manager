@@ -77,6 +77,7 @@ export function UpdateMatchResultForm({
             id="home_score"
             name="home_score"
             type="number"
+            className="tabular-nums"
             min={0}
             max={99}
             required
@@ -96,6 +97,7 @@ export function UpdateMatchResultForm({
             id="away_score"
             name="away_score"
             type="number"
+            className="tabular-nums"
             min={0}
             max={99}
             required

@@ -2,6 +2,8 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, type StatusBadgeVariant } from "@/components/ui/status-badge";
 import { TextLink } from "@/components/ui/text-link";
+import { formatScore, MatchScore } from "@/components/matches/match-score";
+import { MATCH_STATUS_LABELS, isMatchScoreVisible } from "@/lib/labels/status-labels";
 import type { MatchStatus } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
 
@@ -25,17 +27,6 @@ type MatchSummaryProps = {
   roundName: string | null;
   createdAt: string;
 };
-
-function formatStatusLabel(status: MatchStatus) {
-  const labels: Record<MatchStatus, string> = {
-    scheduled: "Programado",
-    in_progress: "En juego",
-    completed: "Finalizado",
-    postponed: "Pospuesto",
-    cancelled: "Cancelado",
-  };
-  return labels[status];
-}
 
 function formatDateTime(date: string) {
   return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
@@ -70,9 +61,6 @@ export function MatchSummary({
   void homeTeamId;
   void awayTeamId;
 
-  const scoreDisplay = status === "scheduled" || status === "postponed" || status === "cancelled"
-    ? "vs"
-    : `${homeScore} - ${awayScore}`;
   const statusStyles: Record<MatchStatus, BadgeStyle> = {
     completed: { variant: "success" },
     in_progress: { variant: "info" },
@@ -86,14 +74,22 @@ export function MatchSummary({
     <Card>
       <CardHeader>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="text-lg font-bold text-gray-900">
-            {homeTeamName} <span className="text-emerald-700">{scoreDisplay}</span> {awayTeamName}
+          <CardTitle className="text-lg">
+            {homeTeamName}{" "}
+            {isMatchScoreVisible(status) ? (
+              <span className="whitespace-nowrap font-display tabular-nums">
+                {formatScore(homeScore, awayScore)}
+              </span>
+            ) : (
+              <span className="font-normal text-gray-600">vs</span>
+            )}{" "}
+            {awayTeamName}
           </CardTitle>
           <StatusBadge
             variant={statusStyle.variant}
             className={`self-start px-3 py-1 sm:self-auto ${statusStyle.className ?? ""}`}
           >
-            {formatStatusLabel(status)}
+            {MATCH_STATUS_LABELS[status]}
           </StatusBadge>
         </div>
       </CardHeader>
@@ -134,7 +130,7 @@ export function MatchSummary({
         </div>
         <div>
           <Eyebrow>Fecha y hora</Eyebrow>
-          <p className="mt-1 text-sm text-gray-900">{formatDateTime(scheduledAt)}</p>
+          <p className="mt-1 text-sm tabular-nums text-gray-900">{formatDateTime(scheduledAt)}</p>
         </div>
         <div>
           <Eyebrow>Sede</Eyebrow>
@@ -152,15 +148,13 @@ export function MatchSummary({
         </div>
         <div>
           <Eyebrow>Marcador</Eyebrow>
-          <p className="mt-1 text-sm text-gray-900">
-            {status === "scheduled" || status === "postponed" || status === "cancelled"
-              ? "Por definir"
-              : `${homeScore} - ${awayScore}`}
+          <p className="mt-1">
+            <MatchScore status={status} homeScore={homeScore} awayScore={awayScore} />
           </p>
         </div>
         <div>
           <Eyebrow>Fecha de creación</Eyebrow>
-          <p className="mt-1 text-sm text-gray-900">{formatDateTime(createdAt)}</p>
+          <p className="mt-1 text-sm tabular-nums text-gray-900">{formatDateTime(createdAt)}</p>
         </div>
       </CardContent>
     </Card>

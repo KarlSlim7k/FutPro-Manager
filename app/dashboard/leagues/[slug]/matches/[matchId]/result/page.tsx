@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { MatchResultForm } from "@/components/matches/match-result-form";
+import { MatchScore } from "@/components/matches/match-score";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -144,7 +145,7 @@ export default async function MatchResultPage({ params }: MatchResultPageProps) 
         <Card>
           <CardContent className="py-6">
             <p className="text-sm text-gray-600">
-              Acceso restringido: Solo los administradores de liga y los árbitros (asignado al partido o de la liga si no hay árbitro asignado) pueden capturar o modificar el resultado de este partido.
+              Acceso restringido: solo los administradores de liga y los árbitros (asignado al partido o de la liga si no hay árbitro asignado) pueden capturar o modificar el resultado de este partido.
             </p>
           </CardContent>
         </Card>
@@ -165,7 +166,7 @@ export default async function MatchResultPage({ params }: MatchResultPageProps) 
         <CardHeader>
           <CardTitle>Contexto del partido</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-flow-row-dense grid-cols-2 gap-3 break-words sm:gap-4">
           <div>
             <Eyebrow>Temporada</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{season?.name ?? "No disponible"}</p>
@@ -177,21 +178,21 @@ export default async function MatchResultPage({ params }: MatchResultPageProps) 
             </p>
           </div>
           <div>
-            <Eyebrow>Jornada / Ronda</Eyebrow>
+            <Eyebrow>Jornada / ronda</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{match.round_name || "No definida"}</p>
           </div>
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <Eyebrow>Fecha y hora programada</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatDateTime(match.scheduled_at)}</p>
+            <p className="mt-1 text-sm tabular-nums text-gray-900">{formatDateTime(match.scheduled_at)}</p>
           </div>
           <div>
-            <Eyebrow>Sede / Cancha</Eyebrow>
+            <Eyebrow>Sede / cancha</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{venue?.name ?? "Sin sede asignada"}</p>
           </div>
           <div>
             <Eyebrow>Marcador actual</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">
-              {match.home_score} - {match.away_score}
+            <p className="mt-1">
+              <MatchScore status={match.status} homeScore={match.home_score} awayScore={match.away_score} />
             </p>
           </div>
         </CardContent>
