@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useState, useCallback, useSyncExternalStore, useRef } from "react";
-import { WifiOff, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
-import {
-  getUnsyncedEvents,
-  getUnsyncedScore,
-  markEventAsSynced,
-  markScoreAsSynced,
-  clearAllOfflineSynced,
-  type OfflineMatchEvent,
-  type OfflineMatchScore,
-} from "@/lib/offline/offline-store";
-import { formatCount } from "@/lib/labels/plural";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, CheckCircle2, ChevronDown, RefreshCw, WifiOff } from "lucide-react";
 import { syncOfflineMatchDataAction } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/offline/actions";
+import { formatCount } from "@/lib/labels/plural";
+import {
+  getQueue,
+  removeFromQueue,
+  subscribeToQueue,
+  type QueuedItem,
+} from "@/lib/offline/offline-queue";
+import { syncQueue } from "@/lib/offline/sync-queue";
+import { cn } from "@/lib/utils";
 
-interface OfflineStatusBannerProps {
-  leagueSlug: string;
-  matchId: string;
-  onSyncComplete?: () => void;
-}
+const FIRST_RETRY_MS = 15_000;
+const MAX_RETRY_MS = 5 * 60_000;
 
 function subscribeOnline(notify: () => void) {
   window.addEventListener("online", notify);
@@ -29,185 +26,221 @@ function subscribeOnline(notify: () => void) {
   };
 }
 
-export function OfflineStatusBanner({
-  leagueSlug,
-  matchId,
-  onSyncComplete,
-}: OfflineStatusBannerProps) {
+const TONES = {
+  offline: { box: "border-amber-200 bg-amber-50 text-amber-800", Icon: WifiOff },
+  failed: { box: "border-red-200 bg-red-50 text-red-800", Icon: AlertTriangle },
+  pending: { box: "border-blue-200 bg-blue-50 text-blue-800", Icon: RefreshCw },
+  saved: { box: "border-emerald-200 bg-emerald-50 text-emerald-800", Icon: CheckCircle2 },
+} as const;
+
+/**
+ * Avisa de la falta de señal y sube lo capturado sin ella. Vive en el layout del
+ * panel para que se suba aunque nadie vuelva a abrir la página del partido.
+ */
+export function OfflineStatusBanner({ userId }: { userId: string }) {
+  const router = useRouter();
   const isOnline = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
-  const syncInFlight = useRef(false);
-  const [pendingEvents, setPendingEvents] = useState<OfflineMatchEvent[]>([]);
-  const [pendingScore, setPendingScore] = useState<OfflineMatchScore | null>(null);
-  const [isSyncing, setIsSyncing] = useState<boolean>(false);
-  const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
-  // Se conserva hasta que un intento salga bien o ya no quede nada pendiente.
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [items, setItems] = useState<QueuedItem[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savedCount, setSavedCount] = useState(0);
+  const inFlight = useRef(false);
+  const runAgain = useRef(false);
+  const retryDelay = useRef(FIRST_RETRY_MS);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const refreshPendingCount = useCallback(async () => {
+  const refresh = useCallback(async () => {
     try {
-      const [events, score] = await Promise.all([
-        getUnsyncedEvents(matchId),
-        getUnsyncedScore(matchId),
-      ]);
-      setPendingEvents(events);
-      setPendingScore(score);
-      if (events.length === 0 && !score) setSyncError(null);
+      const queue = await getQueue(userId);
+      setItems(queue);
+      return queue;
     } catch {
-      // IndexedDB might not be available
+      // Sin IndexedDB no hay nada guardado; el formulario ya avisa al capturar.
+      return [];
     }
-  }, [matchId]);
+  }, [userId]);
 
-  const handleSync = useCallback(async () => {
-    if (!navigator.onLine || syncInFlight.current) return;
-    if (pendingEvents.length === 0 && !pendingScore) return;
-
-    syncInFlight.current = true;
-    setIsSyncing(true);
-    setSyncFeedback(null);
-
-    try {
-      const res = await syncOfflineMatchDataAction(leagueSlug, matchId, {
-        events: pendingEvents.map((e) => ({
-          id: e.id,
-          teamId: e.teamId,
-          playerId: e.playerId,
-          eventType: e.eventType,
-          minute: e.minute,
-          notes: e.notes,
-        })),
-        score: pendingScore
-          ? {
-              homeScore: pendingScore.homeScore,
-              awayScore: pendingScore.awayScore,
-              status: pendingScore.status,
-            }
-          : null,
-      });
-
-      if (res.success) {
-        // Mark synced in local store
-        await Promise.all([
-          ...res.syncedEventIds.map((id) => markEventAsSynced(id)),
-          res.scoreSynced && pendingScore ? markScoreAsSynced(matchId) : Promise.resolve(),
-        ]);
-        await clearAllOfflineSynced();
-        await refreshPendingCount();
-
-        // La acción responde `success` aunque no haya podido guardar algún cambio.
-        const incomplete =
-          res.syncedEventIds.length < pendingEvents.length ||
-          (pendingScore !== null && !res.scoreSynced);
-        if (incomplete) {
-          setSyncError("Algunos cambios no se pudieron subir.");
-        } else {
-          setSyncError(null);
-          setSyncFeedback("Datos sincronizados con el servidor");
-          setTimeout(() => setSyncFeedback(null), 3000);
-        }
-        if (onSyncComplete) onSyncComplete();
-      } else {
-        setSyncError(["No se pudo sincronizar.", res.error].filter(Boolean).join(" "));
+  const sync = useCallback(
+    async (includeRejected = false) => {
+      if (inFlight.current) {
+        runAgain.current = true;
+        return;
       }
-    } catch (err: unknown) {
-      // El detalle técnico va a la consola, no a la pantalla.
-      console.error("[offline] no se pudo sincronizar", err);
-      setSyncError("No se pudo conectar con el servidor.");
-    } finally {
-      syncInFlight.current = false;
-      setIsSyncing(false);
-    }
-  }, [leagueSlug, matchId, pendingEvents, pendingScore, onSyncComplete, refreshPendingCount]);
+      inFlight.current = true;
+      clearTimeout(retryTimer.current);
+
+      try {
+        const queue = await refresh();
+        const hasWork = queue.some((item) => includeRejected || item.rejection === null);
+        if (!hasWork || !navigator.onLine) return;
+
+        setIsSyncing(true);
+        setSavedCount(0);
+        let failure: string | null;
+        let saved = 0;
+        try {
+          const outcome = await syncQueue({ userId, send: syncOfflineMatchDataAction, includeRejected });
+          failure = outcome.error;
+          saved = outcome.saved;
+        } catch (cause: unknown) {
+          // El detalle técnico va a la consola, no a la pantalla.
+          console.error("[offline] no se pudo sincronizar", cause);
+          failure = "No se pudo conectar con el servidor.";
+        }
+
+        setError(failure);
+        if (failure) {
+          const delay = retryDelay.current;
+          retryDelay.current = Math.min(delay * 2, MAX_RETRY_MS);
+          retryTimer.current = setTimeout(() => void syncRef.current(), delay);
+        } else {
+          retryDelay.current = FIRST_RETRY_MS;
+        }
+        const remaining = await refresh();
+        if (saved > 0) {
+          if (remaining.length === 0) setSavedCount(saved);
+          router.refresh();
+        }
+      } finally {
+        inFlight.current = false;
+        setIsSyncing(false);
+        if (runAgain.current) {
+          runAgain.current = false;
+          void syncRef.current();
+        }
+      }
+    },
+    [refresh, router, userId]
+  );
+  // El reintento programado debe usar siempre la última versión de `sync`.
+  const syncRef = useRef(sync);
 
   useEffect(() => {
-    const initialRefresh = setTimeout(() => void refreshPendingCount(), 0);
-
-    const handleOnline = () => {
-      refreshPendingCount();
+    syncRef.current = sync;
+    const run = () => void sync();
+    const runFresh = () => {
+      retryDelay.current = FIRST_RETRY_MS;
+      run();
     };
-
-    window.addEventListener("online", handleOnline);
-
-    // Periodic check for unsynced changes
-    const interval = setInterval(refreshPendingCount, 5000);
-
+    const onVisible = () => {
+      if (document.visibilityState === "visible") run();
+    };
+    const first = setTimeout(run, 0);
+    const unsubscribe = subscribeToQueue(run);
+    window.addEventListener("online", runFresh);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
-      clearTimeout(initialRefresh);
-      window.removeEventListener("online", handleOnline);
-      clearInterval(interval);
+      clearTimeout(first);
+      clearTimeout(retryTimer.current);
+      unsubscribe();
+      window.removeEventListener("online", runFresh);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [refreshPendingCount]);
+  }, [sync]);
 
-  // Auto-sync when coming back online if pending items exist
   useEffect(() => {
-    if (isOnline && (pendingEvents.length > 0 || pendingScore)) {
-      // Schedule the external synchronization and cancel it if inputs change.
-      const timeout = setTimeout(() => void handleSync(), 0);
-      return () => clearTimeout(timeout);
+    if (savedCount === 0) return;
+    const timeout = setTimeout(() => setSavedCount(0), 5000);
+    return () => clearTimeout(timeout);
+  }, [savedCount]);
+
+  const discard = async (item: QueuedItem) => {
+    if (!window.confirm(`¿Descartar "${item.summary}"? No se guardará en el partido.`)) return;
+    await removeFromQueue(item);
+    await refresh();
+  };
+
+  const rejected = items.filter((item) => item.rejection !== null).length;
+  const waiting = items.length - rejected;
+
+  if (isOnline && items.length === 0 && savedCount === 0) return null;
+
+  const tone = !isOnline
+    ? "offline"
+    : rejected > 0 || error
+      ? "failed"
+      : waiting > 0
+        ? "pending"
+        : "saved";
+  const { box, Icon } = TONES[tone];
+
+  const messages: string[] = [];
+  if (!isOnline) {
+    messages.push(
+      items.length > 0
+        ? `Sin señal. ${formatCount(items.length, "cambio guardado", "cambios guardados")} en este dispositivo.`
+        : "Sin señal. En la pantalla que tengas abierta puedes registrar eventos o el resultado final; se guardan en este dispositivo.",
+      "No cierres ni recargues esta página: sin señal no volverá a abrir."
+    );
+  } else if (items.length > 0) {
+    if (rejected > 0) {
+      messages.push(`${formatCount(rejected, "cambio no se pudo", "cambios no se pudieron")} guardar en el partido.`);
     }
-  }, [isOnline, pendingEvents.length, pendingScore, handleSync]);
-
-  const totalPending = pendingEvents.length + (pendingScore ? 1 : 0);
-
-  if (isOnline && totalPending === 0 && !syncFeedback) {
-    return null; // Silent when everything is synchronized and connected
+    if (error) messages.push(error);
+    if (waiting > 0) {
+      messages.push(`${formatCount(waiting, "cambio pendiente", "cambios pendientes")} de subir.`);
+    }
+  } else {
+    messages.push(`${formatCount(savedCount, "cambio subido", "cambios subidos")}.`);
   }
 
-  const failed = isOnline && totalPending > 0 && syncError !== null;
-
   return (
-    <div
-      className={`rounded-lg p-3 text-xs font-medium shadow-sm flex items-center justify-between gap-3 ${
-        !isOnline
-          ? "bg-amber-50 border border-amber-200 text-amber-800"
-          : failed
-          ? "bg-red-50 border border-red-200 text-red-800"
-          : totalPending > 0
-          ? "bg-blue-50 border border-blue-200 text-blue-800"
-          : "bg-emerald-50 border border-emerald-200 text-emerald-800"
-      }`}
-    >
-      <div className="flex items-center gap-2">
-        {!isOnline ? (
-          <WifiOff className="h-4 w-4 text-amber-700 flex-shrink-0" />
-        ) : failed ? (
-          <AlertTriangle className="h-4 w-4 text-red-700 flex-shrink-0" />
-        ) : totalPending > 0 ? (
-          <RefreshCw className="h-4 w-4 text-blue-700 flex-shrink-0" />
-        ) : (
-          <CheckCircle2 className="h-4 w-4 text-emerald-700 flex-shrink-0" />
-        )}
-
-        <span role={failed ? "alert" : undefined}>
-          {!isOnline ? (
-            `Modo cancha sin señal. Los cambios se guardan en este dispositivo (${formatCount(totalPending, "pendiente", "pendientes")}).`
-          ) : failed ? (
-            <>
-              <span className="block">{syncError}</span>
-              <span className="block">
-                {formatCount(totalPending, "cambio sigue pendiente", "cambios siguen pendientes")} de subir.
-              </span>
-            </>
-          ) : totalPending > 0 ? (
-            `${formatCount(totalPending, "cambio pendiente", "cambios pendientes")} de subir a la nube.`
-          ) : (
-            syncFeedback
-          )}
-        </span>
+    <div className={cn("mb-4 rounded-lg border p-3 text-sm print:hidden", box)}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+          <div role={tone === "failed" ? "alert" : "status"}>
+            {messages.map((message) => (
+              <p key={message}>{message}</p>
+            ))}
+          </div>
+        </div>
+        {isOnline && items.length > 0 ? (
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={() => void sync(true)}
+            className={cn(
+              "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-3 text-sm font-medium text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 sm:min-h-9",
+              tone === "failed"
+                ? "bg-red-700 hover:bg-red-800 focus-visible:ring-red-700"
+                : "bg-blue-700 hover:bg-blue-800 focus-visible:ring-blue-700"
+            )}
+          >
+            <RefreshCw className={cn("h-4 w-4", isSyncing && "motion-safe:animate-spin")} aria-hidden />
+            {isSyncing ? "Subiendo..." : "Reintentar"}
+          </button>
+        ) : null}
       </div>
 
-      {isOnline && totalPending > 0 && (
-        <button
-          type="button"
-          disabled={isSyncing}
-          onClick={handleSync}
-          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 py-1 text-xs font-medium text-white transition-colors duration-150 disabled:opacity-50 cursor-pointer sm:min-h-8 ${
-            failed ? "bg-red-700 hover:bg-red-800" : "bg-blue-700 hover:bg-blue-800"
-          }`}
-        >
-          <RefreshCw className={`h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
-          {isSyncing ? "Subiendo..." : "Sincronizar"}
-        </button>
-      )}
+      {items.length > 0 ? (
+        <details className="group mt-1" open={rejected > 0 || undefined}>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current sm:min-h-8 [&::-webkit-details-marker]:hidden">
+            Ver cambios
+            <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden />
+          </summary>
+          <ul className="divide-y divide-current/15">
+            {items.map((item) => (
+              <li key={item.key} className="flex items-center justify-between gap-3 py-1">
+                <div className="min-w-0 break-words">
+                  <p>
+                    <span className="font-medium">{item.summary}</span> · {item.matchLabel}
+                  </p>
+                  {item.rejection ? <p>{item.rejection}</p> : null}
+                </div>
+                <button
+                  type="button"
+                  disabled={isSyncing}
+                  onClick={() => void discard(item)}
+                  className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 font-medium underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50 sm:min-h-8"
+                >
+                  Descartar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

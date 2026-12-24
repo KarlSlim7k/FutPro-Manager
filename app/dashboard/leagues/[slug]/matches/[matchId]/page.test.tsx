@@ -21,7 +21,6 @@ vi.mock("next/navigation", () => ({
   notFound: vi.fn(),
   useRouter: () => ({ refresh() {}, push() {}, replace() {} }),
 }));
-vi.mock("@/components/offline/offline-status-banner", () => ({ OfflineStatusBanner: () => null }));
 vi.mock("@/lib/permissions/league-permissions", () => ({
   getLeaguePermissions: async () => ({
     canManageLeague: true,

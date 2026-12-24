@@ -1,15 +1,31 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import {
-  updateMatchResultAction,
-  type UpdateMatchResultActionState,
-} from "@/app/dashboard/leagues/[slug]/matches/[matchId]/result/actions";
+import { unstable_rethrow } from "next/navigation";
+import { updateMatchResultAction } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/result/actions";
 import { Button } from "@/components/ui/button";
+import type { UpdateMatchResultActionState } from "@/lib/matches/save-match-result";
+import { getQueue, queueScore } from "@/lib/offline/offline-queue";
+import { QUEUED_MESSAGE, QUEUE_FAILED_MESSAGE, submitOrQueue } from "@/lib/offline/submit-or-queue";
 import { Minus, Plus, Trophy } from "lucide-react";
 import type { MatchStatus } from "@/types/database";
 
+type FormState = UpdateMatchResultActionState & { queuedMessage?: string };
+
+/** El resultado cierra el partido: los eventos pendientes tienen que subir antes. */
+async function hasPendingEvents(userId: string, matchId: string): Promise<boolean> {
+  try {
+    const queue = await getQueue(userId);
+    return queue.some(
+      (item) => item.kind === "event" && item.matchId === matchId && item.rejection === null
+    );
+  } catch {
+    return false;
+  }
+}
+
 interface MatchResultFormProps {
+  userId: string;
   leagueSlug: string;
   matchId: string;
   matchStatus: MatchStatus;
@@ -21,6 +37,7 @@ interface MatchResultFormProps {
 }
 
 export function MatchResultForm({
+  userId,
   leagueSlug,
   matchId,
   matchStatus,
@@ -30,14 +47,13 @@ export function MatchResultForm({
   initialAwayScore,
   hasValidTeams,
 }: MatchResultFormProps) {
-  const action = updateMatchResultAction.bind(null, leagueSlug, matchId);
   const isCancelledMatch = matchStatus === "cancelled";
   const canSubmit = !isCancelledMatch && hasValidTeams;
 
   const [homeScore, setHomeScore] = useState<number>(initialHomeScore);
   const [awayScore, setAwayScore] = useState<number>(initialAwayScore);
 
-  const initialState: UpdateMatchResultActionState = {
+  const initialState: FormState = {
     values: {
       home_score: String(initialHomeScore),
       away_score: String(initialAwayScore),
@@ -48,8 +64,40 @@ export function MatchResultForm({
     standingsWarning: null,
   };
 
-  const [state, formAction, isPending] = useActionState<UpdateMatchResultActionState, FormData>(
-    action,
+  const submitResult = async (previous: FormState, formData: FormData): Promise<FormState> => {
+    const base: FormState = {
+      ...initialState,
+      values: { home_score: String(homeScore), away_score: String(awayScore) },
+    };
+    try {
+      const result = await submitOrQueue({
+        submit: () => updateMatchResultAction(leagueSlug, matchId, previous, formData),
+        queueFirst: await hasPendingEvents(userId, matchId),
+        queue: () =>
+          queueScore({
+            userId,
+            leagueSlug,
+            matchId,
+            matchLabel: `${homeTeamName} vs ${awayTeamName}`,
+            summary: `Resultado final ${homeScore}-${awayScore}`,
+            homeScore,
+            awayScore,
+            seenBefore: {
+              homeScore: initialHomeScore,
+              awayScore: initialAwayScore,
+              status: matchStatus,
+            },
+          }),
+      });
+      return result ?? { ...base, queuedMessage: QUEUED_MESSAGE };
+    } catch (error) {
+      unstable_rethrow(error);
+      return { ...base, formError: QUEUE_FAILED_MESSAGE };
+    }
+  };
+
+  const [state, formAction, isPending] = useActionState<FormState, FormData>(
+    submitResult,
     initialState
   );
 
@@ -198,6 +246,12 @@ export function MatchResultForm({
       {state.formError ? (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
           {state.formError}
+        </p>
+      ) : null}
+
+      {state.queuedMessage ? (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          {state.queuedMessage}
         </p>
       ) : null}
 
