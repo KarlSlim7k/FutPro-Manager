@@ -36,8 +36,8 @@ export function DashboardHeader({
       // Silenciar error del cliente
     }
 
-    // Redirección completa a /api/auth/sign-out para revocar y destruir sesiones en Logto y Supabase
-    // The API endpoint clears auth cookies and redirects to the identity provider; it needs document navigation.
+    // Redirección completa a /api/auth/sign-out para cerrar la sesión de Supabase en el servidor
+    // The API endpoint clears auth cookies and redirects to login; it needs document navigation.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/api/auth/sign-out";
   };

@@ -4,7 +4,6 @@ import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { DashboardMobileNav } from "@/components/dashboard/mobile-nav";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getVerifiedUser } from "@/lib/logto/get-verified-user";
 import type { UserDashboardRole } from "@/components/dashboard/navigation-config";
 import type { UserNotification } from "@/types/database";
 
@@ -13,60 +12,17 @@ export default async function DashboardLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const identity = await getVerifiedUser();
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (identity.source === "anonymous") {
+  if (!user) {
     redirect("/login");
   }
 
-  if (identity.source === "logto" && !identity.profileId) {
-    // Auto-provisión inline (respaldo si el webhook aún no creó el profile):
-    // evita el loop /dashboard <-> /login para usuarios Google/SMS nuevos.
-    try {
-      const admin = createAdminClient();
-      const { data: created } = await admin
-        .from("profiles")
-        .insert({
-          logto_sub: identity.logtoSub,
-          email: identity.email,
-          global_role: "viewer",
-        })
-        .select("id")
-        .single();
-      if (created?.id) {
-        identity.profileId = created.id;
-      }
-    } catch {
-      // Si el insert falla (ej. duplicado por carrera con webhook), re-leer.
-      try {
-        const admin = createAdminClient();
-        const { data: retry } = await admin
-          .from("profiles")
-          .select("id")
-          .eq("logto_sub", identity.logtoSub)
-          .maybeSingle();
-        if (retry?.id) {
-          identity.profileId = retry.id;
-        }
-      } catch {
-        // cae al redirect de abajo
-      }
-    }
-  }
-
-  if (identity.source === "logto" && !identity.profileId) {
-    // Sesión Logto válida pero sin profile (webhook + insert fallaron).
-    redirect("/login");
-  }
-
-  const profileId =
-    identity.source === "supabase" ? identity.profileId : identity.profileId!;
-  const userEmail = identity.email;
-
-  // Usuarios Supabase: cliente anon (RLS). Usuarios Logto: admin (bypass RLS
-  // con checks manuales por profileId, hasta migrar RLS en Fase 2 completa).
-  const supabase =
-    identity.source === "supabase" ? await createClient() : createAdminClient();
+  const profileId = user.id;
+  const userEmail = user.email ?? null;
 
   const [
     { data: profileData },
@@ -102,10 +58,9 @@ export default async function DashboardLayout({
   ]);
 
   // Si el usuario se registró con email/password y tiene role_preference pero su perfil quedó en viewer:
-  if (profileData?.global_role === "viewer" && identity.source === "supabase") {
+  if (profileData?.global_role === "viewer") {
     try {
-      const userRes = await supabase.auth.getUser();
-      const metaRole = userRes.data.user?.user_metadata?.role_preference;
+      const metaRole = user.user_metadata?.role_preference;
       if (metaRole && ["league_admin", "team_admin", "referee"].includes(metaRole)) {
         const admin = createAdminClient();
         await admin.from("profiles").update({ global_role: metaRole }).eq("id", profileId);

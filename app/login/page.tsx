@@ -2,8 +2,6 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { PublicShell } from "@/components/public/public-shell";
 import { createClient } from "@/lib/supabase/server";
-import { getLogtoContext } from "@logto/next/server-actions";
-import { logtoConfig } from "@/app/logto";
 
 const ADVANTAGES = [
   {
@@ -43,17 +41,7 @@ export default async function LoginPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  let logtoAuthenticated = false;
-  try {
-    if (logtoConfig.appSecret && logtoConfig.cookieSecret) {
-      const ctx = await getLogtoContext(logtoConfig);
-      logtoAuthenticated = ctx.isAuthenticated;
-    }
-  } catch {
-    logtoAuthenticated = false;
-  }
-
-  if ((user || logtoAuthenticated) && !isSignedOut) {
+  if (user && !isSignedOut) {
     redirect("/dashboard");
   }
 
