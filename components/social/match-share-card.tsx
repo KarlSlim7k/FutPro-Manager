@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { Share2, Download, MessageCircle, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { publicButtonClass } from "@/components/public/public-button";
+import { MATCH_STATUS_LABELS, isMatchScoreVisible } from "@/lib/labels/status-labels";
+import type { MatchStatus } from "@/types/database";
 
 interface MatchShareCardProps {
   leagueName: string;
@@ -34,10 +37,16 @@ export function MatchShareCard({
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Un 0 - 0 de la base no es un marcador real si el partido no ha empezado.
+  const scoreText = isMatchScoreVisible(matchStatus as MatchStatus)
+    ? `${homeScore} - ${awayScore}`
+    : "vs";
+
   const getShareText = () => {
     const statusText = matchStatus === "completed" ? "Resultado Final" : "Partido";
     const shareUrl = typeof window !== "undefined" ? matchUrl || window.location.href : "";
-    return `⚽ *${leagueName}* (${statusText})\n\n🟢 *${homeTeamName}* ${homeScore} - ${awayScore} *${awayTeamName}* 🔴\n📅 ${matchDate}${roundName ? ` • ${roundName}` : ""}\n\n👉 Sigue el partido en vivo y consulta las incidencias:\n${shareUrl}`;
+    // El texto que se comparte por WhatsApp conserva sus emojis.
+    return `⚽ *${leagueName}* (${statusText})\n\n🟢 *${homeTeamName}* ${scoreText} *${awayTeamName}* 🔴\n📅 ${matchDate}${roundName ? ` • ${roundName}` : ""}\n\n👉 Sigue el partido en vivo y consulta las incidencias:\n${shareUrl}`;
   };
 
   const handleShareWhatsApp = () => {
@@ -48,9 +57,13 @@ export function MatchShareCard({
   const handleCopyLink = async () => {
     const url = typeof window !== "undefined" ? matchUrl || window.location.href : "";
     if (navigator?.clipboard) {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // portapapeles no disponible: sin cambios en la interfaz
+      }
     }
   };
 
@@ -91,7 +104,9 @@ export function MatchShareCard({
       ctx.fillStyle = matchStatus === "completed" ? "#10b981" : "#f59e0b";
       ctx.font = "bold 22px sans-serif";
       ctx.fillText(
-        matchStatus === "completed" ? "RESULTADO FINAL" : matchStatus.toUpperCase(),
+        matchStatus === "completed"
+          ? "RESULTADO FINAL"
+          : (MATCH_STATUS_LABELS[matchStatus as MatchStatus] ?? matchStatus).toUpperCase(),
         600,
         170
       );
@@ -106,7 +121,7 @@ export function MatchShareCard({
       ctx.textAlign = "center";
       ctx.fillStyle = "#ffffff";
       ctx.font = "900 96px sans-serif";
-      ctx.fillText(`${homeScore}  -  ${awayScore}`, 600, 325);
+      ctx.fillText(scoreText.replace(" - ", "  -  "), 600, 325);
 
       // 6. Equipo Visitante
       ctx.textAlign = "left";
@@ -133,6 +148,46 @@ export function MatchShareCard({
     }
   };
 
+  if (theme === "dark") {
+    // Pantallas públicas: WhatsApp es la acción principal; descargar, secundaria;
+    // copiar el enlace, la más discreta.
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={handleShareWhatsApp}
+          className={publicButtonClass({ variant: "primary", size: "sm", className: "w-full sm:w-auto" })}
+        >
+          <MessageCircle className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+          <span>Enviar por WhatsApp</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDownloadImage}
+          disabled={isGenerating}
+          className={publicButtonClass({ variant: "secondary", size: "sm", className: "w-full sm:w-auto" })}
+        >
+          <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+          <span>{isGenerating ? "Generando..." : "Descargar imagen PNG"}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCopyLink}
+          className={publicButtonClass({ variant: "ghost", size: "sm", className: "w-full sm:w-auto" })}
+        >
+          {copied ? (
+            <Check className="h-4 w-4 text-pub-accent" strokeWidth={1.5} aria-hidden />
+          ) : (
+            <Share2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+          )}
+          <span aria-live="polite">{copied ? "Enlace copiado" : "Copiar enlace"}</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
@@ -140,11 +195,7 @@ export function MatchShareCard({
         variant="secondary"
         size="sm"
         onClick={handleShareWhatsApp}
-        className={`flex items-center gap-2 text-xs font-semibold ${
-          theme === "dark"
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200"
-            : "text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300"
-        }`}
+        className="flex items-center gap-2 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300"
       >
         <MessageCircle className="h-4 w-4 text-emerald-500" />
         <span>Enviar por WhatsApp</span>
@@ -156,28 +207,20 @@ export function MatchShareCard({
         size="sm"
         onClick={handleDownloadImage}
         disabled={isGenerating}
-        className={`flex items-center gap-2 text-xs font-semibold ${
-          theme === "dark"
-            ? "border-white/15 bg-white/5 text-gray-200 hover:bg-white/10 hover:text-white"
-            : "text-gray-700 hover:text-gray-900 border-gray-300"
-        }`}
+        className="flex items-center gap-2 text-xs font-semibold text-gray-700 hover:text-gray-900 border-gray-300"
       >
-        <Download className={`h-4 w-4 ${theme === "dark" ? "text-gray-400" : "text-gray-500"}`} />
-        <span>{isGenerating ? "Generando..." : "Descargar Imagen PNG"}</span>
+        <Download className="h-4 w-4 text-gray-500" />
+        <span>{isGenerating ? "Generando..." : "Descargar imagen PNG"}</span>
       </Button>
 
       <Button
         type="button"
         variant="ghost"
         onClick={handleCopyLink}
-        className={`flex items-center gap-1.5 text-xs ${
-          theme === "dark"
-            ? "text-gray-400 hover:text-white hover:bg-white/5"
-            : "text-gray-500 hover:text-gray-800"
-        }`}
+        className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-800"
       >
         {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Share2 className="h-3.5 w-3.5" />}
-        <span>{copied ? "¡Enlace copiado!" : "Copiar link"}</span>
+        <span>{copied ? "Enlace copiado" : "Copiar enlace"}</span>
       </Button>
     </div>
   );

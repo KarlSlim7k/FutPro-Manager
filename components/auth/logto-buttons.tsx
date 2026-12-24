@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { PublicButton } from '@/components/public/public-button';
 import { logtoSignIn, logtoSignOut } from '@/app/logto-actions';
 
 function GoogleIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24">
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path
         fill="#4285F4"
         d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.15z"
@@ -42,12 +42,12 @@ export function LogtoSignInButton({
   const displayLabel = label ?? defaultLabel;
 
   return (
-    <Button
+    <PublicButton
       type="button"
       variant="secondary"
       className={
         className ||
-        "w-full h-11 border-gray-300 bg-white hover:bg-gray-50 text-gray-700 shadow-sm font-medium flex items-center justify-center gap-2.5 transition active:scale-[0.99]"
+        "w-full border-stone-400 bg-white text-stone-900 hover:border-stone-500 hover:bg-white sm:min-h-11"
       }
       disabled={loading}
       onClick={async () => {
@@ -60,19 +60,19 @@ export function LogtoSignInButton({
       }}
     >
       {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin text-gray-500" />
+        <Loader2 className="h-4 w-4 animate-spin text-stone-600" strokeWidth={1.5} aria-hidden />
       ) : (
         <GoogleIcon className="h-4 w-4 shrink-0" />
       )}
-      <span className="truncate">{displayLabel}</span>
-    </Button>
+      <span className="py-2 text-center leading-5">{displayLabel}</span>
+    </PublicButton>
   );
 }
 
 export function LogtoSignOutButton() {
   const [loading, setLoading] = useState(false);
   return (
-    <Button
+    <PublicButton
       type="button"
       variant="ghost"
       size="sm"
@@ -86,8 +86,8 @@ export function LogtoSignOutButton() {
         }
       }}
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+      {loading ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} aria-hidden /> : null}
       Cerrar sesión Logto
-    </Button>
+    </PublicButton>
   );
 }

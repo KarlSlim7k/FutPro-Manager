@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- ImageResponse renders server-side images with Satori, which requires native img elements. */
 import { ImageResponse } from "next/og";
 import { createPublicClient } from "@/lib/supabase/public";
+import { formatMatchDateTime } from "@/lib/dates/format-match-date";
 
 export const runtime = "nodejs";
 export const alt = "Partido en FutPro Manager";
@@ -74,13 +75,7 @@ export default async function Image({
   let formattedDate = "";
   if (match?.scheduled_at) {
     try {
-      formattedDate = new Intl.DateTimeFormat("es-MX", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      }).format(new Date(match.scheduled_at));
+      formattedDate = formatMatchDateTime(match.scheduled_at);
     } catch {
       formattedDate = "";
     }

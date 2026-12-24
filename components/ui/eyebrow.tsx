@@ -4,10 +4,13 @@ import { cn } from "@/lib/utils";
 type EyebrowElement = "p" | "span" | "div";
 type EyebrowTone = "default" | "brand" | "inverse";
 
+// `default` y `brand` conservan el rótulo en mayúsculas del dashboard.
+// `inverse` es el rótulo de las pantallas públicas: sin mayúsculas ni
+// tracking, en color soft (nunca verde).
 const toneStyles: Record<EyebrowTone, string> = {
-  default: "text-gray-500",
-  brand: "text-emerald-700",
-  inverse: "text-emerald-300",
+  default: "text-xs font-semibold uppercase tracking-wide text-gray-500",
+  brand: "text-xs font-semibold uppercase tracking-wide text-emerald-700",
+  inverse: "text-sm font-medium normal-case tracking-normal text-pub-soft",
 };
 
 export interface EyebrowProps extends React.HTMLAttributes<HTMLElement> {
@@ -24,13 +27,6 @@ export function Eyebrow({
   const Component = as;
 
   return (
-    <Component
-      className={cn(
-        "text-xs font-semibold uppercase tracking-wide",
-        toneStyles[tone],
-        className
-      )}
-      {...props}
-    />
+    <Component className={cn(toneStyles[tone], className)} {...props} />
   );
 }

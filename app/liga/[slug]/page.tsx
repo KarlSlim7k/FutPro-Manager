@@ -1,18 +1,21 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Volleyball } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 
+import { ChalkLine } from "@/components/public/chalk-line";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
-import { PublicMatchCard } from "@/components/public/public-match-card";
+import { PublicMatchCard, PublicMatchList } from "@/components/public/public-match-card";
+import { TeamCrest } from "@/components/public/team-crest";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
 import { getSeasonTopScorer } from "@/lib/stats/get-season-top-scorer";
 import type { TopScorerItem } from "@/lib/stats/get-season-stats";
-import type { Match, Standing } from "@/types/database";
+import { SEASON_STATUS_LABELS } from "@/lib/labels/status-labels";
+import type { Match, SeasonStatus, Standing } from "@/types/database";
 
 export const revalidate = 60;
 
@@ -27,6 +30,22 @@ export async function generateStaticParams() {
   return (data ?? []).map((league) => ({
     slug: league.slug,
   }));
+}
+
+// Margen de 12 h: cubre el desfase horario actual y los partidos pendientes de captura.
+const UPCOMING_GRACE_MS = 12 * 60 * 60 * 1000;
+
+function getUpcomingCutoff(): string {
+  return new Date(Date.now() - UPCOMING_GRACE_MS).toISOString();
+}
+
+const sectionLinkClass =
+  "pub-focus inline-flex min-h-11 items-center gap-1 rounded-lg text-sm text-pub-soft transition-colors duration-150 hover:text-pub-ink sm:min-h-9";
+
+const cardClass = "rounded-2xl border border-pub-line bg-pub-card p-5 sm:p-6";
+
+function plural(count: number, one: string, many: string) {
+  return `${count} ${count === 1 ? one : many}`;
 }
 
 interface LeaguePublicPageProps {
@@ -125,6 +144,8 @@ export default async function LeaguePublicPage({
   let topScorer: TopScorerItem | null = null;
 
   if (latestSeason) {
+    const upcomingCutoff = getUpcomingCutoff();
+
     const [
       { data: upcomingData },
       { data: recentData },
@@ -138,7 +159,9 @@ export default async function LeaguePublicPage({
         )
         .eq("league_id", league.id)
         .eq("season_id", latestSeason.id)
-        .in("status", ["scheduled", "in_progress"])
+        .or(
+          `status.eq.in_progress,and(status.eq.scheduled,or(scheduled_at.gte.${upcomingCutoff},scheduled_at.is.null))`
+        )
         .order("scheduled_at", { ascending: true })
         .limit(4),
       supabase
@@ -175,322 +198,278 @@ export default async function LeaguePublicPage({
     topScorer = stats;
   }
 
+  const hasUpcoming = upcomingMatches.length > 0;
+  const hasResults = recentResults.length > 0;
+  const matchColumns = hasUpcoming && hasResults ? "lg:grid-cols-2" : "";
+
+  // Si todos los partidos de una lista son de la misma jornada, se nombra una vez
+  // junto al título en vez de repetirla en cada fila.
+  const sharedRound = (list: Match[]) => {
+    const rounds = new Set(list.map((m) => m.round_name?.trim() || ""));
+    return rounds.size === 1 && list[0]?.round_name ? list[0].round_name : null;
+  };
+  const upcomingRound = sharedRound(upcomingMatches);
+  const resultsRound = sharedRound(recentResults);
+  const anyStandingLogo = topStandings.some((row) => teamsMap.get(row.team_id)?.logo_url);
+
+  const matchRow = (m: Match, showRound: boolean) => (
+    <PublicMatchCard
+      key={m.id}
+      homeTeamName={teamsMap.get(m.home_team_id)?.name ?? "Equipo local"}
+      awayTeamName={teamsMap.get(m.away_team_id)?.name ?? "Equipo visitante"}
+      homeTeamLogo={teamsMap.get(m.home_team_id)?.logo_url ?? null}
+      awayTeamLogo={teamsMap.get(m.away_team_id)?.logo_url ?? null}
+      venueName={m.venue_id ? venuesMap.get(m.venue_id) ?? null : null}
+      scheduledAt={m.scheduled_at}
+      status={m.status}
+      homeScore={m.home_score}
+      awayScore={m.away_score}
+      roundName={m.round_name}
+      showRound={showRound}
+      detailHref={`/liga/${league.slug}/matches/${m.id}`}
+    />
+  );
+
   return (
     <main className="w-full">
-      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-0 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <PublicLeagueHeader league={league} />
         <PublicNav leagueSlug={league.slug} />
 
-        {/* Quick Highlights Strip */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-          <div className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-md shadow-xl text-white">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-              Temporada
-            </span>
-            <p className="mt-1 truncate text-base font-bold text-white sm:text-lg">
+        {/* Datos de la liga en una sola línea */}
+        <ul className="-mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-pub-soft">
+          <li>
+            <span className="font-medium text-pub-ink">
               {latestSeason ? latestSeason.name : "Sin temporada"}
-            </p>
-            <p className="text-xs capitalize text-gray-400">
-              {latestSeason ? latestSeason.status.replace(/_/g, " ") : "Inactivo"}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-md shadow-xl text-white">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-              Equipos
-            </span>
-            <p className="mt-1 text-base font-bold text-white sm:text-lg">
-              {resolvedTeamCount}
-            </p>
-            <p className="text-xs text-gray-400">Clubes registrados</p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-md shadow-xl text-white">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-              Partidos
-            </span>
-            <p className="mt-1 text-base font-bold text-white sm:text-lg">
-              {resolvedMatchCount}
-            </p>
-            <p className="text-xs text-gray-400">En calendario</p>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-slate-900/60 p-4 sm:p-5 backdrop-blur-md shadow-xl text-white">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-              Consulta pública
-            </span>
-            <p className="mt-1 text-base font-bold text-emerald-400 sm:text-lg">
-              En tiempo real
-            </p>
-            <p className="text-xs text-gray-400">Actualizado al día</p>
-          </div>
-        </div>
+            </span>{" "}
+            {latestSeason ? SEASON_STATUS_LABELS[latestSeason.status as SeasonStatus] : "Inactivo"}
+          </li>
+          <li aria-hidden="true" className="hidden text-pub-muted sm:list-item sm:list-none">
+            ·
+          </li>
+          <li className="tabular-nums">
+            {plural(resolvedTeamCount, "equipo registrado", "equipos registrados")}
+          </li>
+          <li aria-hidden="true" className="hidden text-pub-muted sm:list-item sm:list-none">
+            ·
+          </li>
+          <li className="tabular-nums">
+            {plural(resolvedMatchCount, "partido en calendario", "partidos en calendario")}
+          </li>
+        </ul>
 
         {latestSeason ? (
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Columna Principal: Partidos (7 columnas) */}
-            <div className="space-y-6 lg:col-span-7">
-              {/* Próximos Partidos */}
-              <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 backdrop-blur-xl shadow-xl text-white">
-                <div className="flex flex-row items-center justify-between pb-3 border-b border-white/10">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                      En agenda
-                    </span>
-                    <h2 className="text-lg font-bold text-white">Próximos Partidos</h2>
-                  </div>
-                  <Link
-                    href={`/liga/${league.slug}/matches`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
-                  >
-                    Ver calendario <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
-                </div>
-                <div className="pt-4">
-                  {upcomingMatches.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-gray-400">
-                      No hay partidos programados próximamente.
-                    </p>
-                  ) : (
-                    <div className="space-y-3">
-                      {upcomingMatches.map((m) => (
-                        <PublicMatchCard
-                          key={m.id}
-                          homeTeamName={
-                            teamsMap.get(m.home_team_id)?.name ?? "Equipo local"
-                          }
-                          awayTeamName={
-                            teamsMap.get(m.away_team_id)?.name ??
-                            "Equipo visitante"
-                          }
-                          homeTeamLogo={
-                            teamsMap.get(m.home_team_id)?.logo_url ?? null
-                          }
-                          awayTeamLogo={
-                            teamsMap.get(m.away_team_id)?.logo_url ?? null
-                          }
-                          venueName={
-                            m.venue_id ? venuesMap.get(m.venue_id) ?? null : null
-                          }
-                          scheduledAt={m.scheduled_at}
-                          status={m.status}
-                          homeScore={m.home_score}
-                          awayScore={m.away_score}
-                          roundName={m.round_name}
-                          detailHref={`/liga/${league.slug}/matches/${m.id}`}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
+          <>
+            {/* Clasificación: el momento principal de la página */}
+            <section aria-labelledby="resumen-clasificacion">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                <h2
+                  id="resumen-clasificacion"
+                  className="font-display text-2xl font-medium text-pub-ink"
+                >
+                  Clasificación
+                </h2>
+                <Link href={`/liga/${league.slug}/standings`} className={sectionLinkClass}>
+                  Ver tabla completa <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                </Link>
               </div>
-
-              {/* Últimos Resultados */}
-              {recentResults.length > 0 ? (
-                <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 backdrop-blur-xl shadow-xl text-white">
-                  <div className="flex flex-row items-center justify-between pb-3 border-b border-white/10">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                        Marcadores
-                      </span>
-                      <h2 className="text-lg font-bold text-white">
-                        Resultados Recientes
-                      </h2>
-                    </div>
-                    <Link
-                      href={`/liga/${league.slug}/matches`}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
-                    >
-                      Todos los resultados <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                    </Link>
-                  </div>
-                  <div className="pt-2">
-                    <div className="divide-y divide-white/5">
-                      {recentResults.map((m) => {
-                        const homeName =
-                          teamsMap.get(m.home_team_id)?.name ?? "Local";
-                        const awayName =
-                          teamsMap.get(m.away_team_id)?.name ?? "Visitante";
+              {topStandings.length === 0 ? (
+                <EmptyState
+                  tone="inverse"
+                  title="Sin tabla de posiciones"
+                  description="Aún no hay tabla calculada para esta temporada."
+                />
+              ) : (
+                <div className="overflow-x-auto rounded-2xl border border-pub-line bg-pub-card px-4 sm:px-6">
+                  <table className="w-full text-sm tabular-nums">
+                    <thead>
+                      <tr className="border-b border-pub-line text-left text-xs font-medium text-pub-muted">
+                        <th scope="col" className="w-8 py-3 pr-2 font-medium">
+                          #
+                        </th>
+                        <th scope="col" className="py-3 pr-2 font-medium">
+                          Equipo
+                        </th>
+                        <th scope="col" className="px-2 py-3 text-center font-medium">
+                          PJ
+                        </th>
+                        <th scope="col" className="hidden px-2 py-3 text-center font-medium sm:table-cell">
+                          G
+                        </th>
+                        <th scope="col" className="hidden px-2 py-3 text-center font-medium sm:table-cell">
+                          E
+                        </th>
+                        <th scope="col" className="hidden px-2 py-3 text-center font-medium sm:table-cell">
+                          P
+                        </th>
+                        <th scope="col" className="px-2 py-3 text-center font-medium">
+                          DG
+                        </th>
+                        <th scope="col" className="py-3 pl-2 text-center font-medium text-pub-ink">
+                          Pts
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-pub-line">
+                      {topStandings.map((row, idx) => {
+                        const team = teamsMap.get(row.team_id);
+                        const teamName = team?.name ?? "Equipo";
                         return (
-                          <Link
-                            key={m.id}
-                            href={`/liga/${league.slug}/matches/${m.id}`}
-                            className="flex items-center justify-between py-3 transition hover:bg-white/5 -mx-2 px-3 rounded-xl"
-                          >
-                            <div className="flex-1 truncate pr-2">
-                              <p className="truncate text-sm font-semibold text-white">
-                                {homeName}{" "}
-                                <span className="font-mono font-bold text-emerald-400">
-                                  {m.home_score}
-                                </span>{" "}
-                                –{" "}
-                                <span className="font-mono font-bold text-emerald-400">
-                                  {m.away_score}
-                                </span>{" "}
-                                {awayName}
-                              </p>
-                              <p className="text-xs text-gray-400">
-                                {m.round_name || "Partido finalizado"}
-                              </p>
-                            </div>
-                            <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-emerald-400">
-                              Detalle <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
-                            </span>
-                          </Link>
+                          <tr key={row.id} className="text-pub-soft">
+                            <td className="py-2 pr-2 font-display text-base text-pub-muted">{idx + 1}</td>
+                            <td className="py-2 pr-2">
+                              <div className="flex min-w-0 items-center gap-3">
+                                {anyStandingLogo ? <TeamCrest name={teamName} logoUrl={team?.logo_url} size="sm" /> : null}
+                                {team?.slug ? (
+                                  <Link
+                                    href={`/liga/${league.slug}/teams/${team.slug}`}
+                                    className="pub-focus inline-flex min-h-11 items-center rounded font-medium text-pub-ink hover:underline"
+                                  >
+                                    {teamName}
+                                  </Link>
+                                ) : (
+                                  <span className="font-medium text-pub-ink">{teamName}</span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-2 py-2 text-center">{row.played}</td>
+                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.won}</td>
+                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.drawn}</td>
+                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.lost}</td>
+                            <td className="px-2 py-2 text-center">
+                              {row.goal_difference > 0 ? `+${row.goal_difference}` : row.goal_difference}
+                            </td>
+                            <td
+                              className={`py-2 pl-2 text-center font-display text-lg font-semibold tabular-nums ${
+                                idx === 0 ? "text-pub-accent" : "text-pub-ink"
+                              }`}
+                            >
+                              {row.points}
+                            </td>
+                          </tr>
                         );
                       })}
-                    </div>
-                  </div>
+                    </tbody>
+                  </table>
                 </div>
-              ) : null}
-            </div>
+              )}
+            </section>
 
-            {/* Columna Lateral: Clasificación y Figuras (5 columnas) */}
-            <div className="space-y-6 lg:col-span-5">
-              {/* Mini Tabla de Posiciones */}
-              <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 backdrop-blur-xl shadow-xl text-white">
-                <div className="flex flex-row items-center justify-between pb-3 border-b border-white/10">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                      Líderes
-                    </span>
-                    <h2 className="text-lg font-bold text-white">Clasificación</h2>
-                  </div>
-                  <Link
-                    href={`/liga/${league.slug}/standings`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
-                  >
-                    Ver tabla completa <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-                  </Link>
-                </div>
-                <div className="pt-3">
-                  {topStandings.length === 0 ? (
-                    <p className="py-4 text-center text-sm text-gray-400">
-                      Aún no hay tabla calculada para esta temporada.
-                    </p>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="border-b border-white/10 text-left text-gray-400">
-                            <th className="pb-2 font-medium">#</th>
-                            <th className="pb-2 font-medium">Equipo</th>
-                            <th className="pb-2 text-center font-medium">PJ</th>
-                            <th className="pb-2 text-center font-medium">DG</th>
-                            <th className="pb-2 text-center font-bold text-white">
-                              Pts
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/5">
-                          {topStandings.map((row, idx) => {
-                            const team = teamsMap.get(row.team_id);
-                            return (
-                              <tr key={row.id} className="text-gray-300">
-                                <td className="py-2.5 pr-2 font-bold text-emerald-400">
-                                  {idx + 1}
-                                </td>
-                                <td className="py-2.5 font-medium truncate max-w-[140px] text-white">
-                                  {team?.slug ? (
-                                    <Link
-                                      href={`/liga/${league.slug}/teams/${team.slug}`}
-                                      className="hover:text-emerald-300 hover:underline"
-                                    >
-                                      {team.name}
-                                    </Link>
-                                  ) : (
-                                    team?.name ?? "Equipo"
-                                  )}
-                                </td>
-                                <td className="py-2.5 text-center text-gray-400">
-                                  {row.played}
-                                </td>
-                                <td className="py-2.5 text-center text-gray-400">
-                                  {row.goal_difference > 0
-                                    ? `+${row.goal_difference}`
-                                    : row.goal_difference}
-                                </td>
-                                <td className="py-2.5 text-center font-bold text-emerald-400">
-                                  {row.points}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </div>
+            <ChalkLine className="my-2" />
 
-              {/* Líder de Goleo (Pichichi) */}
-              {topScorer ? (
-                <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/60 via-slate-900/80 to-slate-900/90 p-5 backdrop-blur-xl shadow-xl text-white">
-                  <div className="pb-2 border-b border-white/10">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                      Goleador del Torneo
-                    </span>
-                    <h2 className="text-base font-bold text-white">
-                      Líder de Goleo Individual
-                    </h2>
-                  </div>
-                  <div className="space-y-3 pt-3">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Link
-                          href={`/liga/${league.slug}/players/${topScorer.playerId}`}
-                          className="font-bold text-white hover:text-emerald-300 hover:underline"
-                        >
-                          {topScorer.playerName}
-                        </Link>
-                        <p className="text-xs text-gray-400">
-                          {topScorer.teamName}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-3 py-1.5 text-white shadow-md">
-                        <Volleyball className="h-4 w-4" aria-hidden />
-                        <span className="text-base font-bold font-mono">
-                          {topScorer.totalGoals}
-                        </span>
-                        <span className="text-[10px] uppercase tracking-wide opacity-90">
-                          goles
-                        </span>
-                      </div>
-                    </div>
-                    <div className="pt-1 border-t border-white/10">
-                      <Link
-                        href={`/liga/${league.slug}/standings?tab=scorers`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
-                      >
-                        Ver tabla completa de goleo <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            {/* Partidos: próximos y resultados */}
+            {hasUpcoming ? null : (
+              <section
+                aria-labelledby="resumen-proximos"
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-2xl border border-pub-line bg-pub-card px-5 py-3 sm:px-6"
+              >
+                <div className="min-w-0">
+                  <h2 id="resumen-proximos" className="font-display text-lg font-medium text-pub-ink">
+                    Próximos partidos
+                  </h2>
+                  <p className="text-sm text-pub-soft">No hay partidos programados próximamente.</p>
+                </div>
+                <Link href={`/liga/${league.slug}/matches`} className={sectionLinkClass}>
+                  Ver calendario <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                </Link>
+              </section>
+            )}
+
+            {hasUpcoming || hasResults ? (
+              <div className={`grid items-start gap-6 ${matchColumns}`}>
+                {hasUpcoming ? (
+                  <section aria-labelledby="resumen-proximos">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                      <h2 id="resumen-proximos" className="font-display text-xl font-medium text-pub-ink">
+                        Próximos partidos
+                        {upcomingRound ? (
+                          <span className="ml-3 font-sans text-sm font-normal text-pub-muted">{upcomingRound}</span>
+                        ) : null}
+                      </h2>
+                      <Link href={`/liga/${league.slug}/matches`} className={sectionLinkClass}>
+                        Ver calendario <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                       </Link>
                     </div>
+                    <PublicMatchList>{upcomingMatches.map((m) => matchRow(m, !upcomingRound))}</PublicMatchList>
+                  </section>
+                ) : null}
+
+                {hasResults ? (
+                  <section aria-labelledby="resumen-resultados">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
+                      <h2 id="resumen-resultados" className="font-display text-xl font-medium text-pub-ink">
+                        Resultados recientes
+                        {resultsRound ? (
+                          <span className="ml-3 font-sans text-sm font-normal text-pub-muted">{resultsRound}</span>
+                        ) : null}
+                      </h2>
+                      <Link href={`/liga/${league.slug}/matches`} className={sectionLinkClass}>
+                        Todos los resultados <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                      </Link>
+                    </div>
+                    <PublicMatchList>{recentResults.map((m) => matchRow(m, !resultsRound))}</PublicMatchList>
+                  </section>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className="grid gap-6 md:grid-cols-2">
+              {/* Líder de goleo (Pichichi) */}
+              {topScorer ? (
+                <section aria-labelledby="resumen-goleo" className={`${cardClass} flex flex-col`}>
+                  <h2 id="resumen-goleo" className="font-display text-xl font-medium text-pub-ink">
+                    Líder de goleo individual
+                  </h2>
+                  <div className="mt-4 flex items-end justify-between gap-4">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/liga/${league.slug}/players/${topScorer.playerId}`}
+                        className="pub-focus inline-flex min-h-11 items-center rounded font-display text-lg font-medium text-pub-ink hover:underline"
+                      >
+                        {topScorer.playerName}
+                      </Link>
+                      <p className="text-sm text-pub-soft">{topScorer.teamName}</p>
+                    </div>
+                    <p className="shrink-0 text-right">
+                      <span className="font-display text-4xl font-semibold tabular-nums text-pub-accent">
+                        {topScorer.totalGoals}
+                      </span>{" "}
+                      <span className="text-sm text-pub-soft">goles</span>
+                    </p>
                   </div>
-                </div>
+                  <Link
+                    href={`/liga/${league.slug}/standings?tab=scorers`}
+                    className={`${sectionLinkClass} mt-auto self-start pt-2`}
+                  >
+                    Ver tabla completa de goleo{" "}
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  </Link>
+                </section>
               ) : null}
 
               {/* Enlace a Liguilla y Playoff */}
-              <div className="rounded-2xl border border-blue-500/30 bg-blue-950/40 p-5 backdrop-blur-md text-white">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-blue-300">
-                  Fase Eliminatoria
-                </span>
-                <h3 className="mt-1 text-sm font-bold text-white">
-                  Liguilla y Fases Finales
-                </h3>
-                <p className="mt-1 text-xs text-gray-300 leading-relaxed">
+              <section
+                aria-labelledby="resumen-liguilla"
+                className={`${cardClass} flex flex-col ${topScorer ? "" : "md:col-span-2"}`}
+              >
+                <h2 id="resumen-liguilla" className="font-display text-xl font-medium text-pub-ink">
+                  Liguilla y fases finales
+                </h2>
+                <p className="mt-2 max-w-prose text-sm leading-6 text-pub-soft">
                   Consulta el cuadro de cruces, cuartos de final, semifinales y la gran final del torneo.
                 </p>
                 <Link
                   href={`/liga/${league.slug}/standings?tab=playoffs`}
-                  className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-400 hover:text-blue-300 hover:underline"
+                  className={`${sectionLinkClass} mt-auto self-start pt-2`}
                 >
-                  Ver bracket de liguilla <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                  Ver bracket de liguilla <ArrowRight className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                 </Link>
-              </div>
+              </section>
             </div>
-          </div>
+          </>
         ) : (
           <EmptyState
+            tone="inverse"
             title="Sin temporadas activas"
             description="Esta liga aún no tiene temporadas registradas con partidos o clasificaciones."
           />

@@ -1,19 +1,58 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import { Radio } from "lucide-react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+import { TeamCrest } from "@/components/public/team-crest";
+import { MATCH_STATUS_LABELS, isMatchScoreVisible } from "@/lib/labels/status-labels";
+import { cn } from "@/lib/utils";
 import type { Match, MatchStatus } from "@/types/database";
 
 interface PublicLiveMatchHeaderProps {
+  leagueSlug: string;
   initialMatch: Pick<Match, "id" | "status" | "home_score" | "away_score" | "home_team_id" | "away_team_id" | "scheduled_at" | "round_name">;
   homeTeam: { id: string; name: string; slug: string; logo_url: string | null };
   awayTeam: { id: string; name: string; slug: string; logo_url: string | null };
 }
 
+type ScoreboardTeam = { id: string; name: string; slug: string; logo_url: string | null };
+
+function ScoreboardTeamBlock({
+  team,
+  leagueSlug,
+  sideLabel,
+}: {
+  team: ScoreboardTeam;
+  leagueSlug: string;
+  sideLabel: string;
+}) {
+  const nameClass =
+    "break-words font-display text-base font-medium leading-tight text-pub-ink sm:text-2xl";
+
+  return (
+    <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+      <TeamCrest name={team.name} logoUrl={team.logo_url} size="xl" />
+      {team.slug ? (
+        <Link
+          href={`/liga/${leagueSlug}/teams/${team.slug}`}
+          className={cn(
+            nameClass,
+            "pub-focus inline-flex min-h-11 items-center rounded-lg px-1 transition-colors duration-150 hover:underline"
+          )}
+        >
+          {team.name}
+        </Link>
+      ) : (
+        <p className={nameClass}>{team.name}</p>
+      )}
+      <span className="text-sm text-pub-muted">{sideLabel}</span>
+    </div>
+  );
+}
+
 export function PublicLiveMatchHeader({
+  leagueSlug,
   initialMatch,
   homeTeam,
   awayTeam,
@@ -65,93 +104,69 @@ export function PublicLiveMatchHeader({
   }, [initialMatch.id, matchStatus, homeScore, awayScore]);
 
   const isLive = matchStatus === "in_progress";
+  const showScore = isMatchScoreVisible(matchStatus);
+  // Terminado y programado se leen solos (marcador / "vs" y fecha); el resto
+  // necesita avisarlo con insignia.
+  const showBadge = matchStatus !== "completed" && matchStatus !== "scheduled";
+  const scoreColor = hasScoreFlash ? "text-pub-accent" : "text-pub-ink";
 
   return (
-    <div className="rounded-2xl bg-gradient-to-b from-gray-900 via-gray-900 to-slate-900 text-white p-6 sm:p-8 shadow-xl relative overflow-hidden border border-gray-800">
-      {/* Indicador de conexión en tiempo real */}
-      <div className="flex items-center justify-between gap-2 pb-4 border-b border-gray-800/80">
-        <div className="flex items-center gap-2">
-          {isLive ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs font-bold text-emerald-400 ring-1 ring-emerald-500/40 animate-pulse">
-              <Radio className="h-3 w-3" />
-              EN VIVO
-            </span>
+    <section
+      aria-label="Marcador del partido"
+      className="rounded-2xl border border-pub-line bg-pub-card p-5 sm:p-8"
+    >
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {initialMatch.round_name ? (
+            <span className="text-sm font-medium text-pub-soft">{initialMatch.round_name}</span>
+          ) : null}
+          {showBadge ? (
+            <MatchStatusBadge tone="inverse" status={matchStatus} />
           ) : (
-            <MatchStatusBadge status={matchStatus} />
-          )}
-          {initialMatch.round_name && (
-            <span className="text-xs text-gray-400">• {initialMatch.round_name}</span>
+            <span className="sr-only">Estado: {MATCH_STATUS_LABELS[matchStatus]}</span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-[11px] text-gray-400">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isLiveConnected ? "bg-emerald-400" : "bg-amber-400 animate-ping"
-            }`}
-          />
-          <span className="hidden sm:inline">
-            {isLiveConnected ? "Actualización en tiempo real activa" : "Conectando..."}
-          </span>
-        </div>
+        {isLive ? (
+          <div className="flex items-center gap-2 text-sm text-pub-soft" role="status">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-2 w-2 shrink-0 rounded-full",
+                isLiveConnected ? "bg-pub-accent" : "bg-pub-warn"
+              )}
+            />
+            <span>{isLiveConnected ? "Actualización en tiempo real activa" : "Conectando..."}</span>
+          </div>
+        ) : null}
       </div>
 
-      {/* Tablero central de Marcador */}
-      <div className="py-6 flex items-center justify-between gap-4">
-        {/* Equipo Local */}
-        <div className="flex-1 flex flex-col items-center text-center">
-          <div className="relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-full bg-gray-800 border-2 border-gray-700 shadow-md mb-2">
-            {homeTeam.logo_url ? (
-              <Image src={homeTeam.logo_url} alt={homeTeam.name} fill className="object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-xl font-bold text-gray-400">
-                {homeTeam.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-          </div>
-          <h2 className="text-sm sm:text-base font-bold text-gray-100 max-w-[140px] truncate">
-            {homeTeam.name}
-          </h2>
-          <span className="text-[10px] text-gray-400 uppercase tracking-widest">Local</span>
-        </div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 pb-2 pt-6 sm:gap-6 sm:pt-8">
+        <ScoreboardTeamBlock team={homeTeam} leagueSlug={leagueSlug} sideLabel="Local" />
 
-        {/* Marcador En Vivo */}
-        <div className={`flex flex-col items-center px-4 transition-transform duration-300 ${
-          hasScoreFlash ? "scale-110" : "scale-100"
-        }`}>
-          <div className="flex items-center gap-3 sm:gap-4 font-black text-4xl sm:text-6xl tracking-tight">
-            <span className={hasScoreFlash ? "text-emerald-400" : "text-white"}>
-              {homeScore}
-            </span>
-            <span className="text-gray-500 text-3xl sm:text-5xl font-light">-</span>
-            <span className={hasScoreFlash ? "text-emerald-400" : "text-white"}>
-              {awayScore}
-            </span>
-          </div>
-          {isLive && (
-            <span className="mt-2 text-[11px] font-semibold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800">
-              Minuto a minuto activo
-            </span>
+        <div className="text-center">
+          {showScore ? (
+            <p
+              className="flex items-center justify-center gap-2 font-display text-5xl font-semibold leading-none tabular-nums sm:gap-4 sm:text-7xl lg:text-8xl"
+              aria-label={`Marcador: ${homeTeam.name} ${homeScore}, ${awayTeam.name} ${awayScore}`}
+            >
+              <span aria-hidden="true" className={cn("transition-colors duration-150", scoreColor)}>
+                {homeScore}
+              </span>
+              <span aria-hidden="true" className="text-3xl font-normal text-pub-muted sm:text-5xl">
+                –
+              </span>
+              <span aria-hidden="true" className={cn("transition-colors duration-150", scoreColor)}>
+                {awayScore}
+              </span>
+            </p>
+          ) : (
+            <p className="font-display text-4xl font-medium leading-none text-pub-muted sm:text-6xl">vs</p>
           )}
         </div>
 
-        {/* Equipo Visitante */}
-        <div className="flex-1 flex flex-col items-center text-center">
-          <div className="relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-full bg-gray-800 border-2 border-gray-700 shadow-md mb-2">
-            {awayTeam.logo_url ? (
-              <Image src={awayTeam.logo_url} alt={awayTeam.name} fill className="object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-xl font-bold text-gray-400">
-                {awayTeam.name.charAt(0).toUpperCase()}
-              </div>
-            )}
-          </div>
-          <h2 className="text-sm sm:text-base font-bold text-gray-100 max-w-[140px] truncate">
-            {awayTeam.name}
-          </h2>
-          <span className="text-[10px] text-gray-400 uppercase tracking-widest">Visitante</span>
-        </div>
+        <ScoreboardTeamBlock team={awayTeam} leagueSlug={leagueSlug} sideLabel="Visitante" />
       </div>
-    </div>
+    </section>
   );
 }

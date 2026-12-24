@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import type { Season } from "@/types/database";
 
 type SeasonOption = Pick<Season, "id" | "name">;
@@ -25,18 +26,36 @@ export function StandingsSeasonSelector({
   const isDark = theme === "dark" || (theme === undefined && basePath.startsWith("/liga"));
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div
+      className={cn("flex flex-wrap", isDark ? "gap-1" : "gap-2")}
+      role={isDark ? "group" : undefined}
+      aria-label={isDark ? "Temporada" : undefined}
+    >
       {seasons.map((season) => {
         const isActive = season.id === selectedSeasonId;
         const tabQuery = tab ? `&tab=${tab}` : "";
 
-        const activeClass = isDark
-          ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300 font-semibold shadow-sm"
-          : "border-emerald-700 bg-emerald-700 text-white";
+        if (isDark) {
+          return (
+            <Link
+              key={season.id}
+              href={`${basePath}/${leagueSlug}/${subPath}?seasonId=${season.id}${tabQuery}`}
+              aria-current={isActive ? "true" : undefined}
+              className={cn(
+                "pub-focus inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-medium transition-colors duration-150 sm:min-h-9",
+                isActive
+                  ? "border-pub-line-strong bg-pub-raised text-pub-ink"
+                  : "border-transparent text-pub-soft hover:bg-pub-line hover:text-pub-ink"
+              )}
+            >
+              {season.name}
+            </Link>
+          );
+        }
 
-        const inactiveClass = isDark
-          ? "border-white/10 bg-white/5 text-gray-300 hover:border-emerald-500/30 hover:text-white hover:bg-white/10"
-          : "border-gray-300 bg-white text-gray-700 hover:border-emerald-600 hover:text-emerald-700";
+        const activeClass = "border-emerald-700 bg-emerald-700 text-white";
+        const inactiveClass =
+          "border-gray-300 bg-white text-gray-700 hover:border-emerald-600 hover:text-emerald-700";
 
         return (
           <Link
@@ -53,4 +72,3 @@ export function StandingsSeasonSelector({
     </div>
   );
 }
-

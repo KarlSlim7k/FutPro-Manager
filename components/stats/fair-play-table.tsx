@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PublicRankTable, type PublicRankColumn } from "@/components/stats/public-rank-table";
 import type { FairPlayTeamItem, FairPlayPlayerItem } from "@/lib/stats/get-season-stats";
 
 interface FairPlayTableProps {
@@ -9,6 +11,194 @@ interface FairPlayTableProps {
   leagueSlug: string;
   basePath?: string;
   theme?: "light" | "dark";
+  /** Nivel de los subtítulos de cada sección (pantallas públicas). */
+  sectionHeadingLevel?: "h3" | "h4";
+}
+
+const linkClass =
+  "pub-focus rounded-sm underline-offset-4 transition-colors duration-150 hover:underline";
+
+/** Marca pequeña de tarjeta: lo único con color amarillo o rojo en esta pantalla. */
+function CardMark({ kind }: { kind: "yellow" | "red" }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-block h-3.5 w-2.5 rounded-[2px] ${kind === "yellow" ? "bg-yellow-400" : "bg-red-500"}`}
+    />
+  );
+}
+
+function PublicFairPlay({
+  teams,
+  players,
+  leagueSlug,
+  basePath,
+  Heading,
+}: {
+  teams: FairPlayTeamItem[];
+  players: FairPlayPlayerItem[];
+  leagueSlug: string;
+  basePath: string;
+  Heading: "h3" | "h4";
+}) {
+  const rank = {
+    id: "rank",
+    header: "#",
+    width: "w-10",
+    cell: (_row: unknown, index: number) => <span className="text-pub-muted">{index + 1}</span>,
+  };
+
+  const teamColumns: PublicRankColumn<FairPlayTeamItem>[] = [
+    rank,
+    {
+      id: "team",
+      header: "Equipo",
+      cell: (team) =>
+        team.teamSlug ? (
+          <Link
+            href={`${basePath}/${leagueSlug}/teams/${team.teamSlug}`}
+            className={`${linkClass} font-medium text-pub-ink`}
+          >
+            {team.teamName}
+          </Link>
+        ) : (
+          <span className="font-medium text-pub-ink">{team.teamName}</span>
+        ),
+    },
+    {
+      id: "yellow",
+      header: (
+        <span className="inline-flex items-center gap-1.5">
+          <CardMark kind="yellow" />
+          Amarillas
+        </span>
+      ),
+      title: "Tarjetas amarillas",
+      align: "end",
+      width: "w-28",
+      cell: (team) => team.yellowCards,
+    },
+    {
+      id: "red",
+      header: (
+        <span className="inline-flex items-center gap-1.5">
+          <CardMark kind="red" />
+          Rojas
+        </span>
+      ),
+      title: "Tarjetas rojas",
+      align: "end",
+      width: "w-24",
+      cell: (team) => team.redCards,
+    },
+    {
+      id: "points",
+      header: "Puntos",
+      title: "Puntos de penalización",
+      align: "end",
+      highlight: true,
+      width: "w-24",
+      cell: (team) => team.points,
+    },
+  ];
+
+  const playerColumns: PublicRankColumn<FairPlayPlayerItem>[] = [
+    rank,
+    {
+      id: "player",
+      header: "Jugador",
+      cell: (player) => (
+        <span className="block min-w-0">
+          <Link
+            href={`${basePath}/${leagueSlug}/players/${player.playerId}`}
+            className={`${linkClass} block font-medium text-pub-ink`}
+          >
+            {player.playerName}
+          </Link>
+          <span className="block text-xs text-pub-muted sm:hidden">{player.teamName}</span>
+        </span>
+      ),
+    },
+    {
+      id: "team",
+      header: "Equipo",
+      mobile: false,
+      cell: (player) => player.teamName,
+    },
+    {
+      id: "yellow",
+      header: (
+        <span className="inline-flex items-center gap-1.5">
+          <CardMark kind="yellow" />
+          TA
+        </span>
+      ),
+      title: "Tarjetas amarillas",
+      align: "end",
+      width: "w-16",
+      cell: (player) => player.yellowCards,
+    },
+    {
+      id: "red",
+      header: (
+        <span className="inline-flex items-center gap-1.5">
+          <CardMark kind="red" />
+          TR
+        </span>
+      ),
+      title: "Tarjetas rojas",
+      align: "end",
+      width: "w-16",
+      cell: (player) => player.redCards,
+    },
+    {
+      id: "points",
+      header: "Puntos",
+      title: "Puntos de sanción",
+      align: "end",
+      highlight: true,
+      width: "w-24",
+      cell: (player) => player.points,
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Heading className="font-display text-base font-medium text-pub-ink">
+          Juego limpio por equipos
+        </Heading>
+        <p className="text-sm text-pub-muted">
+          El equipo con menor puntuación encabeza la tabla (Amarilla: 1 pt, Roja: 3 pts).
+        </p>
+        <PublicRankTable
+          className="mt-2"
+          caption="Juego limpio por equipos"
+          rows={teams}
+          getKey={(team) => team.teamId}
+          columns={teamColumns}
+        />
+      </div>
+
+      {players.length > 0 && (
+        <div>
+          <Heading className="font-display text-base font-medium text-pub-ink">
+            Jugadores con amonestaciones
+          </Heading>
+          <p className="text-sm text-pub-muted">
+            Acumulación individual de tarjetas en la temporada.
+          </p>
+          <PublicRankTable
+            className="mt-2"
+            caption="Jugadores con amonestaciones"
+            rows={players.slice(0, 20)}
+            getKey={(player) => player.playerId}
+            columns={playerColumns}
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function FairPlayTable({
@@ -17,14 +207,29 @@ export function FairPlayTable({
   leagueSlug,
   basePath = "/liga",
   theme,
+  sectionHeadingLevel = "h3",
 }: FairPlayTableProps) {
   const isDark = theme === "dark" || (theme === undefined && basePath.startsWith("/liga"));
 
   if (teams.length === 0 && players.length === 0) {
     return (
       <EmptyState
+        tone={isDark ? "inverse" : "default"}
+        className={isDark ? "border-0 bg-transparent p-0 sm:p-0" : undefined}
         title="Sin tarjetas registradas"
         description="Aún no se han registrado tarjetas amarillas ni rojas en esta temporada."
+      />
+    );
+  }
+
+  if (isDark) {
+    return (
+      <PublicFairPlay
+        teams={teams}
+        players={players}
+        leagueSlug={leagueSlug}
+        basePath={basePath}
+        Heading={sectionHeadingLevel}
       />
     );
   }
@@ -35,65 +240,62 @@ export function FairPlayTable({
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <div>
-            <h3 className={`text-base font-bold ${isDark ? "text-white" : "text-gray-900"}`}>Juego Limpio por Equipos</h3>
-            <p className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+            <h3 className="text-base font-bold text-gray-900">Juego Limpio por Equipos</h3>
+            <p className="text-xs text-gray-500">
               El equipo con menor puntuación encabeza la tabla (Amarilla: 1 pt, Roja: 3 pts).
             </p>
           </div>
         </div>
 
-        <div className={`overflow-x-auto rounded-xl border ${isDark ? "border-white/10 bg-slate-900/40" : "border-gray-200"}`}>
-          <table className={`min-w-full divide-y text-sm ${isDark ? "divide-white/10 bg-transparent text-gray-200" : "divide-gray-200 bg-white"}`}>
-            <thead className={isDark ? "bg-white/5 text-gray-400" : "bg-gray-50 text-gray-500"}>
+        <div className="overflow-x-auto rounded-xl border border-gray-200">
+          <table className="min-w-full divide-y text-sm divide-gray-200 bg-white">
+            <thead className="bg-gray-50 text-gray-500">
               <tr className="text-left">
                 <th scope="col" className="px-4 py-3 w-12 text-center">
-                  <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>#</Eyebrow>
+                  <Eyebrow as="span">#</Eyebrow>
                 </th>
                 <th scope="col" className="px-4 py-3">
-                  <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>Equipo</Eyebrow>
+                  <Eyebrow as="span">Equipo</Eyebrow>
                 </th>
                 <th scope="col" className="px-4 py-3 text-center" title="Tarjetas amarillas">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-3 w-2.5 rounded-xs bg-amber-400 border border-amber-500 inline-block" />
-                    <Eyebrow as="span" className={isDark ? "text-amber-400" : undefined}>Amarillas</Eyebrow>
+                    <Eyebrow as="span">Amarillas</Eyebrow>
                   </span>
                 </th>
                 <th scope="col" className="px-4 py-3 text-center" title="Tarjetas rojas">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-3 w-2.5 rounded-xs bg-rose-600 border border-rose-700 inline-block" />
-                    <Eyebrow as="span" className={isDark ? "text-rose-400" : undefined}>Rojas</Eyebrow>
+                    <Eyebrow as="span">Rojas</Eyebrow>
                   </span>
                 </th>
                 <th scope="col" className="px-4 py-3 text-center" title="Puntos de penalización">
-                  <Eyebrow as="span" className={`font-bold ${isDark ? "text-white" : "text-gray-900"}`}>Puntos</Eyebrow>
+                  <Eyebrow as="span" className="font-bold text-gray-900">Puntos</Eyebrow>
                 </th>
               </tr>
             </thead>
-            <tbody className={`divide-y ${isDark ? "divide-white/5 text-gray-300" : "divide-gray-100 text-gray-700"}`}>
+            <tbody className="divide-y divide-gray-100 text-gray-700">
               {teams.map((team, index) => (
-                <tr key={team.teamId} className={`transition ${isDark ? "hover:bg-white/5" : "hover:bg-gray-50"}`}>
+                <tr key={team.teamId} className="transition hover:bg-gray-50">
                   <td className="px-4 py-3 text-center font-medium">
-                    <span className={isDark ? "text-gray-400" : "text-gray-500"}>{index + 1}</span>
+                    <span className="text-gray-500">{index + 1}</span>
                   </td>
-                  <td className={`px-4 py-3 font-medium ${isDark ? "text-white" : "text-gray-900"}`}>
+                  <td className="px-4 py-3 font-medium text-gray-900">
                     {team.teamSlug ? (
-                      <TextLink
-                        href={`${basePath}/${leagueSlug}/teams/${team.teamSlug}`}
-                        className={isDark ? "text-white hover:text-emerald-400 font-medium" : undefined}
-                      >
+                      <TextLink href={`${basePath}/${leagueSlug}/teams/${team.teamSlug}`}>
                         {team.teamName}
                       </TextLink>
                     ) : (
                       team.teamName
                     )}
                   </td>
-                  <td className={`px-4 py-3 text-center font-medium ${isDark ? "text-amber-400" : "text-amber-700"}`}>
+                  <td className="px-4 py-3 text-center font-medium text-amber-700">
                     {team.yellowCards}
                   </td>
-                  <td className={`px-4 py-3 text-center font-medium ${isDark ? "text-rose-400" : "text-rose-700"}`}>
+                  <td className="px-4 py-3 text-center font-medium text-rose-700">
                     {team.redCards}
                   </td>
-                  <td className={`px-4 py-3 text-center font-bold ${isDark ? "text-white" : "text-gray-900"}`}>
+                  <td className="px-4 py-3 text-center font-bold text-gray-900">
                     {team.points}
                   </td>
                 </tr>
@@ -107,66 +309,63 @@ export function FairPlayTable({
       {players.length > 0 && (
         <div className="space-y-3">
           <div>
-            <h3 className={`text-base font-bold ${isDark ? "text-white" : "text-gray-900"}`}>Jugadores con Amonestaciones</h3>
-            <p className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+            <h3 className="text-base font-bold text-gray-900">Jugadores con Amonestaciones</h3>
+            <p className="text-xs text-gray-500">
               Acumulación individual de tarjetas en la temporada.
             </p>
           </div>
 
-          <div className={`overflow-x-auto rounded-xl border ${isDark ? "border-white/10 bg-slate-900/40" : "border-gray-200"}`}>
-            <table className={`min-w-full divide-y text-sm ${isDark ? "divide-white/10 bg-transparent text-gray-200" : "divide-gray-200 bg-white"}`}>
-              <thead className={isDark ? "bg-white/5 text-gray-400" : "bg-gray-50 text-gray-500"}>
+          <div className="overflow-x-auto rounded-xl border border-gray-200">
+            <table className="min-w-full divide-y text-sm divide-gray-200 bg-white">
+              <thead className="bg-gray-50 text-gray-500">
                 <tr className="text-left">
                   <th scope="col" className="px-4 py-3 w-12 text-center">
-                    <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>#</Eyebrow>
+                    <Eyebrow as="span">#</Eyebrow>
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>Jugador</Eyebrow>
+                    <Eyebrow as="span">Jugador</Eyebrow>
                   </th>
                   <th scope="col" className="px-4 py-3">
-                    <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>Equipo</Eyebrow>
+                    <Eyebrow as="span">Equipo</Eyebrow>
                   </th>
                   <th scope="col" className="px-4 py-3 text-center" title="Tarjetas amarillas">
                     <span className="inline-flex items-center gap-1">
                       <span className="h-3 w-2.5 rounded-xs bg-amber-400 border border-amber-500 inline-block" />
-                      <Eyebrow as="span" className={isDark ? "text-amber-400" : undefined}>TA</Eyebrow>
+                      <Eyebrow as="span">TA</Eyebrow>
                     </span>
                   </th>
                   <th scope="col" className="px-4 py-3 text-center" title="Tarjetas rojas">
                     <span className="inline-flex items-center gap-1">
                       <span className="h-3 w-2.5 rounded-xs bg-rose-600 border border-rose-700 inline-block" />
-                      <Eyebrow as="span" className={isDark ? "text-rose-400" : undefined}>TR</Eyebrow>
+                      <Eyebrow as="span">TR</Eyebrow>
                     </span>
                   </th>
                   <th scope="col" className="px-4 py-3 text-center" title="Puntos de sanción">
-                    <Eyebrow as="span" className={`font-bold ${isDark ? "text-white" : "text-gray-900"}`}>Puntos</Eyebrow>
+                    <Eyebrow as="span" className="font-bold text-gray-900">Puntos</Eyebrow>
                   </th>
                 </tr>
               </thead>
-              <tbody className={`divide-y ${isDark ? "divide-white/5 text-gray-300" : "divide-gray-100 text-gray-700"}`}>
+              <tbody className="divide-y divide-gray-100 text-gray-700">
                 {players.slice(0, 20).map((player, index) => (
-                  <tr key={player.playerId} className={`transition ${isDark ? "hover:bg-white/5" : "hover:bg-gray-50"}`}>
+                  <tr key={player.playerId} className="transition hover:bg-gray-50">
                     <td className="px-4 py-3 text-center font-medium">
-                      <span className={isDark ? "text-gray-400" : "text-gray-500"}>{index + 1}</span>
+                      <span className="text-gray-500">{index + 1}</span>
                     </td>
-                    <td className={`px-4 py-3 font-medium ${isDark ? "text-white" : "text-gray-900"}`}>
-                      <TextLink
-                        href={`${basePath}/${leagueSlug}/players/${player.playerId}`}
-                        className={isDark ? "text-white hover:text-emerald-400 font-medium" : undefined}
-                      >
+                    <td className="px-4 py-3 font-medium text-gray-900">
+                      <TextLink href={`${basePath}/${leagueSlug}/players/${player.playerId}`}>
                         {player.playerName}
                       </TextLink>
                     </td>
-                    <td className={`px-4 py-3 ${isDark ? "text-gray-300" : "text-gray-600"}`}>
+                    <td className="px-4 py-3 text-gray-600">
                       {player.teamName}
                     </td>
-                    <td className={`px-4 py-3 text-center font-semibold ${isDark ? "text-amber-400" : "text-amber-700"}`}>
+                    <td className="px-4 py-3 text-center font-semibold text-amber-700">
                       {player.yellowCards}
                     </td>
-                    <td className={`px-4 py-3 text-center font-semibold ${isDark ? "text-rose-400" : "text-rose-700"}`}>
+                    <td className="px-4 py-3 text-center font-semibold text-rose-700">
                       {player.redCards}
                     </td>
-                    <td className={`px-4 py-3 text-center font-bold ${isDark ? "text-white" : "text-gray-900"}`}>
+                    <td className="px-4 py-3 text-center font-bold text-gray-900">
                       {player.points}
                     </td>
                   </tr>

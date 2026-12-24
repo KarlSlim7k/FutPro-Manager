@@ -10,21 +10,10 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
-  Lock,
-  LogIn,
-  Mail,
-  ShieldCheck,
-  Sparkles,
-  Trophy,
-  User,
-  UserPlus,
-  Users,
-  Activity,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { PublicButton } from "@/components/public/public-button";
 import { LogtoSignInButton } from "./logto-buttons";
 import {
   calculatePasswordStrength,
@@ -38,7 +27,6 @@ type RoleOption = {
   id: "league_admin" | "team_admin" | "referee" | "viewer";
   label: string;
   badge: string;
-  icon: typeof Trophy;
 };
 
 const ROLE_OPTIONS: RoleOption[] = [
@@ -46,26 +34,46 @@ const ROLE_OPTIONS: RoleOption[] = [
     id: "league_admin",
     label: "Organizador",
     badge: "Administro torneos",
-    icon: Trophy,
   },
   {
     id: "team_admin",
     label: "Entrenador / Club",
     badge: "Dirijo un equipo",
-    icon: Users,
   },
   {
     id: "referee",
     label: "Árbitro / Oficial",
     badge: "Cédula en cancha",
-    icon: Activity,
   },
   {
     id: "viewer",
     label: "Jugador / Fan",
     badge: "Seguimiento y stats",
-    icon: User,
   },
+];
+
+// Estilos del formulario sobre el panel de papel (misma base que el formulario de contacto).
+const focusClass =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pub-accent-strong";
+const fieldBase =
+  "block h-11 w-full rounded-lg border bg-white px-3 text-base text-stone-900 transition-colors duration-150 placeholder:text-stone-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-pub-accent-strong disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500 sm:text-sm";
+const neutralBorder =
+  "border-stone-400 hover:border-stone-500 focus-visible:border-pub-accent-strong";
+const inputClass = `${fieldBase} ${neutralBorder}`;
+const labelClass = "text-sm font-medium text-stone-700";
+const linkClass = `rounded text-pub-accent-strong underline underline-offset-2 transition-colors duration-150 hover:text-pub-accent-strong-hover hover:no-underline ${focusClass}`;
+const eyeButtonClass = `absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-stone-600 transition-colors duration-150 hover:text-stone-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pub-accent-strong`;
+const tabClass = `flex min-h-11 items-center justify-center rounded-md border px-3 text-sm font-medium transition-colors duration-150 touch-manipulation ${focusClass}`;
+const tabActiveClass = "border-pub-accent-strong bg-white text-stone-900";
+const tabIdleClass = "border-transparent text-stone-600 hover:bg-white/60 hover:text-stone-900";
+
+// Tono del medidor de contraseña por puntaje (contraste suficiente sobre papel).
+const STRENGTH_TONES = [
+  { text: "text-red-700", bar: "bg-stone-300" },
+  { text: "text-red-700", bar: "bg-red-700" },
+  { text: "text-amber-800", bar: "bg-amber-700" },
+  { text: "text-pub-accent-strong", bar: "bg-pub-accent-strong" },
+  { text: "text-pub-accent-strong", bar: "bg-pub-accent-strong" },
 ];
 
 type LoginFormProps = {
@@ -299,34 +307,26 @@ export function LoginForm({
     }
   };
 
+  const errorId = "auth-error";
+  const describedBy = (...ids: Array<string | false | null | undefined>) =>
+    ids.filter(Boolean).join(" ") || undefined;
+  const formErrorId = error ? errorId : null;
+  const confirmStatusId =
+    passwordsMatch || passwordsMismatch ? "confirm-password-status" : null;
+  const strengthTone = STRENGTH_TONES[passwordStrength.score] ?? STRENGTH_TONES[0];
+
   return (
     <div className="w-full">
-      {/* Header del formulario sincronizado */}
+      {/* Encabezado del formulario */}
       <div className="mb-6">
-        <div className="flex items-center gap-2">
-          {isRegister ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-              <Sparkles className="h-3.5 w-3.5 text-emerald-600" /> Registro gratuito
-            </span>
-          ) : isForgotPassword ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-              <KeyRound className="h-3.5 w-3.5 text-amber-600" /> Seguridad
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-              <LogIn className="h-3.5 w-3.5 text-emerald-600" /> Acceso seguro
-            </span>
-          )}
-        </div>
-
-        <h2 className="mt-2 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
+        <h2 className="font-display text-2xl font-semibold text-stone-900 sm:text-3xl">
           {isForgotPassword
             ? "Recuperar contraseña"
             : isRegister
             ? "Crea tu cuenta gratis"
             : "Iniciar sesión"}
         </h2>
-        <p className="mt-1.5 text-sm text-gray-600">
+        <p className="mt-2 text-sm leading-6 text-stone-600">
           {isForgotPassword
             ? "Recibe un enlace en tu correo para restablecer tu acceso sin complicaciones."
             : isRegister
@@ -338,30 +338,22 @@ export function LoginForm({
       <form className="space-y-4" onSubmit={handleSubmit} noValidate>
         {/* Selector de modo Login / Registro */}
         {!isForgotPassword && (
-          <div className="relative grid grid-cols-2 rounded-xl bg-gray-100/90 p-1.5 shadow-inner">
+          <div className="grid grid-cols-2 gap-1 rounded-[10px] bg-stone-200/70 p-1">
             <button
               type="button"
               onClick={() => switchMode("login")}
-              className={`relative flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-200 touch-manipulation ${
-                isLogin
-                  ? "bg-white text-gray-900 shadow-sm shadow-black/5 ring-1 ring-black/5"
-                  : "text-gray-500 hover:text-gray-900 hover:bg-white/50"
-              }`}
+              aria-pressed={isLogin}
+              className={`${tabClass} ${isLogin ? tabActiveClass : tabIdleClass}`}
             >
-              <LogIn className={`h-4 w-4 ${isLogin ? "text-emerald-600" : "text-gray-400"}`} />
               Iniciar sesión
             </button>
 
             <button
               type="button"
               onClick={() => switchMode("register")}
-              className={`relative flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-all duration-200 touch-manipulation ${
-                isRegister
-                  ? "bg-white text-gray-900 shadow-sm shadow-black/5 ring-1 ring-black/5"
-                  : "text-gray-500 hover:text-gray-900 hover:bg-white/50"
-              }`}
+              aria-pressed={isRegister}
+              className={`${tabClass} ${isRegister ? tabActiveClass : tabIdleClass}`}
             >
-              <UserPlus className={`h-4 w-4 ${isRegister ? "text-emerald-600" : "text-gray-400"}`} />
               Registrarme
             </button>
           </div>
@@ -369,72 +361,58 @@ export function LoginForm({
 
         {/* Notificación informativa en Forgot Password */}
         {isForgotPassword && (
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-emerald-900">
-            <KeyRound className="h-5 w-5 shrink-0 text-emerald-600 mt-0.5" />
-            <div className="text-xs leading-relaxed">
-              <p className="font-semibold text-emerald-950">Restablecimiento de contraseña</p>
-              <p className="mt-0.5 text-emerald-800">
-                Escribe la dirección de correo con la que te registraste. Te enviaremos un enlace con vigencia de 1 hora.
-              </p>
-            </div>
+          <div className="rounded-xl border border-stone-300 bg-white p-4 text-sm leading-6">
+            <p className="font-medium text-stone-900">Restablecimiento de contraseña</p>
+            <p className="mt-1 text-stone-600">
+              Escribe la dirección de correo con la que te registraste. Te enviaremos un enlace con vigencia de 1 hora.
+            </p>
           </div>
         )}
 
         {/* Campos exclusivos de Registro */}
         {isRegister && (
-          <div className="space-y-4 animate-enter-fade-up">
+          <div className="space-y-4">
             {/* Nombre completo */}
-            <div className="space-y-1.5">
-              <label htmlFor="full-name" className="text-xs font-semibold text-gray-700">
+            <div className="space-y-2">
+              <label htmlFor="full-name" className={labelClass}>
                 Nombre completo
               </label>
-              <div className="relative">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
-                  <User className="h-4 w-4" />
-                </div>
-                <input
-                  id="full-name"
-                  type="text"
-                  autoComplete="name"
-                  required
-                  disabled={isLoading}
-                  placeholder="Ej. Roberto Carlos Morales"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="flex h-11 w-full rounded-xl border border-gray-300 bg-white pl-10 pr-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 transition focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:bg-gray-100"
-                />
-              </div>
+              <input
+                id="full-name"
+                type="text"
+                autoComplete="name"
+                required
+                disabled={isLoading}
+                placeholder="Ej. Roberto Carlos Morales"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                aria-describedby={describedBy(formErrorId)}
+                className={inputClass}
+              />
             </div>
 
             {/* Selector de rol / objetivo en la plataforma */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">
+            <div role="group" aria-labelledby="role-label" className="space-y-2">
+              <p id="role-label" className={labelClass}>
                 ¿Cuál es tu rol principal en el torneo?
-              </label>
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 {ROLE_OPTIONS.map((opt) => {
-                  const Icon = opt.icon;
                   const isSelected = selectedRole === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setSelectedRole(opt.id)}
-                      className={`flex flex-col items-start p-2.5 rounded-xl border text-left transition-all duration-150 touch-manipulation ${
+                      aria-pressed={isSelected}
+                      className={`flex min-h-14 flex-col items-start justify-center rounded-xl border px-3 py-2 text-left transition-colors duration-150 touch-manipulation ${focusClass} ${
                         isSelected
-                          ? "border-emerald-600 bg-emerald-50/70 shadow-sm ring-1 ring-emerald-600"
-                          : "border-gray-200 bg-gray-50/60 hover:bg-white hover:border-gray-300"
+                          ? "border-pub-accent-strong bg-emerald-50 outline outline-1 outline-pub-accent-strong"
+                          : "border-stone-300 bg-white hover:border-stone-500"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5">
-                        <Icon className={`h-4 w-4 ${isSelected ? "text-emerald-700" : "text-gray-500"}`} />
-                        <span className={`text-xs font-semibold ${isSelected ? "text-emerald-950" : "text-gray-800"}`}>
-                          {opt.label}
-                        </span>
-                      </div>
-                      <span className={`text-[11px] mt-0.5 line-clamp-1 ${isSelected ? "text-emerald-700 font-medium" : "text-gray-500"}`}>
-                        {opt.badge}
-                      </span>
+                      <span className="text-sm font-medium text-stone-900">{opt.label}</span>
+                      <span className="mt-0.5 text-xs text-stone-600">{opt.badge}</span>
                     </button>
                   );
                 })}
@@ -449,62 +427,52 @@ export function LoginForm({
                   ROLE_OPTIONS.find((opt) => opt.id === selectedRole)?.label || "Usuario"
                 }`}
               />
-              <div className="relative my-3.5 flex items-center justify-center">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-gray-200" />
-                </div>
-                <span className="relative bg-white px-2.5 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
-                  o con correo y contraseña
-                </span>
+              <div className="my-4 flex items-center gap-3">
+                <span aria-hidden className="h-px flex-1 bg-stone-300" />
+                <span className="text-sm text-stone-600">o con correo y contraseña</span>
+                <span aria-hidden className="h-px flex-1 bg-stone-300" />
               </div>
             </div>
           </div>
         )}
 
         {/* Correo electrónico */}
-        <div className="space-y-1.5">
-          <label htmlFor="email" className="text-xs font-semibold text-gray-700">
+        <div className="space-y-2">
+          <label htmlFor="email" className={labelClass}>
             Correo electrónico
           </label>
-          <div className="relative">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
-              <Mail className="h-4 w-4" />
-            </div>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              disabled={isLoading}
-              placeholder="tu-correo@ejemplo.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="flex h-11 w-full rounded-xl border border-gray-300 bg-white pl-10 pr-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 transition focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:bg-gray-100"
-            />
-          </div>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            required
+            disabled={isLoading}
+            placeholder="tu-correo@ejemplo.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            aria-describedby={describedBy(formErrorId)}
+            className={inputClass}
+          />
         </div>
 
         {/* Contraseña (para login y registro) */}
         {!isForgotPassword && (
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <label htmlFor="password" className="text-xs font-semibold text-gray-700">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="password" className={labelClass}>
                 Contraseña
               </label>
               {isLogin && (
                 <button
                   type="button"
                   onClick={() => switchMode("forgot_password")}
-                  className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
+                  className={`-my-3 inline-flex items-center py-3 text-sm font-medium ${linkClass}`}
                 >
                   ¿Olvidaste tu contraseña?
                 </button>
               )}
             </div>
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
-                <Lock className="h-4 w-4" />
-              </div>
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
@@ -515,52 +483,44 @@ export function LoginForm({
                 placeholder={isRegister ? "Crea una contraseña segura" : "Ingresa tu contraseña"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="flex h-11 w-full rounded-xl border border-gray-300 bg-white pl-10 pr-11 py-2 text-sm text-gray-900 placeholder:text-gray-400 transition focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:bg-gray-100"
+                aria-describedby={describedBy(
+                  isRegister && password.length > 0 && "password-strength",
+                  formErrorId
+                )}
+                className={`${inputClass} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
+                className={eyeButtonClass}
               >
                 {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden />
+                  <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                 ) : (
-                  <Eye className="h-4 w-4" aria-hidden />
+                  <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                 )}
               </button>
             </div>
 
             {/* Medidor visual de seguridad de contraseña (en Registro) */}
             {isRegister && password.length > 0 && (
-              <div className="mt-2 space-y-1.5 animate-enter-fade-up">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-gray-500">Seguridad de la clave:</span>
-                  <span className={`font-semibold ${passwordStrength.color}`}>
+              <div id="password-strength" className="space-y-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+                  <span className="text-stone-600">Seguridad de la clave:</span>
+                  <span className={`font-medium ${strengthTone.text}`}>
                     {passwordStrength.label}
                   </span>
                 </div>
-                <div className="grid grid-cols-4 gap-1 h-1.5">
-                  <div
-                    className={`rounded-full transition-all duration-300 ${
-                      passwordStrength.score >= 1 ? passwordStrength.barColor : "bg-gray-200"
-                    }`}
-                  />
-                  <div
-                    className={`rounded-full transition-all duration-300 ${
-                      passwordStrength.score >= 2 ? passwordStrength.barColor : "bg-gray-200"
-                    }`}
-                  />
-                  <div
-                    className={`rounded-full transition-all duration-300 ${
-                      passwordStrength.score >= 3 ? passwordStrength.barColor : "bg-gray-200"
-                    }`}
-                  />
-                  <div
-                    className={`rounded-full transition-all duration-300 ${
-                      passwordStrength.score >= 4 ? passwordStrength.barColor : "bg-gray-200"
-                    }`}
-                  />
+                <div className="grid h-2 grid-cols-4 gap-1">
+                  {[1, 2, 3, 4].map((step) => (
+                    <div
+                      key={step}
+                      className={`rounded-sm transition-colors duration-150 ${
+                        passwordStrength.score >= step ? strengthTone.bar : "bg-stone-300"
+                      }`}
+                    />
+                  ))}
                 </div>
               </div>
             )}
@@ -569,26 +529,29 @@ export function LoginForm({
 
         {/* Confirmar contraseña (en Registro) */}
         {isRegister && (
-          <div className="space-y-1.5 animate-enter-fade-up">
-            <div className="flex items-center justify-between">
-              <label htmlFor="confirm-password" className="text-xs font-semibold text-gray-700">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor="confirm-password" className={labelClass}>
                 Confirmar contraseña
               </label>
               {passwordsMatch && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
-                  <Check className="h-3 w-3" /> Coinciden
+                <span
+                  id="confirm-password-status"
+                  className="inline-flex items-center gap-1 text-sm font-medium text-pub-accent-strong"
+                >
+                  <Check className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Coinciden
                 </span>
               )}
               {passwordsMismatch && (
-                <span className="text-[11px] font-semibold text-amber-600">
+                <span
+                  id="confirm-password-status"
+                  className="text-sm font-medium text-amber-800"
+                >
                   No coinciden
                 </span>
               )}
             </div>
             <div className="relative">
-              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
               <input
                 id="confirm-password"
                 type={showConfirmPassword ? "text" : "password"}
@@ -599,24 +562,25 @@ export function LoginForm({
                 placeholder="Repite tu contraseña"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className={`flex h-11 w-full rounded-xl border bg-white pl-10 pr-11 py-2 text-sm text-gray-900 placeholder:text-gray-400 transition focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-gray-100 ${
+                aria-describedby={describedBy(confirmStatusId, formErrorId)}
+                className={`${fieldBase} pr-12 ${
                   passwordsMatch
-                    ? "border-emerald-500 focus:border-emerald-600 focus:ring-emerald-500/20"
+                    ? "border-pub-accent-strong"
                     : passwordsMismatch
-                    ? "border-amber-400 focus:border-amber-500 focus:ring-amber-500/20"
-                    : "border-gray-300 focus:border-emerald-600 focus:ring-emerald-500/20"
+                    ? "border-amber-700"
+                    : neutralBorder
                 }`}
               />
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword((v) => !v)}
                 aria-label={showConfirmPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-gray-400 transition hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
+                className={eyeButtonClass}
               >
                 {showConfirmPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden />
+                  <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                 ) : (
-                  <Eye className="h-4 w-4" aria-hidden />
+                  <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden />
                 )}
               </button>
             </div>
@@ -625,92 +589,73 @@ export function LoginForm({
 
         {/* Aceptación de términos y condiciones (en Registro) */}
         {isRegister && (
-          <div className="pt-1 animate-enter-fade-up">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-200/80 bg-gray-50/60 p-3 text-xs leading-5 text-gray-600 transition hover:bg-gray-50">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(event) => setAcceptedTerms(event.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 accent-emerald-600 focus:ring-emerald-500"
-              />
-              <span>
-                Acepto el{" "}
-                <Link
-                  href="/privacidad"
-                  target="_blank"
-                  className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
-                >
-                  aviso de privacidad
-                </Link>{" "}
-                y los{" "}
-                <Link
-                  href="/terminos"
-                  target="_blank"
-                  className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-800"
-                >
-                  términos y condiciones
-                </Link>{" "}
-                del servicio de FutPro Manager.
-              </span>
-            </label>
-          </div>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-stone-300 bg-white p-3 text-sm leading-6 text-stone-600">
+            <input
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(event) => setAcceptedTerms(event.target.checked)}
+              className="mt-1 h-4 w-4 shrink-0 rounded-sm border-stone-400 accent-pub-accent-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pub-accent-strong"
+            />
+            <span>
+              Acepto el{" "}
+              <Link href="/privacidad" target="_blank" className={`font-medium ${linkClass}`}>
+                aviso de privacidad
+              </Link>{" "}
+              y los{" "}
+              <Link href="/terminos" target="_blank" className={`font-medium ${linkClass}`}>
+                términos y condiciones
+              </Link>{" "}
+              del servicio de FutPro Manager.
+            </span>
+          </label>
         )}
 
         {/* Alerta de Error */}
         {error && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 animate-enter-fade-scale">
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" />
-            <p className="leading-relaxed font-medium">{error}</p>
+          <div
+            id={errorId}
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+            <p className="leading-6">{error}</p>
           </div>
         )}
 
         {/* Alerta de Éxito */}
         {success && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900 animate-enter-fade-scale">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
-            <p className="leading-relaxed font-medium">{success}</p>
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900"
+          >
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
+            <p className="leading-6">{success}</p>
           </div>
         )}
 
         {/* Botón principal de acción */}
-        <Button
-          type="submit"
-          disabled={isLoading}
-          className="w-full h-12 text-sm font-semibold rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white shadow-lg shadow-emerald-900/20 transition-all duration-200 flex items-center justify-center gap-2 touch-manipulation hover:shadow-emerald-900/30 active:scale-[0.99]"
-        >
+        <PublicButton type="submit" size="lg" disabled={isLoading} className="w-full">
           {isLoading ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin text-white" />
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} aria-hidden />
               <span>Procesando...</span>
             </>
           ) : isForgotPassword ? (
-            <>
-              <KeyRound className="h-4 w-4" />
-              <span>Enviar enlace de recuperación</span>
-            </>
+            <span>Enviar enlace de recuperación</span>
           ) : isLogin ? (
-            <>
-              <LogIn className="h-4 w-4" />
-              <span>Entrar al panel de control</span>
-            </>
+            <span>Entrar al panel de control</span>
           ) : (
-            <>
-              <UserPlus className="h-4 w-4" />
-              <span>Crear mi cuenta gratuita</span>
-            </>
+            <span>Crear mi cuenta gratuita</span>
           )}
-        </Button>
+        </PublicButton>
 
         {/* Acceso social en Iniciar Sesión */}
         {isLogin && (
           <div className="pt-1">
-            <div className="relative my-3 flex items-center justify-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200" />
-              </div>
-              <span className="relative bg-white px-2.5 text-[11px] font-medium text-gray-400 uppercase tracking-wider">
-                o accede con
-              </span>
+            <div className="my-4 flex items-center gap-3">
+              <span aria-hidden className="h-px flex-1 bg-stone-300" />
+              <span className="text-sm text-stone-600">o accede con</span>
+              <span aria-hidden className="h-px flex-1 bg-stone-300" />
             </div>
             <LogtoSignInButton label="Iniciar sesión con Google" />
           </div>
@@ -718,33 +663,33 @@ export function LoginForm({
 
         {/* Pie y acciones secundarias */}
         {isForgotPassword ? (
-          <div className="text-center pt-2">
+          <div className="flex justify-center pt-2">
             <button
               type="button"
               onClick={() => switchMode("login")}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded px-2 py-1"
+              className={`inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium ${linkClass}`}
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Volver a iniciar sesión
+              <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Volver a iniciar sesión
             </button>
           </div>
         ) : isLogin ? (
-          <div className="pt-2 text-center text-xs text-gray-500">
+          <div className="pt-2 text-center text-sm text-stone-600">
             ¿Aún no tienes cuenta?{" "}
             <button
               type="button"
               onClick={() => switchMode("register")}
-              className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline ml-1"
+              className={`inline-flex min-h-11 items-center px-1 font-medium ${linkClass}`}
             >
               Regístrate aquí gratis
             </button>
           </div>
         ) : (
-          <div className="pt-2 text-center text-xs text-gray-500">
+          <div className="pt-2 text-center text-sm text-stone-600">
             ¿Ya tienes una cuenta registrada?{" "}
             <button
               type="button"
               onClick={() => switchMode("login")}
-              className="font-semibold text-emerald-700 hover:text-emerald-800 hover:underline ml-1"
+              className={`inline-flex min-h-11 items-center px-1 font-medium ${linkClass}`}
             >
               Inicia sesión aquí
             </button>

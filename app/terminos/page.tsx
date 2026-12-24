@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft, FileText } from "lucide-react";
-import { BrandIcon } from "@/components/ui/brand-icon";
-import { PublicFooter } from "@/components/public/public-footer";
+import { ChalkLine } from "@/components/public/chalk-line";
+import { PublicShell } from "@/components/public/public-shell";
 
 export const metadata: Metadata = {
   title: "Términos y Condiciones del Servicio",
@@ -12,81 +10,29 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950 text-white selection:bg-emerald-500 selection:text-white flex flex-col justify-between">
-      {/* Luces de ambiente y orbes de fondo */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-40 -left-40 h-[500px] w-[500px] rounded-full bg-emerald-600/15 blur-[120px] animate-float-ambient"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-1/4 -right-40 h-[600px] w-[600px] rounded-full bg-teal-600/10 blur-[140px] animate-pulse-glow-ring"
-      />
-
-      {/* Trazos geométricos de cancha de fútbol en SVG */}
-      <svg
-        aria-hidden
-        className="pointer-events-none absolute inset-0 h-full w-full stroke-emerald-500/[0.035] stroke-[1.5]"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <defs>
-          <pattern
-            id="terms-tactical-grid"
-            width="60"
-            height="60"
-            patternUnits="userSpaceOnUse"
-          >
-            <path d="M 60 0 L 0 0 0 60" fill="none" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#terms-tactical-grid)" />
-        <circle cx="20%" cy="40%" r="200" fill="none" className="stroke-emerald-400/[0.04]" />
-      </svg>
-
-      <main className="relative z-10 mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Barra superior de navegación */}
-        <header className="mb-8 flex items-center justify-between animate-enter-fade-down">
-          <Link
-            href="/"
-            className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-gray-200 backdrop-blur-md transition hover:border-emerald-400/40 hover:bg-white/10 hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-0.5 text-emerald-400" />
-            <span>Volver al inicio</span>
-          </Link>
-
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandIcon />
-            <span className="text-sm font-bold tracking-tight text-white">
-              FutPro <span className="text-emerald-400">Manager</span>
-            </span>
-          </Link>
-        </header>
-
+    <PublicShell header="back">
+      <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
         {/* Encabezado */}
-        <div className="mb-8 space-y-3 animate-enter-fade-up">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300 backdrop-blur-md">
-            <FileText className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Legal y Servicio</span>
-          </div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            Términos y Condiciones de{" "}
-            <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent">
-              Servicio
-            </span>
+        <div className="max-w-[56ch]">
+          <h1 className="font-display text-3xl font-semibold text-pub-ink sm:text-4xl">
+            Términos y Condiciones de Servicio
           </h1>
-          <p className="text-xs text-gray-400 font-mono">
+          <p className="mt-3 text-sm tabular-nums text-pub-muted">
             Última actualización: Septiembre de 2026
           </p>
         </div>
 
-        <div className="space-y-8 rounded-3xl border border-white/10 bg-slate-900/60 p-6 sm:p-10 backdrop-blur-xl shadow-2xl shadow-emerald-950/40 text-gray-300 leading-relaxed text-sm sm:text-base animate-enter-fade-up anim-delay-150">
+        <ChalkLine className="my-10" />
+
+        {/* Texto legal: solo cambia la presentación; una columna de ~70 caracteres por línea. */}
+        <div className="max-w-[56ch] space-y-10 text-base leading-7 text-pub-soft [&_strong]:font-semibold [&_strong]:text-pub-ink">
           <section className="space-y-3">
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-medium text-pub-ink">
               1. Aceptación de los Términos
             </h2>
             <p>
               Al acceder, registrarse o utilizar el sitio web y los servicios de{" "}
-              <strong className="text-white">FutPro Manager</strong>, usted declara que ha leído,
+              <strong>FutPro Manager</strong>, usted declara que ha leído,
               entendido y acepta quedar legalmente obligado por los presentes
               Términos y Condiciones. Si no está de acuerdo con alguna parte de
               estos términos, deberá abstenerse de utilizar la plataforma.
@@ -94,7 +40,7 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-medium text-pub-ink">
               2. Descripción del Servicio
             </h2>
             <p>
@@ -109,7 +55,7 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-medium text-pub-ink">
               3. Cuentas de Usuario y Seguridad
             </h2>
             <p>
@@ -122,11 +68,11 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-medium text-pub-ink">
               4. Uso Aceptable y Contenido
             </h2>
             <p>El usuario se compromete a no:</p>
-            <ul className="list-disc pl-5 space-y-1.5 text-gray-300">
+            <ul className="list-disc space-y-2 pl-5 marker:text-pub-muted">
               <li>
                 Registrar datos falsos de jugadores, equipos o resultados
                 deportivos con el propósito de alterar indebidamente las
@@ -148,7 +94,7 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-medium text-pub-ink">
               5. Disponibilidad del Servicio
             </h2>
             <p>
@@ -162,7 +108,7 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-medium text-pub-ink">
               6. Propiedad Intelectual
             </h2>
             <p>
@@ -176,7 +122,7 @@ export default function TermsPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-lg sm:text-xl font-bold text-white">
+            <h2 className="font-display text-xl font-medium text-pub-ink">
               7. Ley Aplicable y Jurisdicción
             </h2>
             <p>
@@ -190,10 +136,6 @@ export default function TermsPage() {
           </section>
         </div>
       </main>
-
-      <div className="relative z-10 mt-16">
-        <PublicFooter theme="dark" />
-      </div>
-    </div>
+    </PublicShell>
   );
 }

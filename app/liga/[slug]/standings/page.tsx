@@ -15,6 +15,9 @@ import { StandingsContent } from "./standings-content";
 
 export const revalidate = 60;
 
+// Solo las pestañas que esta pantalla sabe mostrar.
+const STANDINGS_TABS: StatsTabType[] = ["standings", "playoffs", "scorers", "fair-play"];
+
 type SeasonItem = Pick<Season, "id" | "name" | "slug" | "status" | "start_date" | "end_date">;
 
 interface LeagueStandingsPublicPageProps {
@@ -81,6 +84,7 @@ export default async function LeagueStandingsPublicPage({ params, searchParams }
           <PublicLeagueHeader league={league} />
           <PublicNav leagueSlug={league.slug} />
           <EmptyState
+            tone="inverse"
             title="Sin temporadas registradas"
             description="Esta liga aún no tiene temporadas registradas. La tabla de posiciones estará disponible cuando existan temporadas."
           />
@@ -106,40 +110,40 @@ export default async function LeagueStandingsPublicPage({ params, searchParams }
         <PublicLeagueHeader league={league} />
         <PublicNav leagueSlug={league.slug} />
 
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-2.5">
-            <h2 className="text-base font-bold text-white">Temporadas</h2>
-          </div>
-          <div className="space-y-3 pt-3">
-            <p className="text-xs text-gray-300">Selecciona una temporada para consultar sus estadísticas.</p>
-            <StandingsSeasonSelector
-              leagueSlug={league.slug}
-              seasons={seasons.map((seasonItem) => ({ id: seasonItem.id, name: seasonItem.name }))}
-              selectedSeasonId={selectedSeason.id}
-              basePath="/liga"
-            />
-          </div>
-        </div>
+        <div className="flex flex-col gap-3">
+          {seasons.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-sm text-pub-soft">Temporada</span>
+              <StandingsSeasonSelector
+                leagueSlug={league.slug}
+                seasons={seasons.map((seasonItem) => ({ id: seasonItem.id, name: seasonItem.name }))}
+                selectedSeasonId={selectedSeason.id}
+                basePath="/liga"
+                tab={currentTab === "standings" ? undefined : currentTab}
+              />
+            </div>
+          ) : null}
 
-        <SeasonStatsTabs
-          currentTab={currentTab}
-          basePath={`/liga/${league.slug}/standings`}
-        />
+          <SeasonStatsTabs
+            currentTab={currentTab}
+            basePath={`/liga/${league.slug}/standings`}
+            allowedTabs={STANDINGS_TABS}
+          />
+        </div>
 
         <Suspense
           key={`${selectedSeason.id}-${currentTab}`}
           fallback={
-            <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-              <div className="border-b border-white/10 pb-2.5">
-                <h2 className="text-base font-bold text-white">Clasificación General</h2>
-              </div>
-              <div className="pt-4">
-                <div className="animate-pulse space-y-2" aria-label="Cargando tabla de posiciones">
-                  <div className="h-4 w-full rounded bg-white/5" />
-                  <div className="h-4 w-5/6 rounded bg-white/5" />
-                  <div className="h-4 w-4/6 rounded bg-white/5" />
-                  <div className="h-4 w-3/6 rounded bg-white/5" />
-                </div>
+            <div
+              role="status"
+              aria-label="Cargando tabla de posiciones"
+              className="rounded-2xl border border-pub-line bg-pub-card p-4 sm:p-5"
+            >
+              <div className="space-y-3" aria-hidden>
+                <div className="h-4 w-full rounded bg-pub-raised" />
+                <div className="h-4 w-5/6 rounded bg-pub-raised" />
+                <div className="h-4 w-4/6 rounded bg-pub-raised" />
+                <div className="h-4 w-3/6 rounded bg-pub-raised" />
               </div>
             </div>
           }

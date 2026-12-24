@@ -1,7 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { Shield, CheckCircle2, AlertOctagon, Printer } from "lucide-react";
+import { Shield, CheckCircle2, OctagonAlert, Printer } from "lucide-react";
+import { PublicButton } from "@/components/public/public-button";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { DOMINANT_FOOT_LABELS, PLAYER_REGISTRATION_STATUS_LABELS } from "@/lib/labels/status-labels";
+import type { DominantFoot } from "@/types/database";
 
 interface PlayerCredentialCardProps {
   leagueName: string;
@@ -39,135 +43,123 @@ export function PlayerCredentialCard({
     window.print();
   };
 
+  const footLabel = dominantFoot
+    ? (DOMINANT_FOOT_LABELS[dominantFoot as DominantFoot] ?? dominantFoot)
+    : "No definido";
+
   return (
     <div className="flex flex-col items-center gap-4">
-      {/* Printable Credential Card */}
-      <div className="relative w-full max-w-sm rounded-2xl border-2 border-emerald-500/40 bg-gradient-to-b from-zinc-900 via-zinc-950 to-zinc-900 p-5 shadow-2xl text-zinc-100 overflow-hidden print:border-black print:text-black print:shadow-none">
-        {/* Top Header Background Banner */}
-        <div className="absolute top-0 left-0 right-0 h-16 bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-800 opacity-90" />
-
-        {/* Header Branding */}
-        <div className="relative z-10 flex items-center justify-between pb-3 text-white">
-          <div className="flex items-center gap-2">
-            <Shield className="h-6 w-6 text-emerald-300 drop-shadow" />
-            <div>
-              <h3 className="font-extrabold text-sm tracking-wide uppercase">{leagueName}</h3>
-              <p className="text-[10px] text-emerald-100 font-medium tracking-tight">
-                {seasonName} · Credencial Oficial
-              </p>
+      {/* Credencial imprimible: conserva sus colores al imprimir. */}
+      <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-pub-line-strong bg-pub-card text-pub-ink [print-color-adjust:exact] print:shadow-none">
+        {/* Encabezado */}
+        <div className="flex items-center justify-between gap-3 bg-pub-accent-strong p-4 text-pub-on-accent">
+          <div className="flex min-w-0 items-center gap-2">
+            <Shield className="h-6 w-6 shrink-0" strokeWidth={1.5} aria-hidden />
+            <div className="min-w-0">
+              <h3 className="truncate font-display text-base font-semibold">{leagueName}</h3>
+              <p className="text-xs">{seasonName} · Credencial oficial</p>
             </div>
           </div>
-          {jerseyNumber && (
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-black/50 border border-white/20 font-black text-xl text-emerald-300 shadow">
+          {jerseyNumber ? (
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-pub-deep font-display text-xl font-semibold tabular-nums text-pub-ink"
+              aria-label={`Número ${jerseyNumber}`}
+            >
               {jerseyNumber}
             </div>
-          )}
+          ) : null}
         </div>
 
-        {/* Main Body */}
-        <div className="relative z-10 mt-3 flex gap-4 items-start">
-          {/* Player Photo */}
-          <div className="relative h-32 w-24 flex-shrink-0 overflow-hidden rounded-xl border-2 border-zinc-700 bg-zinc-800 shadow-md">
-            {playerPhotoUrl ? (
-              <Image
-                src={playerPhotoUrl}
-                alt={playerName}
-                fill
-                className="object-cover"
-                unoptimized
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center text-zinc-600 text-xs font-bold">
-                Sin foto
-              </div>
-            )}
-          </div>
-
-          {/* Details */}
-          <div className="flex-1 min-w-0 space-y-1.5 text-xs">
-            <div>
-              <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400">
-                Futbolista
-              </span>
-              <p className="font-extrabold text-base text-white leading-tight truncate">
-                {playerName}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-1.5 pt-0.5">
-              {teamLogoUrl && (
-                <div className="relative h-5 w-5 flex-shrink-0 overflow-hidden rounded-full">
-                  <Image src={teamLogoUrl} alt={teamName} fill className="object-cover" unoptimized />
+        <div className="space-y-4 p-4">
+          {/* Cuerpo */}
+          <div className="flex items-start gap-4">
+            <div className="relative h-32 w-24 shrink-0 overflow-hidden rounded-xl border border-pub-line-strong bg-pub-raised">
+              {playerPhotoUrl ? (
+                <Image
+                  src={playerPhotoUrl}
+                  alt={playerName}
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-xs font-medium text-pub-muted">
+                  Sin foto
                 </div>
               )}
-              <p className="font-semibold text-emerald-400 truncate">{teamName}</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 text-[11px] pt-1">
+            <div className="min-w-0 flex-1 space-y-2">
               <div>
-                <span className="text-zinc-500 block text-[9px] uppercase">Posición</span>
-                <span className="font-medium text-zinc-200 capitalize">
-                  {position || "No especificada"}
-                </span>
+                <span className="text-xs text-pub-muted">Futbolista</span>
+                <p className="font-display text-lg font-semibold leading-tight text-pub-ink">
+                  {playerName}
+                </p>
               </div>
-              <div>
-                <span className="text-zinc-500 block text-[9px] uppercase">Perfil</span>
-                <span className="font-medium text-zinc-200 capitalize">
-                  {dominantFoot || "No definido"}
-                </span>
+
+              <div className="flex items-center gap-2">
+                {teamLogoUrl && (
+                  <div className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full">
+                    <Image src={teamLogoUrl} alt={teamName} fill className="object-cover" unoptimized />
+                  </div>
+                )}
+                <p className="truncate text-sm font-medium text-pub-soft">{teamName}</p>
               </div>
+
+              <dl className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <dt className="text-xs text-pub-muted">Posición</dt>
+                  <dd className="capitalize text-pub-ink">{position || "No especificada"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-pub-muted">Pie dominante</dt>
+                  <dd className="text-pub-ink">{footLabel}</dd>
+                </div>
+              </dl>
             </div>
           </div>
-        </div>
 
-        {/* Bottom Section: QR Code and Status Badge */}
-        <div className="relative z-10 mt-4 flex items-center justify-between rounded-xl bg-zinc-900/90 border border-zinc-800 p-3">
-          {/* Status Badge */}
-          <div className="space-y-1">
-            <span className="text-[9px] uppercase font-bold tracking-wider text-zinc-500">
-              Estatus Disciplinario
-            </span>
-            {isActive ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-bold text-emerald-400 border border-emerald-500/30">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>HABILITADO</span>
-              </div>
-            ) : isSuspended ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-bold text-red-400 border border-red-500/30">
-                <AlertOctagon className="h-3.5 w-3.5" />
-                <span>SUSPENDIDO</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-zinc-500/10 px-2.5 py-1 text-xs font-bold text-zinc-400 border border-zinc-500/30 capitalize">
-                <span>{status}</span>
-              </div>
-            )}
-            <p className="text-[10px] font-mono text-zinc-500 pt-0.5">Folio: {folioNumber}</p>
+          {/* Estatus disciplinario y QR */}
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-pub-line bg-pub-deep p-3">
+            <div className="space-y-1.5">
+              <span className="block text-xs text-pub-muted">Estatus disciplinario</span>
+              {isActive ? (
+                <StatusBadge tone="inverse" variant="success" className="gap-1.5 text-sm">
+                  <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  Habilitado
+                </StatusBadge>
+              ) : isSuspended ? (
+                <StatusBadge tone="inverse" variant="danger" className="gap-1.5 text-sm">
+                  <OctagonAlert className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  Suspendido
+                </StatusBadge>
+              ) : (
+                <StatusBadge tone="inverse" variant="neutral" className="text-sm">
+                  {PLAYER_REGISTRATION_STATUS_LABELS[status]}
+                </StatusBadge>
+              )}
+              <p className="text-xs tabular-nums text-pub-muted">Folio: {folioNumber}</p>
+            </div>
+
+            {/* El QR conserva fondo claro: es lo que lo hace legible para el escáner. */}
+            <div
+              className="h-20 w-20 shrink-0 rounded-lg bg-pub-cal p-1.5"
+              dangerouslySetInnerHTML={{ __html: qrSvg }}
+            />
           </div>
 
-          {/* QR Code SVG container */}
-          <div
-            className="h-16 w-16 flex-shrink-0 bg-white p-1 rounded-lg shadow"
-            dangerouslySetInnerHTML={{ __html: qrSvg }}
-          />
-        </div>
-
-        {/* Watermark Footer */}
-        <div className="mt-3 text-center text-[9px] text-zinc-500 font-mono tracking-widest">
-          SISTEMA OFICIAL DE VALIDACIÓN FUTPRO MANAGER
+          <p className="text-center text-xs text-pub-muted">
+            Sistema oficial de validación FutPro Manager
+          </p>
         </div>
       </div>
 
-      {/* Action Buttons */}
+      {/* Acciones */}
       <div className="flex items-center gap-3 print:hidden">
-        <button
-          type="button"
-          onClick={handlePrint}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white cursor-pointer"
-        >
-          <Printer className="h-4 w-4 text-zinc-400" />
-          Imprimir Credencial
-        </button>
+        <PublicButton variant="secondary" size="sm" onClick={handlePrint}>
+          <Printer className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+          Imprimir credencial
+        </PublicButton>
       </div>
     </div>
   );
