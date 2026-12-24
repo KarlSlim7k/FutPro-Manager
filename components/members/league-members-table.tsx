@@ -4,6 +4,7 @@ import { LeagueMemberRoleForm } from "@/components/members/league-member-role-fo
 import { RoleBadge } from "@/components/members/role-badge";
 import type { AppRole } from "@/types/database";
 import type { LeaguePermissions } from "@/lib/permissions/league-permissions";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 export interface LeagueMemberData {
   id: string;
@@ -27,9 +28,7 @@ function getMemberDisplayName(member: LeagueMemberData): string {
 }
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "medium" });
 }
 
 export function LeagueMembersTable({

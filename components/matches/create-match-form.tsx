@@ -164,6 +164,7 @@ export function CreateMatchForm({
           disabled={isPending}
           defaultValue={state.values.scheduled_at}
         />
+        <p className="text-xs text-gray-500">Hora de Ciudad de México.</p>
         {state.fieldErrors.scheduled_at ? (
           <p className="text-sm text-red-600">{state.fieldErrors.scheduled_at}</p>
         ) : null}

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { listUsersViaRpcAction } from "@/app/dashboard/users/actions";
 import { UserRoleControls, UserSuspensionControls } from "@/components/users/user-admin-controls";
 import type { AppRole } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 interface UsersPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -158,7 +159,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
 
   function formatDateTime(value: string | null) {
     if (!value) return null;
-    return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(value));
+    return formatInstant(value, { dateStyle: "medium" });
   }
 
   return (

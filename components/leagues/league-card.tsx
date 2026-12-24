@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TextLink } from "@/components/ui/text-link";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueCardData = Pick<
   League,
@@ -18,7 +19,7 @@ function formatStatus(status: League["status"]) {
 }
 
 function formatDate(date: string) {
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "medium" });
 }
 
 function getLocation(league: LeagueCardData) {

@@ -21,6 +21,7 @@ import type {
   Season,
   Team,
 } from "@/types/database";
+import { formatCalendarDay, formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type TeamSummary = Pick<Team, "id" | "name" | "slug" | "status">;
@@ -67,14 +68,11 @@ function formatLabel(value: string) {
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(`${value}T00:00:00`));
+  return formatCalendarDay(value, { dateStyle: "medium" });
 }
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export default async function TeamRosterPage({ params, searchParams }: TeamRosterPageProps) {

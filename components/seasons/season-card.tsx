@@ -3,6 +3,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TextLink } from "@/components/ui/text-link";
 import type { Season } from "@/types/database";
+import { formatCalendarDay } from "@/lib/dates/format-panel-date";
 
 type SeasonCardData = Pick<Season, "name" | "slug" | "status" | "start_date" | "end_date">;
 
@@ -16,7 +17,7 @@ function formatStatus(status: Season["status"]) {
 }
 
 function formatDate(date: string) {
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(date));
+  return formatCalendarDay(date, { dateStyle: "medium" });
 }
 
 export function SeasonCard({ leagueSlug, season }: SeasonCardProps) {

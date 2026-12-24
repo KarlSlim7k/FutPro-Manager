@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { createClient } from "@/lib/supabase/server";
 import type { League, Match, Season, Team, Venue } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type MatchEditable = Pick<
@@ -31,10 +32,7 @@ interface EditMatchPageProps {
 }
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function EditMatchPage({ params }: EditMatchPageProps) {

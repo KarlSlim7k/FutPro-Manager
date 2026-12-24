@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Bell, Check, ExternalLink } from "lucide-react";
 import { markNotificationAsReadAction, markAllNotificationsAsReadAction } from "@/app/dashboard/notifications/actions";
 import type { UserNotification } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 interface NotificationBellProps {
   notifications: UserNotification[];
@@ -24,10 +25,10 @@ function formatRelativeTime(dateString: string): string {
     const diffDays = Math.floor(diffHours / 24);
     if (diffDays < 7) return `Hace ${diffDays} d`;
 
-    return new Intl.DateTimeFormat("es-MX", {
+    return formatInstant(date, {
       dateStyle: "short",
       timeStyle: "short",
-    }).format(date);
+    });
   } catch {
     return dateString;
   }

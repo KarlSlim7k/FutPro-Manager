@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteStorageObjectAction, type StorageObjectRow } from "@/app/dashboard/storage/actions";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -52,7 +53,7 @@ export function StorageObjectList({ objects }: StorageObjectListProps) {
               <td className="px-4 py-3 text-xs">{o.mime_type ?? "—"}</td>
               <td className="px-4 py-3 text-xs">{formatBytes(o.size_bytes)}</td>
               <td className="px-4 py-3 text-xs">
-                {new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(o.created_at))}
+                {formatInstant(o.created_at, { dateStyle: "medium" })}
               </td>
               <td className="px-4 py-3 text-right">
                 <button

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
+import { mexicoDateTimeToIso } from "@/lib/dates/mexico-time";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -102,8 +103,9 @@ export async function createMatchAction(
     };
   }
 
-  const scheduledAtDate = new Date(values.scheduled_at);
-  if (Number.isNaN(scheduledAtDate.getTime())) {
+  // El campo datetime-local llega sin zona y siempre es hora de Ciudad de México.
+  const scheduledAtIso = mexicoDateTimeToIso(values.scheduled_at);
+  if (!scheduledAtIso) {
     return {
       values,
       fieldErrors: { scheduled_at: "La fecha y hora no son válidas." },
@@ -212,7 +214,7 @@ export async function createMatchAction(
     home_team_id: values.home_team_id,
     away_team_id: values.away_team_id,
     venue_id: values.venue_id || null,
-    scheduled_at: scheduledAtDate.toISOString(),
+    scheduled_at: scheduledAtIso,
     round_name: values.round_name || null,
     status: "scheduled",
     home_score: 0,

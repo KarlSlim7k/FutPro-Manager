@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { createClient } from "@/lib/supabase/server";
+import { getMexicoToday } from "@/lib/dates/mexico-time";
 import {
   DOMINANT_FOOT_VALUES,
   PLAYER_STATUS_VALUES,
@@ -118,8 +119,8 @@ export async function updatePlayerAction(
     if (!parsedDate) {
       fieldErrors.birth_date = "Ingresa una fecha válida.";
     } else {
-      const today = new Date();
-      today.setUTCHours(0, 0, 0, 0);
+      // "Hoy" es el día de México, no el día UTC del servidor.
+      const today = new Date(`${getMexicoToday()}T00:00:00.000Z`);
       if (parsedDate.getTime() > today.getTime()) {
         fieldErrors.birth_date = "La fecha de nacimiento no puede ser futura.";
       } else {

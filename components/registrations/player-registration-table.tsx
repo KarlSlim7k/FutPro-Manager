@@ -2,6 +2,7 @@ import { PlayerRegistrationCard, type PlayerRegistrationRow } from "@/components
 import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 interface PlayerRegistrationTableProps {
   leagueSlug: string;
@@ -18,10 +19,7 @@ function formatLabel(value: string) {
 }
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export function PlayerRegistrationTable({

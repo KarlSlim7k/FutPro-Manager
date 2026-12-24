@@ -11,6 +11,7 @@ import { EntityImagePreview } from "@/components/media/entity-image-preview";
 import { EntityImageUploadForm } from "@/components/media/entity-image-upload-form";
 import { updatePlayerPhotoAction } from "@/app/dashboard/leagues/[slug]/players/[playerId]/media/actions";
 import type { DominantFoot, League, Player, PlayerStatus } from "@/types/database";
+import { formatCalendarDay, formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type PlayerDetail = Pick<
@@ -37,14 +38,11 @@ function formatBirthDate(date: string | null) {
     return "No definida";
   }
 
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "long" }).format(new Date(`${date}T00:00:00`));
+  return formatCalendarDay(date, { dateStyle: "long" });
 }
 
 function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function PlayerDetailPage({ params }: PlayerDetailPageProps) {

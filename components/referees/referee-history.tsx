@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 export interface RefereeHistoryEntry {
   id: string;
@@ -11,10 +12,7 @@ export interface RefereeHistoryEntry {
 }
 
 function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function describeEntry(entry: RefereeHistoryEntry): string {
