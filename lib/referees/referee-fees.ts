@@ -9,6 +9,11 @@ export const DEFAULT_REFEREE_TARIFF: OfficialFeeTariff = {
   fourth_official: 150, // $150 MXN
 };
 
+/** Un partido cuenta como arbitrado si está finalizado o en juego. */
+export function isRefereedStatus(status: string): boolean {
+  return status === "completed" || status === "in_progress";
+}
+
 export type RefereeMatchAssignment = {
   matchId: string;
   roundName?: string | null;
@@ -17,15 +22,19 @@ export type RefereeMatchAssignment = {
   role: MatchOfficialRole;
   homeTeamName: string;
   awayTeamName: string;
+  /** Importe de referencia según la tarifa; solo es estimación, no un pago. */
   feeAmount: number;
-  isPaid: boolean;
+  /** true si el partido cuenta en el importe estimado (finalizado o en juego). */
+  counted: boolean;
 };
 
 export type RefereeEarningsSummary = {
+  /** Partidos asignados, jugados o no. */
   totalMatches: number;
-  totalEarned: number;
-  totalPaid: number;
-  totalPending: number;
+  /** Partidos finalizados o en juego. */
+  refereedMatches: number;
+  /** Suma estimada con la tarifa de referencia de los partidos arbitrados. */
+  estimatedTotal: number;
   assignments: RefereeMatchAssignment[];
 };
 
@@ -41,27 +50,20 @@ export function calculateRefereeEarnings({
     role: MatchOfficialRole;
     homeTeamName: string;
     awayTeamName: string;
-    isPaid?: boolean;
     customFee?: number;
   }>;
   customTariff?: OfficialFeeTariff;
 }): RefereeEarningsSummary {
-  let earned = 0;
-  let paid = 0;
-  let pending = 0;
+  let estimated = 0;
+  let refereed = 0;
 
   const calculatedAssignments: RefereeMatchAssignment[] = assignments.map((item) => {
     const fee = item.customFee ?? (customTariff[item.role] || 300);
-    const isCompleted = item.status === "completed" || item.status === "in_progress";
-    const isPaid = !!item.isPaid;
+    const counted = isRefereedStatus(item.status);
 
-    if (isCompleted) {
-      earned += fee;
-      if (isPaid) {
-        paid += fee;
-      } else {
-        pending += fee;
-      }
+    if (counted) {
+      estimated += fee;
+      refereed += 1;
     }
 
     return {
@@ -73,15 +75,14 @@ export function calculateRefereeEarnings({
       homeTeamName: item.homeTeamName,
       awayTeamName: item.awayTeamName,
       feeAmount: fee,
-      isPaid,
+      counted,
     };
   });
 
   return {
     totalMatches: assignments.length,
-    totalEarned: earned,
-    totalPaid: paid,
-    totalPending: pending,
+    refereedMatches: refereed,
+    estimatedTotal: estimated,
     assignments: calculatedAssignments,
   };
 }

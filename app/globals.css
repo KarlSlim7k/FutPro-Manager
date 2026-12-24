@@ -117,3 +117,21 @@ textarea {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/*
+ * Navegación inferior móvil del dashboard (components/dashboard/mobile-nav.tsx):
+ * 1px de borde + 0.375rem (pt-1.5) + fila de 48px + 0.25rem (pb) + safe area.
+ * Las barras de acción pegajosas usan `bottom-above-mobile-nav` para quedar
+ * justo encima. Si cambia el alto de la nav, se cambia solo aquí.
+ */
+:root {
+  --dashboard-mobile-nav-h: calc(
+    49px + 0.625rem + env(safe-area-inset-bottom, 0px)
+  );
+}
+
+@utility bottom-above-mobile-nav {
+  @media (max-width: 767px) {
+    bottom: var(--dashboard-mobile-nav-h);
+  }
+}

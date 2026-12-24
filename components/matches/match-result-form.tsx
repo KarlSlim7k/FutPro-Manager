@@ -213,8 +213,8 @@ export function MatchResultForm({
         </p>
       ) : null}
 
-      {/* Barra de Acción Sticky con Safe-Area en móvil */}
-      <div className="sticky bottom-0 z-20 -mx-4 -mb-4 border-t border-gray-200 bg-white/95 p-4 backdrop-blur-md safe-area-pb sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:bg-transparent sm:p-0">
+      {/* Barra de acción pegada justo encima de la navegación móvil (la nav ya cubre la safe area) */}
+      <div className="sticky bottom-above-mobile-nav z-20 -mx-4 -mb-4 border-t border-gray-200 bg-white/95 p-4 backdrop-blur-md sm:static sm:mx-0 sm:mb-0 sm:border-0 sm:bg-transparent sm:p-0">
         <Button
           type="submit"
           disabled={isPending || !canSubmit}

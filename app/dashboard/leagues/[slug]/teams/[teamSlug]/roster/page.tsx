@@ -419,9 +419,9 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
                       <Link
                         href={`/credencial/${registration.id}`}
                         target="_blank"
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-950/20 px-2.5 py-1 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-900/40 hover:text-white"
+                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
                       >
-                        <QrCode className="h-3.5 w-3.5" />
+                        <QrCode className="h-3.5 w-3.5 text-emerald-700" aria-hidden />
                         Credencial QR
                       </Link>
                     </div>
@@ -514,9 +514,9 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
                         <Link
                           href={`/credencial/${registration.id}`}
                           target="_blank"
-                          className="inline-flex items-center gap-1 rounded border border-emerald-600/30 bg-emerald-950/20 px-2 py-0.5 text-xs font-semibold text-emerald-400 transition-colors hover:bg-emerald-900/40 hover:text-white"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
                         >
-                          <QrCode className="h-3.5 w-3.5" />
+                          <QrCode className="h-3.5 w-3.5 text-emerald-700" aria-hidden />
                           QR
                         </Link>
                       </td>

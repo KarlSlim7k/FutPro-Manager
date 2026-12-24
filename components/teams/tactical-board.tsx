@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Copy, Check, Sparkles, RotateCcw, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export type TacticalPosition = {
   id: string;
@@ -157,39 +158,44 @@ _FutPro Manager · Pizarra Táctica de Director Técnico_`;
   return (
     <div className="space-y-6">
       {/* Header Controls */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-6 shadow-xl backdrop-blur-md">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800 pb-4 mb-4">
+      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-200 pb-4 mb-4">
           <div>
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Users className="h-5 w-5 text-emerald-400" />
+            <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+              <Users className="h-5 w-5 text-emerald-700" />
               Pizarra Táctica de Director Técnico: {teamName}
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-gray-600">
               Diseña el parado táctico en cancha, asigna titulares por posición y compártelo.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={handleAutoFill}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white cursor-pointer"
+              className="gap-1.5 text-xs"
             >
-              <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
+              <Sparkles className="h-3.5 w-3.5 text-emerald-700" />
               Autocompletar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={handleClear}
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-400 hover:text-white cursor-pointer"
+              className="gap-1 text-xs"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Limpiar
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              size="sm"
               onClick={handleCopyLineup}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white shadow hover:bg-emerald-500 transition-colors cursor-pointer"
+              className="gap-1.5 text-xs font-bold"
             >
               {copied ? (
                 <>
@@ -202,27 +208,28 @@ _FutPro Manager · Pizarra Táctica de Director Técnico_`;
                   Copiar Alineación
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Formation Selector Tabs */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 pr-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-gray-600 pr-2">
             Esquema:
           </span>
           {(Object.keys(FORMATIONS) as FormationKey[]).map((f) => (
             <button
               key={f}
               type="button"
+              aria-pressed={formation === f}
               onClick={() => {
                 setFormation(f);
                 setLineup({});
               }}
               className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
                 formation === f
-                  ? "bg-emerald-600 text-white shadow-lg shadow-emerald-950"
-                  : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-white"
+                  ? "bg-emerald-700 text-white shadow-sm"
+                  : "bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900"
               }`}
             >
               {f}
@@ -291,15 +298,15 @@ _FutPro Manager · Pizarra Táctica de Director Técnico_`;
 
         {/* Player Assignment Sidebar */}
         <div className="space-y-4">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-5 shadow-xl backdrop-blur-md">
-            <h3 className="font-bold text-sm text-white mb-1">
+          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+            <h3 className="font-bold text-sm text-gray-900 mb-1">
               {activeSlot
                 ? `Asignar para: ${positions.find((p) => p.id === activeSlot)?.label} (${
                     positions.find((p) => p.id === activeSlot)?.roleCode
                   })`
                 : "Haz clic en una posición en el campo"}
             </h3>
-            <p className="text-xs text-zinc-400 mb-4">
+            <p className="text-xs text-gray-600 mb-4">
               {activeSlot
                 ? "Selecciona el jugador que ocupará esta posición:"
                 : "Toca cualquiera de los 11 círculos para asignarle un jugador."}
@@ -310,7 +317,7 @@ _FutPro Manager · Pizarra Táctica de Director Técnico_`;
                 <button
                   type="button"
                   onClick={() => handleAssignPlayer(activeSlot, "none")}
-                  className="w-full rounded-lg border border-dashed border-zinc-700 bg-zinc-900/50 p-2 text-xs text-zinc-400 hover:text-white text-left cursor-pointer"
+                  className="w-full rounded-lg border border-dashed border-gray-300 bg-gray-50 p-2 text-xs text-gray-600 hover:bg-gray-100 hover:text-gray-900 text-left cursor-pointer"
                 >
                   ✕ Dejar posición vacía
                 </button>
@@ -325,21 +332,21 @@ _FutPro Manager · Pizarra Táctica de Director Técnico_`;
                       onClick={() => handleAssignPlayer(activeSlot, p.id)}
                       className={`w-full flex items-center justify-between rounded-lg p-2.5 text-xs text-left transition-colors cursor-pointer border ${
                         isAssignedToThis
-                          ? "bg-emerald-600/30 border-emerald-500 text-white font-bold"
+                          ? "bg-emerald-50 border-emerald-600 ring-1 ring-emerald-600 text-emerald-900 font-bold"
                           : isAssigned
-                          ? "bg-zinc-900/40 border-zinc-800 text-zinc-500 hover:text-zinc-300"
-                          : "bg-zinc-900 border-zinc-800 text-zinc-200 hover:border-zinc-700 hover:text-white"
+                          ? "bg-gray-50 border-gray-200 text-gray-600 hover:text-gray-900"
+                          : "bg-white border-gray-300 text-gray-900 hover:border-gray-400 hover:bg-gray-50"
                       }`}
                     >
                       <div className="flex items-center gap-2 truncate">
                         {p.preferred_number && (
-                          <span className="font-mono text-zinc-400 text-[10px] font-bold">
+                          <span className="font-mono text-gray-600 text-[10px] font-bold">
                             #{p.preferred_number}
                           </span>
                         )}
                         <span className="truncate">{p.full_name}</span>
                       </div>
-                      <span className="text-[10px] text-zinc-500 capitalize">
+                      <span className="text-[10px] text-gray-600 capitalize">
                         {p.preferred_position || ""}
                       </span>
                     </button>
@@ -347,7 +354,7 @@ _FutPro Manager · Pizarra Táctica de Director Técnico_`;
                 })}
               </div>
             ) : (
-              <div className="rounded-lg bg-zinc-900/40 border border-zinc-800 p-4 text-center text-xs text-zinc-500">
+              <div className="rounded-lg border border-gray-200 bg-gray-50 p-4 text-center text-xs text-gray-600">
                 Selecciona una posición en el campo para desplegar la nómina de jugadores.
               </div>
             )}

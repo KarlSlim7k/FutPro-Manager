@@ -8,6 +8,7 @@ import { CreatePlanForm } from "@/components/subscriptions/create-plan-form";
 import { PlanToggleButton } from "@/components/subscriptions/plan-toggle-button";
 import { AssignSubscriptionForm } from "@/components/subscriptions/assign-subscription-form";
 import { SaasMetricsCard } from "@/components/dashboard/super-admin/saas-metrics-card";
+import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
 import { calculateSaaSMetrics, type SubscriptionMetricRecord } from "@/lib/billing/mrr-metrics";
 
 export default async function SubscriptionsPage() {
@@ -38,7 +39,11 @@ export default async function SubscriptionsPage() {
     );
   }
 
-  const [{ data: plans }, { data: leagues }, { data: subscriptions }] = await Promise.all([
+  const [
+    { data: plans, error: plansError },
+    { data: leagues, error: leaguesError },
+    { data: subscriptions, error: subscriptionsError },
+  ] = await Promise.all([
     supabase.from("subscription_plans").select("id, name, slug, price_monthly, currency, is_active").order("price_monthly", { ascending: true }),
     supabase.from("leagues").select("id, name, slug").order("name", { ascending: true }),
     supabase
@@ -46,6 +51,16 @@ export default async function SubscriptionsPage() {
       .select("id, league_id, plan_id, status, created_at")
       .order("created_at", { ascending: false }),
   ]);
+
+  // Un error de carga no es "sin datos": se registra y se avisa en pantalla.
+  if (plansError) console.error("[subscriptions] planes", { code: plansError.code, message: plansError.message });
+  if (leaguesError) console.error("[subscriptions] ligas", { code: leaguesError.code, message: leaguesError.message });
+  if (subscriptionsError) {
+    console.error("[subscriptions] suscripciones", { code: subscriptionsError.code, message: subscriptionsError.message });
+  }
+  // Las métricas y la tabla por liga dependen de planes y suscripciones.
+  const metricsUnavailable = Boolean(plansError || subscriptionsError);
+  const leaguesTableUnavailable = Boolean(leaguesError || plansError || subscriptionsError);
 
   const planList = plans ?? [];
   const leagueList = leagues ?? [];
@@ -66,7 +81,7 @@ export default async function SubscriptionsPage() {
     };
   });
 
-  const saasMetrics = calculateSaaSMetrics(metricRecords);
+  const saasMetrics = metricsUnavailable ? null : calculateSaaSMetrics(metricRecords);
 
   return (
     <section className="space-y-6">
@@ -77,14 +92,23 @@ export default async function SubscriptionsPage() {
         description="Métricas de negocio (MRR, ARR, churn) y administración de planes comerciales (solo super_admin)."
       />
 
-      <SaasMetricsCard metrics={saasMetrics} />
+      {saasMetrics ? (
+        <SaasMetricsCard metrics={saasMetrics} />
+      ) : (
+        <LoadErrorNotice
+          title="No se pudieron calcular las métricas de negocio"
+          description="Falló la carga de planes o suscripciones, así que no se muestran cifras para no dar un MRR incorrecto. Recarga la página para intentarlo de nuevo."
+        />
+      )}
 
       <Card>
         <CardHeader>
           <CardTitle>Planes</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {planList.length === 0 ? (
+          {plansError ? (
+            <LoadErrorNotice title="No se pudieron cargar los planes" />
+          ) : planList.length === 0 ? (
             <EmptyState title="Sin planes" description="Crea el primer plan comercial." />
           ) : (
             <>
@@ -151,7 +175,12 @@ export default async function SubscriptionsPage() {
           <CardTitle>Suscripciones por liga</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {leagueList.length === 0 ? (
+          {leaguesTableUnavailable ? (
+            <LoadErrorNotice
+              title="No se pudieron cargar las suscripciones por liga"
+              description="Falló la carga de ligas, planes o suscripciones. No se puede asignar un plan hasta que carguen completas. Recarga la página para intentarlo de nuevo."
+            />
+          ) : leagueList.length === 0 ? (
             <EmptyState title="Sin ligas" description="Aún no hay ligas registradas." />
           ) : (
             <>
@@ -215,7 +244,7 @@ export default async function SubscriptionsPage() {
               </div>
             </>
           )}
-          {planList.length > 0 && leagueList.length > 0 ? (
+          {!leaguesTableUnavailable && planList.length > 0 && leagueList.length > 0 ? (
             <AssignSubscriptionForm
               leagues={leagueList.map((l) => ({ id: l.id as string, name: l.name as string }))}
               plans={planList

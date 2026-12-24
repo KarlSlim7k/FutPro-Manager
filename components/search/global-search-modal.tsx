@@ -33,6 +33,9 @@ const styles = {
     kbd: "hidden sm:inline-block rounded border border-white/20 bg-white/5 px-2 py-0.5 text-[11px] font-mono text-gray-300",
     results: "overflow-y-auto p-4 space-y-4 max-h-[60vh]",
     empty: "py-8 text-center text-sm text-gray-400",
+    error: "py-8 text-center text-sm text-gray-300 space-y-3",
+    retry:
+      "rounded-lg border border-white/20 px-4 py-2 text-sm font-semibold text-emerald-400 transition hover:bg-white/10 hover:text-emerald-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400",
     hint: "py-6 text-center text-xs text-gray-400 space-y-1",
     hintSub: "text-gray-500",
     hintKey: "text-emerald-400 font-mono font-semibold",
@@ -70,6 +73,9 @@ const styles = {
     kbd: "hidden rounded-md border border-pub-line-strong bg-pub-raised px-2 py-0.5 text-xs text-pub-soft sm:inline-block",
     results: "max-h-[60vh] space-y-4 overflow-y-auto p-4",
     empty: "py-8 text-center text-sm text-pub-soft",
+    error: "space-y-3 py-8 text-center text-sm text-pub-soft",
+    retry:
+      "pub-focus min-h-11 rounded-lg border border-pub-line-strong px-4 py-2 text-sm font-medium text-pub-ink transition-colors duration-150 hover:bg-pub-line",
     hint: "space-y-1 py-6 text-center text-sm text-pub-soft",
     hintSub: "text-pub-muted",
     hintKey: "font-medium text-pub-ink",
@@ -131,28 +137,39 @@ function SearchDialog({ onClose, variant }: { onClose: () => void; variant: Sear
   const s = styles[variant];
   const isPub = variant === "pub";
   const [query, setQuery] = useState("");
-  const [response, setResponse] = useState({ query: "", data: emptyResults });
+  const [response, setResponse] = useState({ query: "", data: emptyResults, failed: false });
+  const [retryCount, setRetryCount] = useState(0);
   const searchQuery = query.trim();
   const hasQuery = searchQuery.length >= 2;
   const isLoading = hasQuery && response.query !== searchQuery;
   const results = hasQuery && response.query === searchQuery ? response.data : emptyResults;
+  const hasFailed = hasQuery && response.query === searchQuery && response.failed;
 
   useEffect(() => {
     if (searchQuery.length < 2) return;
     const controller = new AbortController();
     const timeoutId = setTimeout(async () => {
       let data = emptyResults;
+      let failed = false;
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(searchQuery)}`, {
           signal: controller.signal,
         });
         if (res.ok) {
           data = await res.json();
+        } else {
+          failed = true;
+          // Sin el texto buscado: puede incluir nombres de personas.
+          console.error("[search] respuesta con error", res.status);
         }
-      } catch {
-        // error handled gracefully
+      } catch (error) {
+        // Una petición cancelada (nueva búsqueda o cierre del modal) no es un fallo.
+        if (!controller.signal.aborted) {
+          failed = true;
+          console.error("[search] no se pudo completar la búsqueda", error instanceof Error ? error.name : "error");
+        }
       } finally {
-        if (!controller.signal.aborted) setResponse({ query: searchQuery, data });
+        if (!controller.signal.aborted) setResponse({ query: searchQuery, data, failed });
       }
     }, 200);
 
@@ -160,7 +177,12 @@ function SearchDialog({ onClose, variant }: { onClose: () => void; variant: Sear
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [searchQuery]);
+  }, [searchQuery, retryCount]);
+
+  const handleRetry = () => {
+    setResponse({ query: "", data: emptyResults, failed: false });
+    setRetryCount((count) => count + 1);
+  };
 
   const handleSelect = (href: string) => {
     onClose();
@@ -209,7 +231,16 @@ function SearchDialog({ onClose, variant }: { onClose: () => void; variant: Sear
 
         {/* Contenedor de Resultados */}
         <div className={s.results}>
-          {query.trim().length >= 2 && totalResults === 0 && !isLoading && (
+          {hasFailed && (
+            <div role="alert" className={s.error}>
+              <p>No se pudo completar la búsqueda. Revisa tu conexión e inténtalo de nuevo.</p>
+              <button type="button" onClick={handleRetry} className={s.retry}>
+                Reintentar
+              </button>
+            </div>
+          )}
+
+          {query.trim().length >= 2 && totalResults === 0 && !isLoading && !hasFailed && (
             <div className={s.empty}>
               No se encontraron resultados para &ldquo;{query}&rdquo;.
             </div>

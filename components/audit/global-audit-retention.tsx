@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type FormEvent } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   purgeGlobalAuditLogsAction,
@@ -22,6 +22,23 @@ interface GlobalAuditRetentionProps {
 
 export function GlobalAuditRetention({ stats }: GlobalAuditRetentionProps) {
   const [state, formAction, isPending] = useActionState(purgeGlobalAuditLogsAction, initialState);
+
+  // Pide confirmación antes de enviar; si se cancela no se envía nada.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const days = Number(new FormData(event.currentTarget).get("days"));
+    // Las estadísticas cuentan TODOS los logs anteriores al plazo, incluidos los
+    // globales (sin liga), que la purga conserva: es un máximo, no el número exacto.
+    const olderThan =
+      days === 90 ? stats?.olderThan90 : days === 180 ? stats?.olderThan180 : stats?.olderThan365;
+    const countLine =
+      typeof olderThan === "number"
+        ? ` Hay hasta ${olderThan.toLocaleString("es-MX")} registro(s) anteriores a ese plazo; el número exacto puede ser menor porque los registros globales no se borran.`
+        : "";
+    const confirmed = window.confirm(
+      `¿Eliminar de forma permanente los registros de auditoría de liga anteriores a ${days} días?${countLine}\n\nEsta acción no se puede deshacer y queda auditada.`
+    );
+    if (!confirmed) event.preventDefault();
+  }
 
   return (
     <Card>
@@ -72,7 +89,7 @@ export function GlobalAuditRetention({ stats }: GlobalAuditRetentionProps) {
           </p>
         )}
 
-        <form action={formAction} className="flex flex-wrap items-end gap-3">
+        <form action={formAction} onSubmit={handleSubmit} className="flex flex-wrap items-end gap-3">
           <div>
             <label
               htmlFor="global-audit-retention-days"
