@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type FormEvent } from "react";
 import {
   purgeContactMessagesAction,
   type PurgeContactMessagesState,
@@ -14,6 +14,19 @@ interface ContactRetentionProps {
 
 export function ContactRetention({ stats }: ContactRetentionProps) {
   const [state, formAction, isPending] = useActionState(purgeContactMessagesAction, initialState);
+
+  // Pide confirmación antes de enviar; si se cancela no se envía nada.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    const days = Number(new FormData(event.currentTarget).get("days"));
+    // Solo hay total y últimos 30 días: no se sabe cuántos son anteriores al plazo.
+    const context = stats
+      ? ` Hay ${stats.total.toLocaleString("es-MX")} mensaje(s) en total; no se sabe cuántos son anteriores a ese plazo.`
+      : "";
+    const confirmed = window.confirm(
+      `¿Eliminar de forma permanente los mensajes de contacto anteriores a ${days} días?${context}\n\nEsta acción no se puede deshacer y queda auditada.`
+    );
+    if (!confirmed) event.preventDefault();
+  }
 
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-xs sm:flex-row sm:items-end sm:justify-between">
@@ -31,7 +44,7 @@ export function ContactRetention({ stats }: ContactRetentionProps) {
           </p>
         )}
       </div>
-      <form action={formAction} className="flex flex-wrap items-end gap-2">
+      <form action={formAction} onSubmit={handleSubmit} className="flex flex-wrap items-end gap-2">
         <div>
           <label htmlFor="contact-retention-days" className="mb-1 block text-xs text-gray-500">
             Eliminar anteriores a
