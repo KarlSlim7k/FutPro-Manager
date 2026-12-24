@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { DashboardHeader } from "@/components/dashboard/header";
 import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { DashboardMobileNav } from "@/components/dashboard/mobile-nav";
+import { OfflineStatusBanner } from "@/components/offline/offline-status-banner";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserDashboardRole } from "@/components/dashboard/navigation-config";
@@ -96,7 +97,10 @@ export default async function DashboardLayout({
             avatarUrl={userAvatarUrl}
             notifications={notifications}
           />
-          <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+          <main className="w-full flex-1 p-4 sm:p-6 lg:p-8">
+            <OfflineStatusBanner userId={profileId} />
+            {children}
+          </main>
         </div>
         <DashboardMobileNav
           role={userRole}

@@ -4,9 +4,9 @@ import { MATCH_TIME_ZONE } from "@/lib/dates/format-match-date";
 import { isMatchScoreVisible } from "@/lib/labels/status-labels";
 import type { MatchStatus } from "@/types/database";
 
-/** Fila de acciones de una tarjeta de partido: un solo renglón a 375 px. */
-export const MATCH_CARD_ACTIONS_CLASS = "flex flex-wrap items-center gap-x-3";
-export const MATCH_CARD_ACTION_CLASS = "min-h-11 min-w-11 justify-center";
+/** Fila de acciones de una tarjeta de partido: un solo renglón a 375 px, incluso con los cinco enlaces. */
+export const MATCH_CARD_ACTIONS_CLASS = "flex flex-wrap items-center gap-x-2";
+export const MATCH_CARD_ACTION_CLASS = "min-h-11 min-w-11 justify-center md:min-w-0";
 
 const dayFormatter = new Intl.DateTimeFormat("es-MX", {
   weekday: "short",

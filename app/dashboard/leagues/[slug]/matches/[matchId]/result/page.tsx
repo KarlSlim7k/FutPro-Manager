@@ -204,6 +204,7 @@ export default async function MatchResultPage({ params }: MatchResultPageProps) 
         </CardHeader>
         <CardContent>
           <MatchResultForm
+            userId={user.id}
             leagueSlug={league.slug}
             matchId={match.id}
             matchStatus={match.status}

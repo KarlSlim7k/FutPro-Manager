@@ -15,7 +15,6 @@ import { ExternalTextLink } from "@/components/ui/external-text-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { TextLink } from "@/components/ui/text-link";
 import { MatchShareCard } from "@/components/social/match-share-card";
-import { OfflineStatusBanner } from "@/components/offline/offline-status-banner";
 import { PlayerQrScanner } from "@/components/referees/player-qr-scanner";
 import { createClient } from "@/lib/supabase/server";
 import { getMexicoDay } from "@/lib/dates/mexico-time";
@@ -379,8 +378,6 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
 
   return (
     <section className="space-y-6">
-      <OfflineStatusBanner leagueSlug={league.slug} matchId={match.id} />
-
       <div className="space-y-4">
         <PageHeader
           backHref={`/dashboard/leagues/${league.slug}/matches`}

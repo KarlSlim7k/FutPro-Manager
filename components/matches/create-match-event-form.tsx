@@ -1,18 +1,22 @@
 "use client";
 
 import { useActionState, useState, type ReactNode } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { ArrowLeftRight, Check, Volleyball } from "lucide-react";
-import {
-  createMatchEventAction,
-  type CreateMatchEventActionState,
-} from "@/app/dashboard/leagues/[slug]/matches/[matchId]/events/actions";
+import { createMatchEventAction } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/events/actions";
 import { CardChip } from "@/components/matches/card-chip";
 import { getMatchEventTypeLabel } from "@/components/matches/match-event-type-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { CreateMatchEventActionState } from "@/lib/matches/save-match-event";
+import { queueEvent } from "@/lib/offline/offline-queue";
+import { QUEUED_MESSAGE, QUEUE_FAILED_MESSAGE, submitOrQueue } from "@/lib/offline/submit-or-queue";
 import { MATCH_EVENT_TYPE_VALUES, type MatchEventType } from "@/types/database";
 
+type FormState = CreateMatchEventActionState & { queuedMessage?: string };
+
 interface CreateMatchEventFormProps {
+  userId: string;
   leagueSlug: string;
   matchId: string;
   isMatchCancelled: boolean;
@@ -31,6 +35,7 @@ interface CreateMatchEventFormProps {
 }
 
 export function CreateMatchEventForm({
+  userId,
   leagueSlug,
   matchId,
   isMatchCancelled,
@@ -39,7 +44,6 @@ export function CreateMatchEventForm({
   allowedTeamIds,
   players,
 }: CreateMatchEventFormProps) {
-  const action = createMatchEventAction.bind(null, leagueSlug, matchId);
   const selectableTeams = [homeTeam, awayTeam].filter(
     (t) => !allowedTeamIds || allowedTeamIds.length === 0 || allowedTeamIds.includes(t.id)
   );
@@ -49,7 +53,7 @@ export function CreateMatchEventForm({
   const [selectedTeamId, setSelectedTeamId] = useState<string>(defaultTeamId);
   const [minute, setMinute] = useState<string>("");
 
-  const initialState: CreateMatchEventActionState = {
+  const initialState: FormState = {
     values: {
       team_id: defaultTeamId,
       player_id: "",
@@ -61,8 +65,70 @@ export function CreateMatchEventForm({
     formError: null,
   };
 
-  const [state, formAction, isPending] = useActionState<CreateMatchEventActionState, FormData>(
-    action,
+  const submitEvent = async (previous: FormState, formData: FormData): Promise<FormState> => {
+    const read = (name: string) => String(formData.get(name) ?? "").trim();
+    const values = {
+      team_id: read("team_id"),
+      player_id: read("player_id"),
+      event_type: read("event_type"),
+      minute: read("minute"),
+      notes: read("notes"),
+    };
+    const player = players.find(
+      (candidate) => candidate.id === values.player_id && candidate.team_id === values.team_id
+    );
+    // Se revisa aquí porque sin señal el servidor no puede avisar a tiempo.
+    if (!player) {
+      return {
+        values,
+        fieldErrors: { player_id: "Ese jugador no está registrado en el equipo elegido." },
+        formError: null,
+      };
+    }
+
+    if (player.isEligible === false) {
+      return {
+        values,
+        fieldErrors: { player_id: player.eligibilityReason ?? "Jugador no elegible para este partido." },
+        formError: null,
+      };
+    }
+
+    // El mismo id en el envío y en la cola: si el envío sí llegó, no se duplica.
+    const eventId = crypto.randomUUID();
+    formData.set("event_id", eventId);
+    try {
+      const result = await submitOrQueue({
+        submit: () => createMatchEventAction(leagueSlug, matchId, previous, formData),
+        queue: async () => {
+          await queueEvent(eventId, {
+            userId,
+            leagueSlug,
+            matchId,
+            matchLabel: `${homeTeam.name} vs ${awayTeam.name}`,
+            summary: `${getMatchEventTypeLabel(values.event_type as MatchEventType)}, min. ${values.minute}, ${player.full_name}`,
+            values,
+          });
+        },
+      });
+      if (result) return result;
+    } catch (error) {
+      unstable_rethrow(error);
+      return { values, fieldErrors: {}, formError: QUEUE_FAILED_MESSAGE };
+    }
+
+    setSelectedEventType("");
+    setMinute("");
+    return {
+      values: { ...initialState.values, team_id: values.team_id },
+      fieldErrors: {},
+      formError: null,
+      queuedMessage: QUEUED_MESSAGE,
+    };
+  };
+
+  const [state, formAction, isPending] = useActionState<FormState, FormData>(
+    submitEvent,
     initialState
   );
 
@@ -298,6 +364,12 @@ export function CreateMatchEventForm({
       {state.formError ? (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs sm:text-sm text-red-700">
           {state.formError}
+        </p>
+      ) : null}
+
+      {state.queuedMessage ? (
+        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs sm:text-sm text-amber-800">
+          {state.queuedMessage}
         </p>
       ) : null}
 

@@ -3,7 +3,6 @@ import { CreateMatchEventForm } from "@/components/matches/create-match-event-fo
 import { MatchEventCard } from "@/components/matches/match-event-card";
 import { MatchScore } from "@/components/matches/match-score";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
-import { OfflineStatusBanner } from "@/components/offline/offline-status-banner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -243,8 +242,6 @@ export default async function MatchEventsPage({ params }: MatchEventsPageProps) 
 
   return (
     <section className="space-y-6">
-      <OfflineStatusBanner leagueSlug={league.slug} matchId={match.id} />
-
       <PageHeader
         backHref={`/dashboard/leagues/${league.slug}/matches/${match.id}`}
         backLabel="Volver al detalle del partido"
@@ -291,6 +288,7 @@ export default async function MatchEventsPage({ params }: MatchEventsPageProps) 
           </CardHeader>
           <CardContent>
             <CreateMatchEventForm
+              userId={user.id}
               leagueSlug={league.slug}
               matchId={match.id}
               isMatchCancelled={match.status === "cancelled"}
