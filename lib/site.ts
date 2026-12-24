@@ -8,7 +8,7 @@ export const SITE_URL = (
 ).replace(/\/+$/, "");
 
 export const CONTACT_EMAIL =
-  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "contacto@futpromanager.com";
+  process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "contacto@ks7k.dev";
 
 // Set to the dedicated WhatsApp number (digits only, with country code,
 // e.g. "5212821234567") once available. `null` = coming soon.
