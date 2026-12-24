@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
 import { getLeaguePermissions, canManageTeam } from "@/lib/permissions/league-permissions";
+import { verifyTeamCreationLimit } from "@/lib/billing/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { TEAM_STATUS_VALUES, type TeamStatus } from "@/types/database";
 
@@ -161,7 +162,7 @@ export async function updateTeamAction(
 
   const { data: currentTeam, error: currentTeamError } = await supabase
     .from("teams")
-    .select("id, slug")
+    .select("id, slug, status")
     .eq("league_id", league.id)
     .eq("slug", currentTeamSlug)
     .maybeSingle();
@@ -190,6 +191,18 @@ export async function updateTeamAction(
       fieldErrors: {},
       formError: "No tienes permisos para editar los datos de este equipo.",
     };
+  }
+
+  // Los equipos archivados no ocupan lugar en el plan; recuperarlos sí.
+  if (currentTeam.status === "archived" && values.status !== "archived") {
+    const planLimitCheck = await verifyTeamCreationLimit(supabase, league.id);
+    if (!planLimitCheck.allowed) {
+      return {
+        values,
+        fieldErrors: {},
+        formError: planLimitCheck.message ?? "Límite de equipos alcanzado en tu plan.",
+      };
+    }
   }
 
   if (values.slug !== currentTeam.slug) {

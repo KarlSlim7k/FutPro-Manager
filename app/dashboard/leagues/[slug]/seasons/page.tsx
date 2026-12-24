@@ -1,10 +1,12 @@
 import { notFound, redirect } from "next/navigation";
+import { PlanLimitPaywall } from "@/components/billing/plan-limit-paywall";
 import { CreateSeasonForm } from "@/components/seasons/create-season-form";
 import { SeasonCard } from "@/components/seasons/season-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormSectionCard } from "@/components/ui/form-section-card";
 import { PageHeader } from "@/components/ui/page-header";
+import { verifySeasonCreationLimit } from "@/lib/billing/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import type { League, Season } from "@/types/database";
@@ -61,6 +63,10 @@ export default async function LeagueSeasonsPage({ params }: LeagueSeasonsPagePro
 
   const seasons = (seasonData ?? []) as SeasonListItem[];
 
+  const planLimit = permissions.canManageLeague
+    ? await verifySeasonCreationLimit(supabase, league.id)
+    : null;
+
   return (
     <section className="space-y-6">
       <PageHeader
@@ -75,7 +81,9 @@ export default async function LeagueSeasonsPage({ params }: LeagueSeasonsPagePro
         }
       />
 
-      {permissions.canManageCatalog ? (
+      {permissions.canManageCatalog && planLimit && !planLimit.allowed ? (
+        <PlanLimitPaywall item="otro torneo" check={planLimit} />
+      ) : permissions.canManageCatalog ? (
         <FormSectionCard title="Nueva temporada">
           <CreateSeasonForm leagueSlug={league.slug} />
         </FormSectionCard>

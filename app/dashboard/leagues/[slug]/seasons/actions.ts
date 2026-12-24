@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
+import { verifySeasonCreationLimit } from "@/lib/billing/plan-limits";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { createClient } from "@/lib/supabase/server";
 import { SEASON_STATUS_VALUES, type SeasonStatus } from "@/types/database";
@@ -130,6 +131,15 @@ export async function createSeasonAction(
       values,
       fieldErrors: {},
       formError: "No tienes permisos para crear temporadas en esta liga.",
+    };
+  }
+
+  const planLimitCheck = await verifySeasonCreationLimit(supabase, league.id);
+  if (!planLimitCheck.allowed) {
+    return {
+      values,
+      fieldErrors: {},
+      formError: planLimitCheck.message ?? "Límite de torneos alcanzado en tu plan.",
     };
   }
 

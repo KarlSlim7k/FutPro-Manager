@@ -11,6 +11,7 @@ import { AnimatedCounter } from "@/components/home/animated-counter";
 import { FaqAccordion } from "@/components/home/faq-accordion";
 import { HeroStandings } from "@/components/home/hero-standings";
 import { ProductPreview } from "@/components/home/product-preview";
+import { PLAN_LIMITS_CATALOG } from "@/lib/billing/plan-limits";
 import { getHomeData } from "@/lib/home/get-home-data";
 
 export const revalidate = 300;
@@ -118,7 +119,7 @@ const fallbackStandings = [
 
 const launchPlanFeatures = [
   "1 liga o torneo completo",
-  "Equipos y jugadores ilimitados",
+  `Hasta ${PLAN_LIMITS_CATALOG.gratis.maxTeams} equipos, sin límite de jugadores`,
   "Tabla de posiciones y resultados en tiempo real",
   "Estadísticas individuales (goleo y tarjetas)",
   "Cuadro de liguilla y fases finales",

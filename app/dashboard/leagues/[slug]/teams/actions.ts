@@ -168,7 +168,11 @@ export async function createTeamAction(
     };
   }
 
-  const planLimitCheck = await verifyTeamCreationLimit(supabase, league.id);
+  const planLimitCheck = await verifyTeamCreationLimit(
+    supabase,
+    league.id,
+    values.status === "archived" ? 0 : 1
+  );
   if (!planLimitCheck.allowed) {
     return {
       values,
