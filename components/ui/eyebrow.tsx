@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 type EyebrowElement = "p" | "span" | "div";
 type EyebrowTone = "default" | "brand" | "inverse";
 
-// `default` y `brand` conservan el rótulo en mayúsculas del dashboard.
-// `inverse` es el rótulo de las pantallas públicas: sin mayúsculas ni
-// tracking, en color soft (nunca verde).
+// `default` y `brand` son los rótulos del dashboard; `inverse`, el de las
+// pantallas públicas (color soft, nunca verde). Los tres van en frase normal:
+// sin mayúsculas ni tracking.
 const toneStyles: Record<EyebrowTone, string> = {
-  default: "text-xs font-semibold uppercase tracking-wide text-gray-500",
-  brand: "text-xs font-semibold uppercase tracking-wide text-emerald-700",
+  default: "text-xs font-medium text-gray-600",
+  brand: "text-xs font-medium text-emerald-700",
   inverse: "text-sm font-medium normal-case tracking-normal text-pub-soft",
 };
 

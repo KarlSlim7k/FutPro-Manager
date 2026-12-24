@@ -53,7 +53,7 @@ export function RefereeAssignmentCard({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
         <CardTitle>Cuerpo arbitral</CardTitle>
-        <TextLink href="/dashboard/ayuda/liga-asignar-arbitro" className="text-xs font-normal">
+        <TextLink href="/dashboard/ayuda/liga-asignar-arbitro" className="min-h-11 text-xs font-normal sm:min-h-0">
           Guía
         </TextLink>
       </CardHeader>
@@ -72,22 +72,22 @@ export function RefereeAssignmentCard({
                   key={role}
                   className="rounded-lg border border-gray-100 bg-gray-50/70 p-2.5 text-xs"
                 >
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 block mb-0.5">
+                  <span className="text-xs font-medium text-gray-600 block mb-1">
                     {label}
                   </span>
                   {assigned ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium text-gray-900 text-sm">
                         {assigned.name || `Usuario ${assigned.profileId.slice(0, 8)}...`}
                       </span>
                       {isCurrentUser && (
-                        <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                        <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-600/20">
                           Tú / Designado
                         </span>
                       )}
                     </div>
                   ) : (
-                    <span className="text-gray-400 italic">Sin asignar</span>
+                    <span className="text-sm text-gray-600">Sin asignar</span>
                   )}
                 </div>
               );
@@ -98,14 +98,14 @@ export function RefereeAssignmentCard({
             {singleDisplayName ? (
               <p className="text-sm text-gray-900">{singleDisplayName}</p>
             ) : (
-              <p className="text-sm text-gray-500">Sin árbitro asignado</p>
+              <p className="text-sm text-gray-600">Sin árbitro asignado</p>
             )}
           </div>
         )}
 
         {canAssign && assignmentForm && (
           <div className="border-t border-gray-100 pt-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">
+            <h4 className="text-xs font-medium text-gray-600 mb-2">
               Asignar o modificar cuerpo arbitral
             </h4>
             {assignmentForm}

@@ -49,7 +49,7 @@ export function RefereeHistory({ entries }: { entries: RefereeHistoryEntry[] }) 
           {entries.map((entry) => (
             <li key={entry.id} className="border-l-2 border-emerald-600 pl-3 text-sm">
               <p className="text-gray-900">{describeEntry(entry)}</p>
-              <p className="mt-0.5 text-xs text-gray-500">
+              <p className="mt-1 text-xs tabular-nums text-gray-500">
                 {entry.actorName ? `Por ${entry.actorName} · ` : ""}
                 {formatDateTime(entry.createdAt)}
               </p>

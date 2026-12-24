@@ -133,15 +133,15 @@ export default async function TeamCallupsPage({ params }: TeamCallupsPageProps) 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Convocatoria de Partido: ${team.name}`}
-        description={`Cita a tu nómina de jugadores y comparte el llamado oficial por WhatsApp.`}
+        title={`Convocatoria de partido: ${team.name}`}
+        description="Cita a tu nómina de jugadores y comparte el llamado oficial por WhatsApp."
         action={
           <Link
             href={`/dashboard/leagues/${slug}/teams/${teamSlug}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-900 transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-1.5 min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-900 transition-colors duration-150 sm:min-h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Volver al Equipo
+            <ArrowLeft className="h-4 w-4 text-gray-500" aria-hidden />
+            Volver al equipo
           </Link>
         }
       />

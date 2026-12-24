@@ -1,120 +1,158 @@
-import { Card, CardContent } from "@/components/ui/card";
+import { ChevronDown } from "lucide-react";
 import { TextLink } from "@/components/ui/text-link";
+import { cn } from "@/lib/utils";
 
 import type { StandingRowViewModel } from "@/components/standings/types";
 
-/**
- * Tarjeta por equipo del dashboard (tema claro). Las pantallas públicas usan
- * `PublicStandingsTable`, que en móvil es una tabla compacta.
- */
-interface StandingMobileCardProps {
-  row: StandingRowViewModel;
-  position: number;
+const FORM_META = {
+  W: { letter: "V", label: "Victoria", className: "bg-emerald-700" },
+  D: { letter: "E", label: "Empate", className: "bg-amber-700" },
+  L: { letter: "D", label: "Derrota", className: "bg-red-700" },
+} as const;
+
+/** Racha de los últimos partidos en el dashboard (tema claro). */
+export function StandingFormChips({ form }: { form: NonNullable<StandingRowViewModel["form"]> }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      {form.map((result, index) => {
+        const meta = FORM_META[result];
+        return (
+          <span
+            key={index}
+            title={meta.label}
+            className={cn(
+              "inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-medium text-white",
+              meta.className
+            )}
+          >
+            <span aria-hidden>{meta.letter}</span>
+            <span className="sr-only">{meta.label}</span>
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+const DETAIL_STATS: {
+  key: "won" | "drawn" | "lost" | "goals_for" | "goals_against";
+  short: string;
+  title: string;
+}[] = [
+  { key: "won", short: "G", title: "Ganados" },
+  { key: "drawn", short: "E", title: "Empatados" },
+  { key: "lost", short: "P", title: "Perdidos" },
+  { key: "goals_for", short: "GF", title: "Goles a favor" },
+  { key: "goals_against", short: "GC", title: "Goles en contra" },
+];
+
+const MOBILE_GRID =
+  "grid grid-cols-[24px_minmax(0,1fr)_28px_32px_32px_16px] items-center gap-x-2";
+
+interface StandingMobileListProps {
+  rows: StandingRowViewModel[];
   leagueSlug: string;
   basePath?: string;
   enableTeamLinks?: boolean;
 }
 
-export function StandingMobileCard({
-  row,
-  position,
+/**
+ * Tabla compacta del dashboard en móvil (< md): posición, equipo, PJ, DG y Pts;
+ * el resto se despliega con <details>. Las pantallas públicas usan
+ * `PublicStandingsTable`.
+ */
+export function StandingMobileList({
+  rows,
   leagueSlug,
   basePath = "/dashboard/leagues",
   enableTeamLinks = true,
-}: StandingMobileCardProps) {
-  const teamName = row.team?.name ?? "Equipo desconocido";
-  const teamSlug = row.team?.slug ?? null;
-  const logoUrl = row.team?.logo_url ?? null;
-
+}: StandingMobileListProps) {
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-bold text-xs bg-emerald-100 text-emerald-800">
-              #{position}
-            </span>
-            {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={logoUrl}
-                alt=""
-                className="h-8 w-8 rounded border object-contain shrink-0 border-gray-200"
-              />
-            ) : null}
-            <div className="min-w-0 space-y-0.5">
-              <p className="break-words text-sm font-semibold text-gray-900">
-                {teamSlug && enableTeamLinks ? (
-                  <TextLink href={`${basePath}/${leagueSlug}/teams/${teamSlug}`}>
-                    {teamName}
-                  </TextLink>
-                ) : (
-                  teamName
-                )}
-              </p>
-              {row.form && row.form.length > 0 ? (
-                <div className="flex items-center gap-1">
-                  <span className="text-[10px] mr-0.5 text-gray-500">Racha:</span>
-                  {row.form.map((res, i) => (
-                    <span
-                      key={i}
-                      className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold text-white ${
-                        res === "W"
-                          ? "bg-emerald-600"
-                          : res === "D"
-                          ? "bg-amber-500"
-                          : "bg-red-600"
-                      }`}
-                      title={res === "W" ? "Victoria" : res === "D" ? "Empate" : "Derrota"}
-                    >
-                      {res === "W" ? "V" : res === "D" ? "E" : "D"}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <div className="rounded-lg px-3 py-1.5 text-right shrink-0 bg-emerald-50">
-            <p className="text-[10px] font-medium uppercase tracking-wide text-emerald-700">PTS</p>
-            <p className="text-base font-bold text-emerald-800">{row.points}</p>
-          </div>
-        </div>
+    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white md:hidden">
+      <div
+        aria-hidden
+        className={cn(MOBILE_GRID, "h-10 bg-gray-50 px-3 text-xs font-medium text-gray-600")}
+      >
+        <span>#</span>
+        <span>Equipo</span>
+        <span className="text-right">PJ</span>
+        <span className="text-right">DG</span>
+        <span className="text-right">Pts</span>
+        <span />
+      </div>
+      <ol>
+        {rows.map((row, index) => {
+          const name = row.team?.name ?? "Equipo desconocido";
+          const teamSlug = row.team?.slug ?? null;
+          const logoUrl = row.team?.logo_url ?? null;
 
-        <div className="grid grid-cols-4 gap-1.5 rounded-lg p-2.5 text-center text-xs bg-gray-50 text-gray-600">
-          <div>
-            <span className="block text-[10px] uppercase text-gray-400">PJ</span>
-            <span className="font-semibold text-gray-800">{row.played}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] uppercase text-gray-400">G</span>
-            <span className="font-semibold text-gray-800">{row.won}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] uppercase text-gray-400">E</span>
-            <span className="font-semibold text-gray-800">{row.drawn}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] uppercase text-gray-400">P</span>
-            <span className="font-semibold text-gray-800">{row.lost}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] uppercase text-gray-400">GF</span>
-            <span className="font-semibold text-gray-800">{row.goals_for}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] uppercase text-gray-400">GC</span>
-            <span className="font-semibold text-gray-800">{row.goals_against}</span>
-          </div>
-          <div>
-            <span className="block text-[10px] uppercase text-gray-400">DG</span>
-            <span className="font-semibold text-gray-800">{row.goal_difference}</span>
-          </div>
-          <div className="rounded font-bold bg-emerald-100/60 text-emerald-800">
-            <span className="block text-[10px] uppercase text-emerald-600">PTS</span>
-            <span className="font-bold">{row.points}</span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+          return (
+            <li key={`${row.team_id}-${index}`} className="border-t border-gray-100">
+              <details className="group">
+                <summary
+                  aria-label={`Posición ${index + 1}, ${name}, ${row.played} partidos jugados, diferencia de goles ${row.goal_difference}, ${row.points} puntos`}
+                  className={cn(
+                    MOBILE_GRID,
+                    "min-h-11 cursor-pointer list-none px-3 py-2 tabular-nums transition-colors duration-150 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-700 [&::-webkit-details-marker]:hidden"
+                  )}
+                >
+                  <span className="text-sm text-gray-600">{index + 1}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    {logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={logoUrl} alt="" className="h-6 w-6 shrink-0 rounded object-contain" />
+                    ) : null}
+                    <span className="line-clamp-2 break-words text-sm font-medium text-gray-900">
+                      {name}
+                    </span>
+                  </span>
+                  <span className="text-right text-sm text-gray-600">{row.played}</span>
+                  <span className="text-right text-sm text-gray-600">{row.goal_difference}</span>
+                  <span className="text-right font-display text-base font-semibold text-gray-900">
+                    {row.points}
+                  </span>
+                  <ChevronDown className="h-4 w-4 text-gray-500 group-open:rotate-180" aria-hidden />
+                </summary>
+
+                <div className="px-3 pb-3 pt-1">
+                  <dl className="grid grid-cols-5 gap-2 rounded-lg bg-gray-50 py-2 text-center tabular-nums">
+                    {DETAIL_STATS.map((stat) => (
+                      <div key={stat.key}>
+                        <dt className="text-xs font-medium text-gray-600">
+                          <abbr title={stat.title} className="no-underline">
+                            {stat.short}
+                          </abbr>
+                        </dt>
+                        <dd className="text-sm text-gray-900">{row[stat.key]}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {(row.form && row.form.length > 0) || (teamSlug && enableTeamLinks) ? (
+                    <div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-3">
+                      {row.form && row.form.length > 0 ? (
+                        <div className="flex items-center gap-2 text-xs text-gray-600">
+                          <span>Racha</span>
+                          <StandingFormChips form={row.form} />
+                        </div>
+                      ) : (
+                        <span />
+                      )}
+                      {teamSlug && enableTeamLinks ? (
+                        <TextLink
+                          href={`${basePath}/${leagueSlug}/teams/${teamSlug}`}
+                          className="min-h-11"
+                        >
+                          Ver equipo
+                        </TextLink>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </details>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

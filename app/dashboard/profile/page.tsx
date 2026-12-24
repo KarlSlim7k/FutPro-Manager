@@ -10,10 +10,10 @@ import type { AppRole, Profile } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
 
 const ROLE_LABELS: Record<AppRole, string> = {
-  super_admin: "Super Administrador",
-  league_admin: "Administrador de Liga",
-  team_admin: "Administrador de Equipo",
-  coach: "Cuerpo Técnico",
+  super_admin: "Super administrador",
+  league_admin: "Administrador de liga",
+  team_admin: "Administrador de equipo",
+  coach: "Cuerpo técnico",
   referee: "Árbitro",
   viewer: "Espectador",
 };
@@ -65,14 +65,14 @@ export default async function ProfilePage() {
             />
             <div>
               <h3 className="font-semibold text-gray-900">{userDisplayName}</h3>
-              <p className="text-xs text-gray-500">{user.email}</p>
-              <span className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+              <p className="break-all text-xs text-gray-500">{user.email}</p>
+              <span className="mt-2 inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                 {roleLabel}
               </span>
             </div>
 
             <div className="w-full border-t border-gray-100 pt-4 text-left">
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              <h4 className="mb-2 text-xs font-medium text-gray-600">
                 Actualizar avatar
               </h4>
               <EntityImageUploadForm
@@ -110,7 +110,7 @@ export default async function ProfilePage() {
               <dl className="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2 text-sm">
                 <div>
                   <dt className="text-xs font-medium text-gray-500">Correo electrónico</dt>
-                  <dd className="mt-1 font-medium text-gray-900">{user.email}</dd>
+                  <dd className="mt-1 break-all font-medium text-gray-900">{user.email}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-gray-500">Rol en el sistema</dt>
@@ -122,7 +122,7 @@ export default async function ProfilePage() {
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-gray-500">Identificador de cuenta</dt>
-                  <dd className="mt-1 font-mono text-xs text-gray-500">{user.id}</dd>
+                  <dd className="mt-1 break-all font-mono text-xs text-gray-500">{user.id}</dd>
                 </div>
               </dl>
             </CardContent>

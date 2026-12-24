@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { EditMatchForm } from "@/components/matches/edit-match-form";
+import { MatchScore } from "@/components/matches/match-score";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -124,7 +125,7 @@ export default async function EditMatchPage({ params }: EditMatchPageProps) {
         <Card>
           <CardContent className="py-6">
             <p className="text-sm text-gray-600">
-              Acceso restringido: Solo los administradores de liga pueden modificar la programación, sede y jornada de este partido.
+              Acceso restringido: solo los administradores de liga pueden modificar la programación, sede y jornada de este partido.
             </p>
           </CardContent>
         </Card>
@@ -166,13 +167,13 @@ export default async function EditMatchPage({ params }: EditMatchPageProps) {
           </div>
           <div>
             <Eyebrow>Marcador actual</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">
-              {match.home_score} - {match.away_score}
+            <p className="mt-1">
+              <MatchScore status={match.status} homeScore={match.home_score} awayScore={match.away_score} />
             </p>
           </div>
           <div>
             <Eyebrow>Fecha programada actual</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatDateTime(match.scheduled_at)}</p>
+            <p className="mt-1 text-sm tabular-nums text-gray-900">{formatDateTime(match.scheduled_at)}</p>
           </div>
         </CardContent>
       </Card>

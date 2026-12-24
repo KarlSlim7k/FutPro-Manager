@@ -73,6 +73,10 @@ describe("UsersPage", () => {
     expect(html.match(/data-suspension-controls="u-1"/g)).toHaveLength(2);
     expect(html.match(/Suspendido/g)).toHaveLength(2);
     expect(html).not.toContain("Datos incompletos");
+    // El ID se copia con un botón; ya no se lee en pantalla.
+    expect(html).toContain('aria-label="Copiar ID de Ana"');
+    expect(html).not.toContain(">u-1<");
+    expect(html).toContain("1 usuario<");
   });
 
   it("is_suspended ausente (version vieja) es desconocido: sin Suspender y con '—'", async () => {
@@ -136,8 +140,10 @@ describe("UsersPage", () => {
     );
     const html = await render();
 
-    expect(html).toMatch(/>coach<\/a>/);
-    expect(html).not.toContain("coach (0)");
-    expect(html).toContain("viewer (1)");
+    expect(html).toMatch(/>Entrenador<\/a>/);
+    expect(html).not.toContain("Entrenador (0)");
+    expect(html).toContain("Consulta (1)");
+    // El nombre se traduce; el valor del filtro en la URL no cambia.
+    expect(html).toContain('href="/dashboard/users?role=viewer"');
   });
 });

@@ -11,6 +11,14 @@ import { GlobalAuditFilters } from "@/components/audit/global-audit-filters";
 import { GlobalAuditTable, type GlobalAuditRow } from "@/components/audit/global-audit-table";
 import { GlobalAuditRetention } from "@/components/audit/global-audit-retention";
 import { getGlobalAuditStatsAction } from "@/app/dashboard/audit/actions";
+import {
+  AUDIT_PAGE_SIZE,
+  AUDIT_SEARCH_LIMIT,
+  AuditPagination,
+  buildAuditPageHref,
+  parseAuditPage,
+} from "@/components/audit/audit-pagination";
+import { formatCount } from "@/lib/labels/plural";
 
 interface GlobalAuditPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -49,7 +57,7 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
           backHref="/dashboard"
           backLabel="Volver al panel"
           title="Auditoría global"
-          description="Historial multi-liga (solo super_admin)"
+          description="Cambios hechos en todas las ligas"
         />
         <Card>
           <CardHeader>
@@ -57,7 +65,7 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
           </CardHeader>
           <CardContent>
             <p className="text-sm text-gray-600">
-              Solo los super administradores pueden ver la auditoría global.
+              Solo los superadministradores pueden ver la auditoría global.
             </p>
           </CardContent>
         </Card>
@@ -88,11 +96,24 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
   const currentFrom = rawFrom && DATE_REGEX.test(rawFrom) ? rawFrom : undefined;
   const currentTo = rawTo && DATE_REGEX.test(rawTo) ? rawTo : undefined;
 
+  const page = parseAuditPage(sp.page);
+  const filters = {
+    action: filterAction,
+    entityType: filterEntityType,
+    actorId: filterActorId,
+    leagueId: filterLeagueId,
+    from: currentFrom,
+    to: currentTo,
+    q: filterQuery,
+  };
+
   let query = supabase
     .from("audit_logs")
-    .select("id, league_id, actor_id, action, entity_type, entity_id, metadata, created_at")
+    .select("id, league_id, actor_id, action, entity_type, entity_id, metadata, created_at", {
+      count: "exact",
+    })
     .order("created_at", { ascending: false })
-    .limit(200);
+    .order("id", { ascending: false });
 
   if (filterAction) query = query.eq("action", filterAction);
   if (filterEntityType) query = query.eq("entity_type", filterEntityType);
@@ -104,26 +125,50 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
   if (fromIso) query = query.gte("created_at", fromIso);
   if (toIso) query = query.lte("created_at", toIso);
 
-  const { data: logsData, error: logsError } = await query;
+  // La búsqueda de texto se aplica en memoria: con `q` se revisa un bloque grande y
+  // se pagina después; sin `q` pagina la base.
+  const offset = (page - 1) * AUDIT_PAGE_SIZE;
+  const {
+    data: logsData,
+    error: logsError,
+    count,
+  } = await (filterQuery
+    ? query.limit(AUDIT_SEARCH_LIMIT)
+    : query.range(offset, offset + AUDIT_PAGE_SIZE - 1));
+
+  // PGRST103: la página pedida queda fuera del total.
+  if (logsError?.code === "PGRST103" && page > 1) {
+    redirect(buildAuditPageHref("/dashboard/audit", filters, 1));
+  }
 
   if (logsError) {
+    console.error("[audit] registros", { code: logsError.code, message: logsError.message });
     return (
       <section className="space-y-6">
         <PageHeader
           backHref="/dashboard"
           backLabel="Volver al panel"
           title="Auditoría global"
-          description="Historial multi-liga (solo super_admin)"
+          description="Cambios hechos en todas las ligas"
         />
         <EmptyState
-          title="Error al cargar registros"
-          description="No fue posible cargar los registros de auditoría. Intenta nuevamente."
+          title="No se pudieron cargar los registros"
+          description="Recarga la página para intentarlo de nuevo"
         />
       </section>
     );
   }
 
-  const logs = logsData ?? [];
+  const fetched = (logsData ?? []).map((log) => ({
+    ...log,
+    metadata: (log.metadata as Record<string, unknown>) ?? {},
+  }));
+  const matched = filterAuditLogsByQuery(fetched, filterQuery);
+  const total = filterQuery ? matched.length : (count ?? matched.length);
+  const logs = filterQuery ? matched.slice(offset, offset + AUDIT_PAGE_SIZE) : matched;
+  if (page > 1 && logs.length === 0) redirect(buildAuditPageHref("/dashboard/audit", filters, 1));
+  // Con `q`: cuántos registros se revisaron cuando quedaron otros fuera.
+  const searchedOnly = filterQuery && (count ?? 0) > fetched.length ? fetched.length : null;
   const actorIds = [...new Set(logs.map((l) => l.actor_id).filter((id): id is string => id !== null))];
   const leagueIds = [...new Set(logs.map((l) => l.league_id).filter((id): id is string => id !== null))];
 
@@ -147,25 +192,22 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
     }
   }
 
-  const rows: GlobalAuditRow[] = filterAuditLogsByQuery(
-    logs.map((log) => {
-      const profile = log.actor_id ? profilesMap.get(log.actor_id) : undefined;
-      const league = log.league_id ? leaguesMap.get(log.league_id) : undefined;
-      return {
-        id: log.id,
-        actor_id: log.actor_id,
-        action: log.action,
-        entity_type: log.entity_type,
-        entity_id: log.entity_id,
-        metadata: (log.metadata as Record<string, unknown>) ?? {},
-        created_at: log.created_at,
-        actorDisplayName: profile?.full_name ?? profile?.display_name ?? null,
-        leagueName: league?.name ?? null,
-        leagueSlug: league?.slug ?? null,
-      };
-    }),
-    filterQuery
-  );
+  const rows: GlobalAuditRow[] = logs.map((log) => {
+    const profile = log.actor_id ? profilesMap.get(log.actor_id) : undefined;
+    const league = log.league_id ? leaguesMap.get(log.league_id) : undefined;
+    return {
+      id: log.id,
+      actor_id: log.actor_id,
+      action: log.action,
+      entity_type: log.entity_type,
+      entity_id: log.entity_id,
+      metadata: log.metadata,
+      created_at: log.created_at,
+      actorDisplayName: profile?.full_name ?? profile?.display_name ?? null,
+      leagueName: league?.name ?? null,
+      leagueSlug: league?.slug ?? null,
+    };
+  });
 
   const auditStats = await getGlobalAuditStatsAction();
 
@@ -175,9 +217,8 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
         backHref="/dashboard"
         backLabel="Volver al panel"
         title="Auditoría global"
-        description="Historial multi-liga (solo super_admin)"
+        description="Cambios hechos en todas las ligas"
       />
-      <GlobalAuditRetention stats={auditStats} />
       <GlobalAuditFilters
         currentAction={filterAction}
         currentEntityType={filterEntityType}
@@ -187,13 +228,16 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
         currentTo={currentTo}
         currentQuery={filterQuery}
       />
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">
-          {rows.length === 200
-            ? "Mostrando los primeros 200 registros. Aplica filtros para acotar."
-            : `${rows.length} registro(s).`}
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm tabular-nums text-gray-600">
+          {formatCount(total, "registro", "registros")}
+          {searchedOnly === null
+            ? ""
+            : ` · La búsqueda revisa solo los ${searchedOnly.toLocaleString("es-MX")} más recientes`}
         </p>
-        <TextLink href={buildExportHref(sp)}>Exportar CSV</TextLink>
+        <TextLink href={buildExportHref(sp)} className="min-h-11 shrink-0 md:min-h-0">
+          Exportar CSV
+        </TextLink>
       </div>
       {rows.length === 0 ? (
         <EmptyState
@@ -203,6 +247,8 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
       ) : (
         <GlobalAuditTable logs={rows} />
       )}
+      <AuditPagination basePath="/dashboard/audit" filters={filters} page={page} total={total} />
+      <GlobalAuditRetention stats={auditStats} />
     </section>
   );
 }

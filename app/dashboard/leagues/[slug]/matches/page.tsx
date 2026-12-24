@@ -141,7 +141,7 @@ export default async function MatchesPage({ params, searchParams }: MatchesPageP
           description="Necesitas al menos una temporada para comenzar a programar partidos."
           action={
             <TextLink href={`/dashboard/leagues/${league.slug}/seasons`}>
-              Ir al módulo de temporadas
+              Ir a temporadas
             </TextLink>
           }
         />

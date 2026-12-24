@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { TextLink } from "@/components/ui/text-link";
 import { ToolbarActions } from "@/components/ui/toolbar-actions";
 import { createClient } from "@/lib/supabase/server";
+import { LEAGUE_STATUS_LABELS, TEAM_STATUS_LABELS } from "@/lib/labels/status-labels";
 import type { AppRole, League, Team } from "@/types/database";
 
 type LeagueItem = Pick<League, "id" | "name" | "slug" | "status">;
@@ -83,14 +84,14 @@ export default async function TeamsHubPage() {
         title="Equipos"
         description="Administra los equipos a tu cargo o navega por liga."
         backHref="/dashboard"
-        backLabel="Dashboard"
+        backLabel="Panel"
       />
 
       {/* Sección Mis Equipos */}
       {myTeams.length > 0 ? (
         <div className="space-y-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Mis equipos</h2>
+            <h2 className="text-lg font-semibold text-gray-900">Mis equipos</h2>
             <p className="text-sm text-gray-600">
               Equipos donde participas como administrador o cuerpo técnico.
             </p>
@@ -110,7 +111,7 @@ export default async function TeamsHubPage() {
                 <CardContent className="space-y-3">
                   <div>
                     <StatusBadge variant={team.status === "active" ? "success" : "neutral"}>
-                      {team.status}
+                      {TEAM_STATUS_LABELS[team.status]}
                     </StatusBadge>
                   </div>
                   <ToolbarActions>
@@ -154,7 +155,7 @@ export default async function TeamsHubPage() {
           <EmptyState
             title="Sin ligas disponibles"
             description="Primero crea una liga para poder gestionar equipos."
-            action={<TextLink href="/dashboard/leagues">Ir a Ligas</TextLink>}
+            action={<TextLink href="/dashboard/leagues">Ir a ligas</TextLink>}
           />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -165,12 +166,12 @@ export default async function TeamsHubPage() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <StatusBadge variant={league.status === "active" ? "success" : "neutral"}>
-                    {league.status}
+                    {LEAGUE_STATUS_LABELS[league.status]}
                   </StatusBadge>
                   <div>
                     <Link
                       href={`/dashboard/leagues/${league.slug}/teams`}
-                      className="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                      className="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-emerald-800 sm:min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
                     >
                       Ver equipos
                     </Link>

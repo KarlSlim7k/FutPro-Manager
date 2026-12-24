@@ -1,9 +1,10 @@
 import type { League } from "@/types/database";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { TextLink } from "@/components/ui/text-link";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { LEAGUE_STATUS_LABELS } from "@/lib/labels/status-labels";
+import { formatLeagueLocation } from "@/lib/leagues/format-location";
 
 type LeagueCardData = Pick<
   League,
@@ -14,18 +15,8 @@ interface LeagueCardProps {
   league: LeagueCardData;
 }
 
-function formatStatus(status: League["status"]) {
-  return status.replace(/_/g, " ");
-}
-
 function formatDate(date: string) {
   return formatInstant(date, { dateStyle: "medium" });
-}
-
-function getLocation(league: LeagueCardData) {
-  return [league.city, league.state, league.region, league.country]
-    .filter((value): value is string => Boolean(value))
-    .join(", ");
 }
 
 export function LeagueCard({ league }: LeagueCardProps) {
@@ -34,13 +25,13 @@ export function LeagueCard({ league }: LeagueCardProps) {
       <div>
         <CardHeader>
           <CardTitle className="line-clamp-2 text-lg">{league.name}</CardTitle>
-          <Eyebrow className="font-medium">/{league.slug}</Eyebrow>
+          <p className="break-all text-xs text-gray-500">/{league.slug}</p>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm text-gray-600">{getLocation(league) || "Sin ubicación"}</p>
+          <p className="text-sm text-gray-600">{formatLeagueLocation(league) || "Sin ubicación"}</p>
           <div className="flex flex-wrap gap-2 text-xs">
             <StatusBadge variant="neutral">
-              Estado: {formatStatus(league.status)}
+              {LEAGUE_STATUS_LABELS[league.status]}
             </StatusBadge>
             <StatusBadge variant={league.is_public ? "success" : "info"}>
               {league.is_public ? "Pública" : "Privada"}
@@ -52,6 +43,7 @@ export function LeagueCard({ league }: LeagueCardProps) {
       <CardContent className="pt-2">
         <TextLink
           href={`/dashboard/leagues/${league.slug}`}
+          className="min-h-11 sm:min-h-0"
         >
           Ver detalle
         </TextLink>

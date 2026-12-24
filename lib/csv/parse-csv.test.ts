@@ -71,7 +71,7 @@ Deportivo Perote
 Deportivo Perote`;
     const result = parseTeamCsv(csv);
     expect(result.errors).toHaveLength(1);
-    expect(result.errors[0].message).toContain("duplicado");
+    expect(result.errors[0].message).toContain("está duplicada");
   });
 });
 

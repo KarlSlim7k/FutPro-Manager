@@ -36,6 +36,37 @@ export interface RoleNavigationConfig {
   all: DashboardNavItem[];     // All items for desktop sidebar
 }
 
+/**
+ * La única opción del menú que se marca como activa para la URL actual, o
+ * `null`. Entre varias que coinciden gana el `href` más largo, así
+ * `/dashboard/leagues/admin` marca "Admin ligas" y no también "Ligas".
+ * Un `href` con query (`?myMatches=1`) exige la misma ruta y esos parámetros.
+ */
+export function getActiveNavHref(
+  items: ReadonlyArray<Pick<DashboardNavItem, "href" | "exact">>,
+  pathname: string,
+  search = ""
+): string | null {
+  const current = new URLSearchParams(search);
+  let activeHref: string | null = null;
+
+  for (const item of items) {
+    const [path, query] = item.href.split("?");
+    const onlyExact = item.exact || path === "/dashboard" || Boolean(query);
+
+    if (pathname !== path && (onlyExact || !pathname.startsWith(`${path}/`))) continue;
+
+    const hasQuery = Array.from(new URLSearchParams(query)).every(
+      ([key, value]) => current.get(key) === value
+    );
+    if (!hasQuery) continue;
+
+    if (activeHref === null || item.href.length > activeHref.length) activeHref = item.href;
+  }
+
+  return activeHref;
+}
+
 export function getNavigationForRole(role: UserDashboardRole): RoleNavigationConfig {
   switch (role) {
     case "super_admin":
@@ -181,14 +212,14 @@ export function getNavigationForRole(role: UserDashboardRole): RoleNavigationCon
 export function getRoleDisplayName(role: UserDashboardRole): string {
   switch (role) {
     case "super_admin":
-      return "Super Administrador";
+      return "Super administrador";
     case "league_admin":
-      return "Administrador de Liga";
+      return "Administrador de liga";
     case "referee":
-      return "Árbitro Oficial";
+      return "Árbitro oficial";
     case "team_staff":
-      return "Cuerpo Técnico";
+      return "Cuerpo técnico";
     default:
-      return "Usuario / Consulta";
+      return "Usuario / consulta";
   }
 }

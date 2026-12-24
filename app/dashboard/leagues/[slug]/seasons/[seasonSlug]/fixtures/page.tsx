@@ -70,15 +70,15 @@ export default async function SeasonFixturesPage({ params }: SeasonFixturesPageP
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Generador de Calendario: ${season.name}`}
+        title={`Generador de calendario: ${season.name}`}
         description={`Crea automáticamente las jornadas y partidos de ${season.name} para ${league.name}.`}
         action={
           <Link
             href={`/dashboard/leagues/${slug}/seasons/${seasonSlug}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-900 transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-900 transition-colors duration-150 sm:min-h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" />
-            Volver a la Temporada
+            <ArrowLeft className="h-4 w-4 text-gray-500" aria-hidden />
+            Volver a la temporada
           </Link>
         }
       />
@@ -86,8 +86,7 @@ export default async function SeasonFixturesPage({ params }: SeasonFixturesPageP
       <FixtureGeneratorWizard
         leagueSlug={slug}
         seasonSlug={seasonSlug}
-        seasonName={season.name}
-        availableTeams={teams || []}
+                availableTeams={teams || []}
         availableVenues={venues || []}
       />
     </div>

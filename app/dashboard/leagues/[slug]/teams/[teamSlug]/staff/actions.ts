@@ -101,7 +101,7 @@ export async function addTeamMemberAction(
       return { success: false, message: "Este usuario ya forma parte del staff del equipo." };
     }
     if (insertError.code === "42501" || insertError.message?.toLowerCase().includes("row-level security")) {
-      return { success: false, message: "RLS bloqueó la operación: sin permisos para agregar staff." };
+      return { success: false, message: "No tienes permisos para agregar staff." };
     }
     return { success: false, message: "No se pudo agregar al miembro del staff." };
   }

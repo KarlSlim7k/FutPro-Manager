@@ -142,9 +142,9 @@ export default function TypesPage() {
     <section className="space-y-6">
       <PageHeader
         title="Tipos y catálogos"
-        description="Referencia de todos los valores controlados del sistema. Estos catálogos están definidos en el esquema y se usan en ligas, equipos, jugadores, partidos y eventos."
+        description="Consulta los estados, tipos y roles que se usan en ligas, equipos, jugadores y partidos."
         backHref="/dashboard"
-        backLabel="Dashboard"
+        backLabel="Volver al panel"
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -154,7 +154,7 @@ export default function TypesPage() {
               <CardTitle className="text-sm">{catalog.title}</CardTitle>
               <p className="text-xs text-gray-500">{catalog.description}</p>
               {catalog.usedIn ? (
-                <p className="text-[11px] font-medium text-emerald-700">Usado en: {catalog.usedIn}</p>
+                <p className="text-xs font-medium text-emerald-700">Usado en: {catalog.usedIn}</p>
               ) : null}
             </CardHeader>
             <CardContent>
@@ -162,7 +162,7 @@ export default function TypesPage() {
                 {catalog.entries.map((entry) => (
                   <div key={entry.value} className="flex flex-col items-start gap-0.5">
                     <StatusBadge variant={entry.variant}>{entry.label}</StatusBadge>
-                    <span className="px-1 font-mono text-[10px] text-gray-400">{entry.value}</span>
+                    <span className="px-1 font-mono text-xs text-gray-500">{entry.value}</span>
                   </div>
                 ))}
               </div>
@@ -171,7 +171,7 @@ export default function TypesPage() {
         ))}
       </div>
 
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-gray-600">
         Estos valores son de solo lectura. Para modificar catálogos del sistema contacta al administrador técnico.
       </p>
     </section>

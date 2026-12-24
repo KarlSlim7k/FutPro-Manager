@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   type AspectRatioType,
@@ -224,10 +225,10 @@ export function ImageCropperModal({
       aria-labelledby="cropper-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
+      <div className="w-full max-w-lg rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
           <div>
-            <h3 id="cropper-title" className="text-base sm:text-lg font-bold text-gray-900">
+            <h3 id="cropper-title" className="text-base sm:text-lg font-semibold text-gray-900">
               Ajustar y recortar imagen
             </h3>
             <p className="text-xs text-gray-500">
@@ -237,10 +238,10 @@ export function ImageCropperModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar modal"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 touch-manipulation"
+            aria-label="Cerrar"
+            className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 touch-manipulation"
           >
-            ✕
+            <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
 
@@ -256,9 +257,9 @@ export function ImageCropperModal({
             className="max-h-64 sm:max-h-72 max-w-full rounded-lg shadow-sm pointer-events-none"
             style={{ maxHeight: "260px" }}
           />
-          <span className="mt-2 text-[10px] sm:text-xs text-gray-500">
+          <span className="mt-2 text-xs text-gray-600">
             {imageDimensions
-              ? `Táctil: Pellizca para zoom, arrastra para mover`
+              ? "Pellizca para acercar y arrastra para mover"
               : "Cargando imagen..."}
           </span>
         </div>
@@ -267,36 +268,36 @@ export function ImageCropperModal({
         <div className="mt-4 space-y-4">
           {/* Selector de proporción */}
           <div>
-            <label className="text-xs font-semibold text-gray-700 uppercase tracking-wider block mb-1.5">
+            <label className="mb-2 block text-xs font-medium text-gray-600">
               Proporción
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setAspectRatio("square")}
-                className={`flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold transition touch-manipulation active:scale-95 ${
+                className={`flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-150 touch-manipulation ${
                   aspectRatio === "square"
                     ? "bg-emerald-700 text-white shadow-sm"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
-                1:1 (Cuadrado)
+                1:1 (cuadrado)
               </button>
               <button
                 type="button"
                 onClick={() => setAspectRatio("portrait")}
-                className={`flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold transition touch-manipulation active:scale-95 ${
+                className={`flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-150 touch-manipulation ${
                   aspectRatio === "portrait"
                     ? "bg-emerald-700 text-white shadow-sm"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
-                3:4 (Retrato)
+                3:4 (retrato)
               </button>
               <button
                 type="button"
                 onClick={() => setAspectRatio("free")}
-                className={`flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold transition touch-manipulation active:scale-95 ${
+                className={`flex min-h-[44px] items-center justify-center rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-150 touch-manipulation ${
                   aspectRatio === "free"
                     ? "bg-emerald-700 text-white shadow-sm"
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -309,7 +310,7 @@ export function ImageCropperModal({
 
           {/* Zoom con botones rápidos */}
           <div>
-            <div className="flex items-center justify-between text-xs font-semibold text-gray-700 uppercase">
+            <div className="flex items-center justify-between text-xs font-medium tabular-nums text-gray-600">
               <span>Zoom</span>
               <span>{Math.round(zoom * 100)}%</span>
             </div>
@@ -317,10 +318,10 @@ export function ImageCropperModal({
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.max(1, Number((z - 0.2).toFixed(1))))}
-                className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-300 bg-white text-lg font-bold text-gray-700 active:bg-gray-100 touch-manipulation"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-700 active:bg-gray-100 touch-manipulation"
                 aria-label="Reducir zoom"
               >
-                -
+                <Minus className="h-5 w-5" aria-hidden />
               </button>
               <input
                 type="range"
@@ -329,15 +330,16 @@ export function ImageCropperModal({
                 step="0.05"
                 value={zoom}
                 onChange={(e) => setZoom(parseFloat(e.target.value))}
-                className="h-6 w-full accent-emerald-600 touch-manipulation"
+                aria-label="Zoom"
+                className="h-6 w-full accent-emerald-700 touch-manipulation"
               />
               <button
                 type="button"
                 onClick={() => setZoom((z) => Math.min(3, Number((z + 0.2).toFixed(1))))}
-                className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-300 bg-white text-lg font-bold text-gray-700 active:bg-gray-100 touch-manipulation"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-300 bg-white text-gray-700 active:bg-gray-100 touch-manipulation"
                 aria-label="Aumentar zoom"
               >
-                +
+                <Plus className="h-5 w-5" aria-hidden />
               </button>
             </div>
           </div>
@@ -359,7 +361,7 @@ export function ImageCropperModal({
             variant="primary"
             onClick={handleApplyCrop}
             disabled={isProcessing || !imageDimensions}
-            className="min-h-[44px] px-5 font-bold touch-manipulation"
+            className="min-h-[44px] px-5 touch-manipulation"
           >
             {isProcessing ? "Procesando..." : "Aplicar recorte"}
           </Button>

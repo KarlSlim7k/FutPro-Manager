@@ -57,16 +57,16 @@ export default async function LeagueMediaPage({ params }: LeagueMediaPageProps) 
     <div className="space-y-6">
       <PageHeader
         title={`Multimedia - ${league.name}`}
-        description="Galería de recursos gráficos, carga masiva de imágenes y mantenimiento de archivos de la liga."
+        description="Galería, subida de imágenes y archivos sin usar de la liga."
         backHref={`/dashboard/leagues/${league.slug}`}
         backLabel="Volver al detalle de la liga"
       />
 
-      {/* Subida masiva de imágenes */}
+      {/* Subida de imágenes */}
       {permissions.canManageLeague ? (
         <Card>
           <CardHeader>
-            <CardTitle>Carga masiva de imágenes</CardTitle>
+            <CardTitle>Subir imágenes</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="mb-4 text-xs text-gray-500">
@@ -74,7 +74,7 @@ export default async function LeagueMediaPage({ params }: LeagueMediaPageProps) 
             </p>
             <MultiImageUploadForm
               action={boundBatchAction}
-              buttonText="Subir lote de imágenes"
+              buttonText="Subir imágenes"
               helpText="Formatos JPG, PNG o WebP. Máximo 4 MB por archivo. Puedes seleccionar varios archivos simultáneamente."
             />
           </CardContent>
@@ -95,16 +95,13 @@ export default async function LeagueMediaPage({ params }: LeagueMediaPageProps) 
         </CardContent>
       </Card>
 
-      {/* Herramienta de Limpieza de Archivos Huérfanos */}
+      {/* Borrado de archivos sin usar */}
       {permissions.canManageLeague ? (
         <Card className="border-amber-200 bg-amber-50/20">
           <CardHeader>
-            <CardTitle className="text-amber-900">Mantenimiento de archivos huérfanos</CardTitle>
+            <CardTitle className="text-amber-900">Archivos sin usar</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-xs text-gray-600">
-              Analiza los archivos subidos con más de 24 horas que ya no están asociados a ningún logo activo ni foto de jugador, eliminándolos de Storage para liberar espacio.
-            </p>
+          <CardContent>
             <MediaCleanupForm leagueSlug={league.slug} />
           </CardContent>
         </Card>

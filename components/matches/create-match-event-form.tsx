@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
+import { ArrowLeftRight, Check, Volleyball } from "lucide-react";
 import {
   createMatchEventAction,
   type CreateMatchEventActionState,
 } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/events/actions";
+import { CardChip } from "@/components/matches/card-chip";
 import { getMatchEventTypeLabel } from "@/components/matches/match-event-type-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,11 +71,11 @@ export function CreateMatchEventForm({
   const hasPlayers = players.length > 0;
   const canSubmit = !isPending && !isMatchCancelled && hasPlayers && selectableTeams.length > 0;
 
-  const quickTypes: Array<{ type: MatchEventType; label: string; icon: string; style: string }> = [
-    { type: "goal", label: "Gol", icon: "⚽", style: "border-emerald-600 bg-emerald-50 text-emerald-900 active:bg-emerald-100" },
-    { type: "yellow_card", label: "Amarilla", icon: "🟨", style: "border-amber-500 bg-amber-50 text-amber-900 active:bg-amber-100" },
-    { type: "red_card", label: "Roja", icon: "🟥", style: "border-rose-600 bg-rose-50 text-rose-900 active:bg-rose-100" },
-    { type: "substitution", label: "Cambio", icon: "🔄", style: "border-blue-500 bg-blue-50 text-blue-900 active:bg-blue-100" },
+  const quickTypes: Array<{ type: MatchEventType; label: string; icon: ReactNode; style: string }> = [
+    { type: "goal", label: "Gol", icon: <Volleyball className="h-5 w-5 shrink-0" aria-hidden />, style: "border-emerald-600 bg-emerald-50 text-emerald-900 active:bg-emerald-100" },
+    { type: "yellow_card", label: "Amarilla", icon: <CardChip color="yellow" />, style: "border-amber-500 bg-amber-50 text-amber-900 active:bg-amber-100" },
+    { type: "red_card", label: "Roja", icon: <CardChip color="red" />, style: "border-rose-600 bg-rose-50 text-rose-900 active:bg-rose-100" },
+    { type: "substitution", label: "Cambio", icon: <ArrowLeftRight className="h-5 w-5 shrink-0" aria-hidden />, style: "border-blue-500 bg-blue-50 text-blue-900 active:bg-blue-100" },
   ];
 
   const handleQuickType = (t: string) => {
@@ -105,9 +107,7 @@ export function CreateMatchEventForm({
 
       {/* Modo Cancha: Botones Rápidos de Evento */}
       <div>
-        <label className="text-xs font-bold uppercase tracking-wider text-gray-700 block mb-2">
-          Acceso Rápido Cancha
-        </label>
+        <p className="mb-2 text-xs font-medium text-gray-600">Acceso rápido en cancha</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {quickTypes.map((q) => {
             const isSelected = selectedEventType === q.type;
@@ -115,16 +115,18 @@ export function CreateMatchEventForm({
               <button
                 key={q.type}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => handleQuickType(q.type)}
                 disabled={!canSubmit}
-                className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 p-2.5 text-sm font-bold transition touch-manipulation active:scale-95 ${
+                className={`flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 p-2 text-sm font-medium transition-colors duration-150 touch-manipulation active:scale-95 ${
                   isSelected
-                    ? "ring-2 ring-emerald-600 shadow-md font-black " + q.style
+                    ? "ring-2 ring-emerald-700 ring-offset-1 " + q.style
                     : "border-gray-200 bg-white text-gray-700 hover:border-gray-400"
                 }`}
               >
-                <span className="text-base" aria-hidden>{q.icon}</span>
+                {q.icon}
                 <span>{q.label}</span>
+                {isSelected ? <Check className="h-4 w-4 shrink-0" aria-hidden /> : null}
               </button>
             );
           })}
@@ -134,7 +136,7 @@ export function CreateMatchEventForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Selector de Equipo */}
         <div className="space-y-1.5">
-          <label htmlFor="match-event-team-id" className="text-xs font-semibold text-gray-700 uppercase">
+          <label htmlFor="match-event-team-id" className="text-xs font-medium text-gray-600">
             Equipo
           </label>
           <select
@@ -144,7 +146,7 @@ export function CreateMatchEventForm({
             disabled={!canSubmit}
             value={selectedTeamId || state.values.team_id || defaultTeamId}
             onChange={(e) => setSelectedTeamId(e.target.value)}
-            className="flex h-12 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+            className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
           >
             {selectableTeams.length > 1 ? (
               <option value="">Selecciona un equipo</option>
@@ -162,7 +164,7 @@ export function CreateMatchEventForm({
 
         {/* Tipo de evento */}
         <div className="space-y-1.5">
-          <label htmlFor="match-event-type" className="text-xs font-semibold text-gray-700 uppercase">
+          <label htmlFor="match-event-type" className="text-xs font-medium text-gray-600">
             Tipo de evento
           </label>
           <select
@@ -172,7 +174,7 @@ export function CreateMatchEventForm({
             disabled={!canSubmit}
             value={selectedEventType || state.values.event_type}
             onChange={(e) => setSelectedEventType(e.target.value)}
-            className="flex h-12 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+            className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
           >
             <option value="">Selecciona tipo</option>
             {MATCH_EVENT_TYPE_VALUES.map((eventType) => (
@@ -189,7 +191,7 @@ export function CreateMatchEventForm({
 
       {/* Selector de Jugador */}
       <div className="space-y-1.5">
-        <label htmlFor="match-event-player-id" className="text-xs font-semibold text-gray-700 uppercase">
+        <label htmlFor="match-event-player-id" className="text-xs font-medium text-gray-600">
           Jugador
         </label>
         <select
@@ -198,7 +200,7 @@ export function CreateMatchEventForm({
           required
           disabled={!canSubmit}
           defaultValue={state.values.player_id}
-          className="flex h-12 w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+          className="flex h-12 w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
         >
           <option value="">Selecciona un jugador</option>
           {selectableTeams.some((t) => t.id === homeTeam.id) && homePlayers.length > 0 ? (
@@ -233,7 +235,7 @@ export function CreateMatchEventForm({
 
       {/* Minuto con atajos */}
       <div className="space-y-1.5">
-        <label htmlFor="match-event-minute" className="text-xs font-semibold text-gray-700 uppercase">
+        <label htmlFor="match-event-minute" className="text-xs font-medium text-gray-600">
           Minuto de partido
         </label>
         <div className="flex items-center gap-2">
@@ -249,14 +251,14 @@ export function CreateMatchEventForm({
             disabled={!canSubmit}
             value={minute}
             onChange={(e) => setMinute(e.target.value)}
-            className="h-12 text-base font-bold"
+            className="h-12 text-base font-medium tabular-nums"
             placeholder="Minuto (ej. 45)"
           />
           <button
             type="button"
             onClick={() => stepMinute(1)}
             disabled={!canSubmit}
-            className="flex h-12 min-w-[50px] items-center justify-center rounded-xl border border-gray-300 bg-gray-50 text-xs font-bold text-gray-800 transition active:bg-gray-200 touch-manipulation"
+            className="flex h-12 min-w-12 items-center justify-center rounded-lg border border-gray-300 bg-gray-50 text-xs font-medium tabular-nums text-gray-800 transition-colors duration-150 active:bg-gray-200 touch-manipulation"
           >
             +1&apos;
           </button>
@@ -264,7 +266,7 @@ export function CreateMatchEventForm({
             type="button"
             onClick={() => stepMinute(5)}
             disabled={!canSubmit}
-            className="flex h-12 min-w-[50px] items-center justify-center rounded-xl border border-gray-300 bg-gray-50 text-xs font-bold text-gray-800 transition active:bg-gray-200 touch-manipulation"
+            className="flex h-12 min-w-12 items-center justify-center rounded-lg border border-gray-300 bg-gray-50 text-xs font-medium tabular-nums text-gray-800 transition-colors duration-150 active:bg-gray-200 touch-manipulation"
           >
             +5&apos;
           </button>
@@ -275,7 +277,7 @@ export function CreateMatchEventForm({
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="match-event-notes" className="text-xs font-semibold text-gray-700 uppercase">
+        <label htmlFor="match-event-notes" className="text-xs font-medium text-gray-600">
           Notas del evento (opcional)
         </label>
         <textarea
@@ -285,7 +287,7 @@ export function CreateMatchEventForm({
           maxLength={280}
           disabled={!canSubmit}
           defaultValue={state.values.notes}
-          className="flex w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+          className="flex w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-base sm:text-sm text-gray-900 placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
           placeholder="Comentarios adicionales del árbitro..."
         />
         {state.fieldErrors.notes ? (
@@ -304,7 +306,7 @@ export function CreateMatchEventForm({
         <Button
           type="submit"
           disabled={!canSubmit}
-          className="w-full sm:w-auto h-12 text-base font-bold shadow-md touch-manipulation"
+          className="w-full sm:w-auto h-12 text-base font-medium shadow-md touch-manipulation"
         >
           {isPending ? "Registrando evento..." : "Registrar evento en cancha"}
         </Button>

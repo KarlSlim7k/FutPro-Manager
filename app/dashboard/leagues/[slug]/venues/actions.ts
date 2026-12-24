@@ -25,7 +25,7 @@ function mapInsertErrorMessage(code?: string, message?: string | null, details?:
   const normalizedErrorText = `${message ?? ""} ${details ?? ""}`.toLowerCase();
 
   if (code === "42501") {
-    return "RLS bloqueó la creación: no tienes permisos para crear sedes en esta liga.";
+    return "No tienes permisos para crear sedes en esta liga.";
   }
 
   if (code === "22P02" || code === "23514") {

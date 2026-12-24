@@ -27,7 +27,7 @@ export function MatchEventCard({
   return (
     <div className="flex items-start justify-between gap-3 rounded-lg border border-gray-200 bg-white p-3">
       <div className="flex items-start gap-3 min-w-0 flex-1">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-bold text-gray-700">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gray-100 text-sm font-medium tabular-nums text-gray-700">
           {event.minute}&apos;
         </div>
         <div className="min-w-0 flex-1">
@@ -39,7 +39,7 @@ export function MatchEventCard({
           {event.notes ? (
             <p className="mt-1 break-words text-sm text-gray-600">{event.notes}</p>
           ) : null}
-          <p className="mt-2 text-xs text-gray-500">Registrado: {formatDateTime(event.created_at)}</p>
+          <p className="mt-2 text-xs tabular-nums text-gray-500">Registrado: {formatDateTime(event.created_at)}</p>
         </div>
       </div>
 

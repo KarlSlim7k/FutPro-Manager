@@ -33,7 +33,7 @@ export function CreateLeagueForm() {
 
       <div className="space-y-2">
         <label htmlFor="league-slug" className="text-sm font-medium text-gray-700">
-          Slug
+          Dirección web
         </label>
         <Input
           id="league-slug"
@@ -44,7 +44,7 @@ export function CreateLeagueForm() {
           defaultValue={state.values.slug}
         />
         {state.fieldErrors.slug && <p className="text-sm text-red-600">{state.fieldErrors.slug}</p>}
-        <p className="text-xs text-gray-500">Identificador único en URL. Solo minúsculas, números y guiones.</p>
+        <p className="text-xs text-gray-500">Nombre corto que aparece en el enlace de la liga. Solo minúsculas, números y guiones.</p>
       </div>
 
       <div className="space-y-2">

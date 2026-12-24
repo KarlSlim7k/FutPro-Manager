@@ -15,7 +15,7 @@ interface AvatarProps {
 }
 
 const SIZE_CLASSES: Record<AvatarSize, { container: string; pixels: number; text: string }> = {
-  xs: { container: "h-6 w-6 text-[10px]", pixels: 24, text: "text-[10px]" },
+  xs: { container: "h-6 w-6 text-xs", pixels: 24, text: "text-xs" },
   sm: { container: "h-8 w-8 text-xs", pixels: 32, text: "text-xs" },
   md: { container: "h-10 w-10 text-sm", pixels: 40, text: "text-sm" },
   lg: { container: "h-16 w-16 text-lg", pixels: 64, text: "text-lg" },

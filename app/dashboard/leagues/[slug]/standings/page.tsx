@@ -1,5 +1,4 @@
 import { notFound, redirect } from "next/navigation";
-import { StandingMobileCard } from "@/components/standings/standing-mobile-card";
 import { StandingsRecalcHistory, type StandingsRecalcEntry } from "@/components/standings/standings-recalc-history";
 import { StandingsSeasonSelector } from "@/components/standings/standings-season-selector";
 import { StandingsTableView } from "@/components/standings/standings-table-view";
@@ -21,6 +20,8 @@ import { PlayoffBracket } from "@/components/playoffs/playoff-bracket";
 import { getSeasonStats } from "@/lib/stats/get-season-stats";
 import { getSeasonPlayoffs } from "@/lib/playoffs/get-season-playoffs";
 import { formatCalendarDay, formatInstant } from "@/lib/dates/format-panel-date";
+import { formatCount } from "@/lib/labels/plural";
+import { SEASON_STATUS_LABELS } from "@/lib/labels/status-labels";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type SeasonItem = Pick<Season, "id" | "name" | "slug" | "status" | "start_date" | "end_date">;
@@ -44,9 +45,10 @@ interface LeagueStandingsPageProps {
   searchParams: Promise<{ seasonId?: string | string[]; tab?: string | string[] }>;
 }
 
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, " ");
-}
+const RECALC_TRIGGER_LABELS: Record<string, string> = {
+  manual: "manual",
+  match_result_update: "captura de resultado",
+};
 
 function formatDate(value: string) {
   return formatCalendarDay(value, { dateStyle: "medium" });
@@ -249,10 +251,11 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
       recalcHistory = recalcRows.map((row) => {
         const meta = (row.metadata ?? {}) as Record<string, unknown>;
         const rowsCount = typeof meta.rows_count === "number" ? meta.rows_count : null;
-        const trigger = typeof meta.trigger === "string" ? meta.trigger : null;
+        const trigger =
+          typeof meta.trigger === "string" ? (RECALC_TRIGGER_LABELS[meta.trigger] ?? null) : null;
         const summary =
           rowsCount !== null
-            ? `${rowsCount} fila(s)${trigger ? ` · origen: ${trigger}` : ""}`
+            ? `${formatCount(rowsCount, "fila", "filas")}${trigger ? ` · origen: ${trigger}` : ""}`
             : trigger
               ? `Origen: ${trigger}`
               : null;
@@ -307,7 +310,7 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
             </div>
             <div>
               <Eyebrow>Estado de temporada</Eyebrow>
-              <p className="mt-1 text-sm text-gray-900">{formatLabel(selectedSeason.status)}</p>
+              <p className="mt-1 text-sm text-gray-900">{SEASON_STATUS_LABELS[selectedSeason.status]}</p>
             </div>
             <div>
               <Eyebrow>Rango</Eyebrow>
@@ -317,7 +320,7 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
             </div>
             <div>
               <Eyebrow>Equipos en tabla</Eyebrow>
-              <p className="mt-1 text-sm font-medium text-gray-900">{sortedStandings.length}</p>
+              <p className="mt-1 text-sm font-medium tabular-nums text-gray-900">{sortedStandings.length}</p>
             </div>
             <div className="sm:col-span-2 lg:col-span-4">
               <Eyebrow>Última actualización</Eyebrow>
@@ -373,23 +376,10 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
         ) : (
           <Card>
             <CardHeader>
-              <CardTitle>Clasificación General</CardTitle>
+              <CardTitle>Clasificación general</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3 md:hidden">
-                {sortedStandings.map((standing, index) => (
-                  <StandingMobileCard
-                    key={`${standing.team_id}-${standing.id}`}
-                    row={standing}
-                    position={index + 1}
-                    leagueSlug={league.slug}
-                  />
-                ))}
-              </div>
-
-              <div className="hidden md:block">
-                <StandingsTableView rows={sortedStandings} leagueSlug={league.slug} />
-              </div>
+              <StandingsTableView rows={sortedStandings} leagueSlug={league.slug} />
             </CardContent>
           </Card>
         )
@@ -398,7 +388,7 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
       {currentTab === "playoffs" && (
         <Card>
           <CardHeader>
-            <CardTitle>Liguilla y Fases Finales</CardTitle>
+            <CardTitle>Liguilla y fases finales</CardTitle>
           </CardHeader>
           <CardContent>
             <PlayoffBracket
@@ -413,7 +403,7 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
       {currentTab === "scorers" && (
         <Card>
           <CardHeader>
-            <CardTitle>Tabla de Goleo Individual</CardTitle>
+            <CardTitle>Tabla de goleo individual</CardTitle>
           </CardHeader>
           <CardContent>
             <TopScorersTable
@@ -428,7 +418,7 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
       {currentTab === "fair-play" && (
         <Card>
           <CardHeader>
-            <CardTitle>Fair Play y Amonestaciones</CardTitle>
+            <CardTitle>Juego limpio y amonestaciones</CardTitle>
           </CardHeader>
           <CardContent>
             <FairPlayTable

@@ -31,32 +31,32 @@ export function TutorialStepView({ step, tutorialTitle }: TutorialStepViewProps)
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex items-center gap-3">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-medium tabular-nums text-emerald-800">
           {step.step_order + 1}
         </span>
-        <h3 className="text-lg font-semibold tracking-tight text-gray-900">
+        <h3 className="text-lg font-semibold text-gray-900">
           {step.title}
         </h3>
       </div>
 
       {/* Contenido Markdown renderizado de forma segura en JSX puro */}
-      <div className="prose prose-sm prose-blue mt-4 max-w-none text-gray-700 leading-relaxed">
+      <div className="prose prose-sm mt-4 max-w-none text-gray-700 leading-relaxed">
         <ReactMarkdown
           components={{
             p: ({ children }) => <p className="mb-3 text-sm sm:text-base">{children}</p>,
-            strong: ({ children }) => <strong className="font-semibold text-gray-900">{children}</strong>,
+            strong: ({ children }) => <strong className="font-medium text-gray-900">{children}</strong>,
             ul: ({ children }) => <ul className="mb-3 list-disc pl-5 space-y-1 text-sm">{children}</ul>,
             ol: ({ children }) => <ol className="mb-3 list-decimal pl-5 space-y-1 text-sm">{children}</ol>,
             li: ({ children }) => <li>{children}</li>,
             code: ({ children }) => (
-              <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-blue-800 border border-gray-200">
+              <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800 border border-gray-200">
                 {children}
               </code>
             ),
             a: ({ href, children }) => (
               <a
                 href={href}
-                className="font-medium text-blue-600 underline underline-offset-2 hover:text-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded"
+                className="font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded"
               >
                 {children}
               </a>

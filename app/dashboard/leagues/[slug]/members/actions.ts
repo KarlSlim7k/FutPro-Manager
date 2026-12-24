@@ -68,7 +68,7 @@ export async function updateMemberRoleAction(
   }
 
   if (newRole === "super_admin") {
-    return { success: false, message: "No se puede asignar el rol super_admin." };
+    return { success: false, message: "No se puede asignar el rol de super administrador." };
   }
 
   if (!ALLOWED_ROLES.includes(newRole)) {

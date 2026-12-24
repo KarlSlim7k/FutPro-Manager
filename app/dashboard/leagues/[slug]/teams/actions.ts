@@ -36,11 +36,11 @@ const HEX_COLOR_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 function mapInsertErrorMessage(code?: string, message?: string) {
   if (code === "42501") {
-    return "RLS bloqueó la creación: no tienes permisos para crear equipos en esta liga.";
+    return "No tienes permisos para crear equipos en esta liga.";
   }
 
   if (code === "23505") {
-    return "Ya existe un equipo con ese slug dentro de esta liga.";
+    return "Ya existe un equipo con esa dirección en la web dentro de esta liga.";
   }
 
   if (code === "22P02" || code === "23514") {
@@ -85,7 +85,7 @@ export async function createTeamAction(
   }
 
   if (!values.slug) {
-    fieldErrors.slug = "El slug es obligatorio.";
+    fieldErrors.slug = "La dirección en la web es obligatoria.";
   } else if (!SLUG_PATTERN.test(values.slug)) {
     fieldErrors.slug = "Usa formato lowercase-kebab-case (ejemplo: club-perote-fc).";
   }

@@ -6,6 +6,7 @@ import { Bell, Check, ExternalLink } from "lucide-react";
 import { markNotificationAsReadAction, markAllNotificationsAsReadAction } from "@/app/dashboard/notifications/actions";
 import type { UserNotification } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { formatCount } from "@/lib/labels/plural";
 
 interface NotificationBellProps {
   notifications: UserNotification[];
@@ -82,13 +83,13 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        aria-label={`Notificaciones (${unreadCount} no leídas)`}
+        aria-label={`Notificaciones (${formatCount(unreadCount, "no leída", "no leídas")})`}
         aria-expanded={isOpen}
-        className="relative rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+        className="relative flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 md:h-10 md:w-10"
       >
         <Bell className="h-5 w-5" aria-hidden="true" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+          <span className="absolute top-0 left-7 flex h-4 min-w-4 md:left-6 items-center justify-center rounded-full bg-rose-600 px-1 text-xs font-medium tabular-nums text-white ring-2 ring-white">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
@@ -98,10 +99,10 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
         <div className="absolute inset-x-4 mt-2 sm:left-auto sm:right-0 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-lg ring-1 ring-black/5 z-50 overflow-hidden">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3 bg-gray-50/70">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-bold text-gray-900">Notificaciones</span>
+              <span className="text-sm font-semibold text-gray-900">Notificaciones</span>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                  {unreadCount} nuevas
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                  {formatCount(unreadCount, "nueva", "nuevas")}
                 </span>
               )}
             </div>
@@ -110,7 +111,7 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
                 type="button"
                 onClick={handleMarkAllRead}
                 disabled={isPending}
-                className="text-xs font-medium text-emerald-700 hover:text-emerald-800 disabled:opacity-50"
+                className="min-h-11 text-xs font-medium text-emerald-700 hover:text-emerald-800 disabled:opacity-50 sm:min-h-0"
               >
                 Marcar todas leídas
               </button>
@@ -118,11 +119,11 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
           </div>
 
           {/* En móvil la altura máxima descuenta la nav inferior y el header, para que el panel nunca quede bajo la nav */}
-          <div className="max-h-[max(10rem,calc(100dvh_-_var(--dashboard-mobile-nav-h)_-_15rem))] sm:max-h-96 divide-y divide-gray-100 overflow-y-auto">
+          <div className="max-h-[max(10rem,calc(100dvh_-_var(--dashboard-mobile-nav-h)_-_10rem))] sm:max-h-96 divide-y divide-gray-100 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="py-8 text-center px-4">
                 <Bell className="mx-auto h-8 w-8 text-gray-300 mb-2" />
-                <p className="text-sm text-gray-500">Sin notificaciones pendientes</p>
+                <p className="text-sm text-gray-600">Sin notificaciones pendientes</p>
               </div>
             ) : (
               notifications.map((notification) => {
@@ -146,21 +147,21 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
                       {isUnread ? (
                         <span className="block h-2 w-2 rounded-full bg-emerald-600" aria-label="No leída" />
                       ) : (
-                        <Check className="h-3.5 w-3.5 text-gray-300" aria-hidden="true" />
+                        <Check className="h-4 w-4 text-gray-500" aria-hidden="true" />
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-gray-900 truncate">
+                      <p className="text-xs font-medium text-gray-900 truncate">
                         {notification.title}
                       </p>
                       <p className="text-xs text-gray-600 mt-0.5 line-clamp-2">
                         {notification.message}
                       </p>
-                      <div className="mt-1 flex items-center justify-between text-[11px] text-gray-400">
+                      <div className="mt-1 flex items-center justify-between text-xs text-gray-600">
                         <span>{formatRelativeTime(notification.created_at)}</span>
                         {notification.link_url && (
-                          <span className="flex items-center gap-0.5 text-emerald-700 font-medium hover:underline">
-                            Ver detalle <ExternalLink className="h-2.5 w-2.5" />
+                          <span className="flex items-center gap-1 text-emerald-700 font-medium hover:underline">
+                            Ver detalle <ExternalLink className="h-4 w-4" aria-hidden="true" />
                           </span>
                         )}
                       </div>

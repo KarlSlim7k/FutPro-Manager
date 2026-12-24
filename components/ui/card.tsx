@@ -29,7 +29,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h3
-      className={cn("break-words text-base font-semibold tracking-tight text-gray-900", className)}
+      className={cn("break-words text-base font-semibold text-gray-900", className)}
       {...props}
     />
   );

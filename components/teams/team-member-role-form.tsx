@@ -55,7 +55,7 @@ export function TeamMemberRoleForm({
             name="newRole"
             defaultValue={currentRole}
             disabled={isUpdating || isRemoving}
-            className="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+            className="min-h-11 rounded-lg border border-gray-300 px-2 py-1 text-sm md:min-h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
           >
             {ASSIGNABLE_TEAM_ROLES.map((option) => (
               <option key={option.value} value={option.value}>
@@ -63,7 +63,7 @@ export function TeamMemberRoleForm({
               </option>
             ))}
           </select>
-          <Button type="submit" size="sm" disabled={isUpdating || isRemoving}>
+          <Button type="submit" size="sm" disabled={isUpdating || isRemoving} className="h-11 md:h-9">
             {isUpdating ? "Guardando..." : "Cambiar"}
           </Button>
         </form>
@@ -75,7 +75,7 @@ export function TeamMemberRoleForm({
             variant="ghost"
             size="sm"
             disabled={isUpdating || isRemoving}
-            className="text-red-600 hover:bg-red-50 hover:text-red-700"
+            className="h-11 text-red-600 hover:bg-red-50 hover:text-red-700 md:h-9"
             onClick={(e) => {
               if (!window.confirm("¿Seguro que deseas remover a este miembro del staff?")) {
                 e.preventDefault();
@@ -88,13 +88,13 @@ export function TeamMemberRoleForm({
       </div>
 
       {updateState.message ? (
-        <p className={`text-xs ${updateState.success ? "text-emerald-600" : "text-red-600"}`}>
+        <p className={`text-xs ${updateState.success ? "text-emerald-700" : "text-red-600"}`}>
           {updateState.message}
         </p>
       ) : null}
 
       {removeState.message ? (
-        <p className={`text-xs ${removeState.success ? "text-emerald-600" : "text-red-600"}`}>
+        <p className={`text-xs ${removeState.success ? "text-emerald-700" : "text-red-600"}`}>
           {removeState.message}
         </p>
       ) : null}

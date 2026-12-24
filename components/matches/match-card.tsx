@@ -1,9 +1,13 @@
+import {
+  formatMatchCardDate,
+  MATCH_CARD_ACTION_CLASS,
+  MATCH_CARD_ACTIONS_CLASS,
+  MatchTitle,
+} from "@/components/matches/match-card-parts";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { TextLink } from "@/components/ui/text-link";
-import { ToolbarActions } from "@/components/ui/toolbar-actions";
 import type { MatchStatus } from "@/types/database";
-import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type MatchCardProps = {
   matchId: string;
@@ -23,10 +27,6 @@ type MatchCardProps = {
   canManageEvents?: boolean;
 };
 
-function formatDateTime(date: string) {
-  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
-}
-
 export function MatchCard({
   matchId,
   leagueSlug,
@@ -44,69 +44,77 @@ export function MatchCard({
   canUpdateResult = true,
   canManageEvents = true,
 }: MatchCardProps) {
+  const href = `/dashboard/leagues/${leagueSlug}/matches/${matchId}`;
+  const isCancelled = status === "cancelled";
+  // Lo que falta solo se señala en los programados: ahí todavía hay algo que hacer.
+  const isScheduled = status === "scheduled";
+  const logistics = [
+    venueName || (isScheduled ? "Sin sede asignada" : null),
+    refereeName ? `Árbitro: ${refereeName}` : isScheduled ? "Sin árbitro" : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const unavailable = !isCancelled
+    ? null
+    : canUpdateResult && canManageEvents
+      ? "Resultado y eventos no disponibles"
+      : canUpdateResult
+        ? "Resultado no disponible"
+        : canManageEvents
+          ? "Eventos no disponibles"
+          : null;
+
   return (
-    <Card className="transition hover:shadow-sm">
-      <CardHeader className="space-y-3 pb-2">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <CardTitle className="text-lg">
-            {homeTeamName} vs {awayTeamName}
-          </CardTitle>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {isAssignedReferee ? (
-              <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">
-                Mi partido asignado
-              </span>
-            ) : null}
-            <MatchStatusBadge status={status} />
-          </div>
+    <Card className="flex flex-col gap-1 pb-2 sm:pb-2">
+      {/* Las insignias flotan para que un nombre largo use todo el ancho debajo de ellas. */}
+      <div className="flow-root">
+        <div className="float-right ml-2 flex flex-col items-end gap-1">
+          <MatchStatusBadge status={status} />
+          {isAssignedReferee ? (
+            <span className="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
+              Mi partido asignado
+            </span>
+          ) : null}
         </div>
-        <p className="text-sm text-gray-600">{roundName || "Jornada no definida"}</p>
-      </CardHeader>
+        <MatchTitle
+          homeTeamName={homeTeamName}
+          awayTeamName={awayTeamName}
+          status={status}
+          homeScore={homeScore}
+          awayScore={awayScore}
+        />
+      </div>
 
-      <CardContent className="space-y-2 text-sm text-gray-700">
-        <p>
-          <span className="font-medium text-gray-900">Fecha y hora:</span> {formatDateTime(scheduledAt)}
-        </p>
-        <p>
-          <span className="font-medium text-gray-900">Sede:</span> {venueName || "Sin sede asignada"}
-        </p>
-        <p>
-          <span className="font-medium text-gray-900">Arbitro:</span> {refereeName || "Sin arbitro"}
-        </p>
-        <p>
-          <span className="font-medium text-gray-900">Marcador actual:</span> {homeScore} - {awayScore}
-        </p>
+      <p className="text-sm tabular-nums text-gray-600">
+        {roundName ? `${roundName} · ` : ""}
+        {formatMatchCardDate(scheduledAt)}
+      </p>
+      {logistics ? <p className="break-words text-sm text-gray-600">{logistics}</p> : null}
+      {unavailable ? <p className="text-sm text-gray-600">{unavailable}</p> : null}
 
-        <ToolbarActions className="pt-1">
-          <TextLink href={`/dashboard/leagues/${leagueSlug}/matches/${matchId}`}>
-            Ver detalle
+      <div className={MATCH_CARD_ACTIONS_CLASS}>
+        <TextLink href={href} className={MATCH_CARD_ACTION_CLASS}>
+          Detalle
+        </TextLink>
+        {canEdit ? (
+          <TextLink href={`${href}/edit`} className={MATCH_CARD_ACTION_CLASS}>
+            Editar
           </TextLink>
-          {canEdit ? (
-            <TextLink href={`/dashboard/leagues/${leagueSlug}/matches/${matchId}/edit`}>Editar</TextLink>
-          ) : null}
-          {status === "cancelled" ? (
-            canUpdateResult ? (
-              <span className="inline-flex items-center text-sm font-medium text-gray-500">
-                Resultado no disponible
-              </span>
-            ) : null
-          ) : canUpdateResult ? (
-            <TextLink href={`/dashboard/leagues/${leagueSlug}/matches/${matchId}/result`}>Resultado</TextLink>
-          ) : null}
-          {status === "cancelled" ? (
-            canManageEvents ? (
-              <span className="inline-flex items-center text-sm font-medium text-gray-500">
-                Eventos no disponibles
-              </span>
-            ) : null
-          ) : canManageEvents ? (
-            <TextLink href={`/dashboard/leagues/${leagueSlug}/matches/${matchId}/events`}>Eventos</TextLink>
-          ) : null}
-          <TextLink href={`/dashboard/leagues/${leagueSlug}/matches/${matchId}/cedula`}>
-            Cédula
+        ) : null}
+        {!isCancelled && canUpdateResult ? (
+          <TextLink href={`${href}/result`} className={MATCH_CARD_ACTION_CLASS}>
+            Resultado
           </TextLink>
-        </ToolbarActions>
-      </CardContent>
+        ) : null}
+        {!isCancelled && canManageEvents ? (
+          <TextLink href={`${href}/events`} className={MATCH_CARD_ACTION_CLASS}>
+            Eventos
+          </TextLink>
+        ) : null}
+        <TextLink href={`${href}/cedula`} className={MATCH_CARD_ACTION_CLASS}>
+          Cédula
+        </TextLink>
+      </div>
     </Card>
   );
 }

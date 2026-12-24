@@ -1,5 +1,5 @@
-import { TrendingUp, DollarSign, Users, AlertTriangle } from "lucide-react";
 import type { SaaSBusinessMetrics } from "@/lib/billing/mrr-metrics";
+import { formatCount } from "@/lib/labels/plural";
 
 interface SaasMetricsCardProps {
   metrics: SaaSBusinessMetrics;
@@ -14,106 +14,69 @@ function formatCurrency(amount: number) {
 }
 
 export function SaasMetricsCard({ metrics }: SaasMetricsCardProps) {
+  const figures = [
+    {
+      label: "Ingreso mensual",
+      value: formatCurrency(metrics.mrr),
+      context: `Ingreso anual estimado: ${formatCurrency(metrics.arr)}`,
+    },
+    {
+      label: "Ligas de pago",
+      value: metrics.activePaidLeagues.toLocaleString("es-MX"),
+      context: `${metrics.trialingLeagues.toLocaleString("es-MX")} en periodo de prueba`,
+    },
+    {
+      label: "Ingreso promedio por liga",
+      value: formatCurrency(metrics.arpu),
+      context: "Entre las ligas de pago activas",
+    },
+    {
+      // Canceladas sobre todo el historial: no es una tasa por periodo.
+      label: "Canceladas",
+      value: `${metrics.churnRate}%`,
+      context: `${metrics.cancelledLeagues.toLocaleString("es-MX")} de ${formatCount(metrics.totalSubscriptions, "suscripción", "suscripciones")}`,
+    },
+  ];
+
   return (
     <div className="space-y-4">
-      {/* Tarjetas KPI Super Admin */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {/* MRR */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              MRR Mensual
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-              <TrendingUp className="h-3 w-3" /> Activo
-            </span>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {figures.map((figure) => (
+          <div key={figure.label} className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <p className="text-xs font-medium text-gray-600">{figure.label}</p>
+            <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-gray-900">
+              {figure.value}
+            </p>
+            <p className="mt-1 text-xs tabular-nums text-gray-600">{figure.context}</p>
           </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-gray-900">
-            {formatCurrency(metrics.mrr)}
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            ARR estimado: <span className="font-semibold text-gray-700">{formatCurrency(metrics.arr)}</span>
-          </p>
-        </div>
-
-        {/* Ligas Activas de Pago */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Ligas de Pago
-            </span>
-            <Users className="h-4 w-4 text-emerald-600" />
-          </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-gray-900">
-            {metrics.activePaidLeagues}
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            {metrics.trialingLeagues} en periodo de prueba
-          </p>
-        </div>
-
-        {/* ARPU */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              ARPU Promedio
-            </span>
-            <DollarSign className="h-4 w-4 text-teal-600" />
-          </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-gray-900">
-            {formatCurrency(metrics.arpu)}
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            Ingreso promedio por liga activa
-          </p>
-        </div>
-
-        {/* Churn Rate */}
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Tasa de Churn
-            </span>
-            <AlertTriangle className="h-4 w-4 text-amber-500" />
-          </div>
-          <p className="mt-2 text-2xl sm:text-3xl font-black text-gray-900">
-            {metrics.churnRate}%
-          </p>
-          <p className="mt-1 text-xs text-gray-500">
-            {metrics.cancelledLeagues} suscripciones canceladas
-          </p>
-        </div>
+        ))}
       </div>
 
-      {/* Desglose por Planes */}
+      {/* Desglose por planes */}
       {metrics.planDistribution.length > 0 && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">
-            Distribución de Ingresos por Nivel de Plan
-          </h3>
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+          <h3 className="mb-3 text-xs font-medium text-gray-600">Ingreso mensual por plan</h3>
           <div className="space-y-3">
             {metrics.planDistribution.map((plan) => {
-              const pct =
-                metrics.mrr > 0
-                  ? Math.round((plan.revenue / metrics.mrr) * 100)
-                  : 0;
+              const pct = metrics.mrr > 0 ? Math.round((plan.revenue / metrics.mrr) * 100) : 0;
               return (
                 <div key={plan.slug} className="space-y-1">
-                  <div className="flex items-center justify-between text-xs sm:text-sm">
-                    <span className="font-semibold text-gray-800">
+                  <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+                    <span className="min-w-0 font-medium text-gray-900">
                       {plan.name}{" "}
-                      <span className="text-gray-400 font-normal">
-                        ({plan.count} ligas)
+                      <span className="font-normal tabular-nums text-gray-500">
+                        ({formatCount(plan.count, "suscripción", "suscripciones")})
                       </span>
                     </span>
-                    <span className="font-bold text-gray-900">
+                    <span className="shrink-0 font-medium tabular-nums text-gray-900">
                       {formatCurrency(plan.revenue)} ({pct}%)
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-gray-100 overflow-hidden">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                    {/* Sin ingresos no hay barra. */}
                     <div
-                      className="h-full bg-emerald-600 rounded-full transition-all duration-500"
-                      style={{ width: `${Math.max(pct, 2)}%` }}
+                      className="h-full rounded-full bg-emerald-600"
+                      style={{ width: `${pct > 0 ? Math.max(pct, 2) : 0}%` }}
                     />
                   </div>
                 </div>

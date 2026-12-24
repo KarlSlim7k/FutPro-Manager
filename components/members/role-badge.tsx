@@ -10,12 +10,14 @@ const roleVariantMap: Record<AppRole, StatusBadgeVariant> = {
   viewer: "neutral",
 };
 
-function formatRoleLabel(role: AppRole): string {
-  return role
-    .split("_")
-    .map((word, index) => (index === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
-    .join(" ");
-}
+const roleLabelMap: Record<AppRole, string> = {
+  super_admin: "Super administrador",
+  league_admin: "Administrador de liga",
+  team_admin: "Administrador de equipo",
+  coach: "Cuerpo técnico",
+  referee: "Árbitro",
+  viewer: "Solo consulta",
+};
 
 interface RoleBadgeProps {
   role: AppRole;
@@ -24,7 +26,7 @@ interface RoleBadgeProps {
 export function RoleBadge({ role }: RoleBadgeProps) {
   return (
     <StatusBadge variant={roleVariantMap[role]}>
-      {formatRoleLabel(role)}
+      {roleLabelMap[role]}
     </StatusBadge>
   );
 }

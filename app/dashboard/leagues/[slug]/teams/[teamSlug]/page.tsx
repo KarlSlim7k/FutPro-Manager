@@ -1,10 +1,10 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { SectionLinkList } from "@/components/teams/section-link-list";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { ExternalTextLink } from "@/components/ui/external-text-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { TextLink } from "@/components/ui/text-link";
-import { ToolbarActions } from "@/components/ui/toolbar-actions";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions, canManageTeam } from "@/lib/permissions/league-permissions";
 import { EntityImagePreview } from "@/components/media/entity-image-preview";
@@ -12,6 +12,7 @@ import { EntityImageUploadForm } from "@/components/media/entity-image-upload-fo
 import { updateTeamLogoAction } from "@/app/dashboard/leagues/[slug]/teams/[teamSlug]/media/actions";
 import type { League, Team } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { TEAM_STATUS_LABELS } from "@/lib/labels/status-labels";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type TeamDetail = Pick<
@@ -29,10 +30,6 @@ type TeamDetail = Pick<
 
 interface TeamDetailPageProps {
   params: Promise<{ slug: string; teamSlug: string }>;
-}
-
-function formatStatus(status: Team["status"]) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
 function formatDateTime(date: string) {
@@ -84,6 +81,24 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
   const team = teamData as TeamDetail;
   const permissions = await getLeaguePermissions({ supabase, userId: user.id, leagueId: league.id });
   const canManageThisTeam = canManageTeam(permissions, team.id);
+  const teamPath = `/dashboard/leagues/${league.slug}/teams/${team.slug}`;
+  const sections = [
+    { href: `${teamPath}/roster`, label: "Plantilla", description: "Jugadores inscritos por temporada" },
+    {
+      href: `/dashboard/leagues/${league.slug}/players`,
+      label: "Jugadores de la liga",
+      description: "Todos los jugadores que puedes inscribir",
+    },
+    { href: `${teamPath}/tactics`, label: "Pizarra táctica", description: "Formación y titulares" },
+    { href: `${teamPath}/callups`, label: "Convocatoria", description: "Citados para el partido y aviso por WhatsApp" },
+    { href: `${teamPath}/cooperacha`, label: "Cooperacha y finanzas", description: "Cobro de arbitraje y cuotas" },
+    { href: `${teamPath}/staff`, label: "Cuerpo técnico", description: "Entrenadores y directivos del equipo" },
+    {
+      href: `/dashboard/leagues/${league.slug}/matches`,
+      label: "Partidos",
+      description: "Programación de la liga",
+    },
+  ];
 
   return (
     <section className="space-y-6">
@@ -97,30 +112,18 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
           </>
         }
         action={
-          <ToolbarActions>
-            <TextLink href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/tactics`}>
-              Pizarra táctica
-            </TextLink>
-            <TextLink href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/callups`}>
-              Convocatoria
-            </TextLink>
-            <TextLink href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/cooperacha`}>
-              Cooperacha
-            </TextLink>
-            <TextLink href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/roster`}>
-              Ver plantilla
-            </TextLink>
-            <TextLink href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/staff`}>
-              Staff
-            </TextLink>
-            {canManageThisTeam ? (
-              <TextLink href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/edit`}>
-                Editar equipo
-              </TextLink>
-            ) : null}
-          </ToolbarActions>
+          canManageThisTeam ? (
+            <Link
+              href={`${teamPath}/edit`}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition-colors duration-150 sm:h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+            >
+              Editar equipo
+            </Link>
+          ) : undefined
         }
       />
+
+      <SectionLinkList label="Secciones del equipo" links={sections} />
 
       <Card>
         <CardHeader>
@@ -132,12 +135,12 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
             <p className="mt-1 text-sm text-gray-900">{team.name}</p>
           </div>
           <div>
-            <Eyebrow>Slug</Eyebrow>
+            <Eyebrow>Dirección en la web</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{team.slug}</p>
           </div>
           <div>
             <Eyebrow>Estado</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatStatus(team.status)}</p>
+            <p className="mt-1 text-sm text-gray-900">{TEAM_STATUS_LABELS[team.status]}</p>
           </div>
           <div>
             <Eyebrow>Fecha de creación</Eyebrow>
@@ -165,7 +168,7 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
             </p>
           </div>
           <div>
-            <Eyebrow>Color primario</Eyebrow>
+            <Eyebrow>Color principal</Eyebrow>
             <div className="mt-1 flex items-center gap-2 text-sm text-gray-900">
               {team.primary_color ? (
                 <>
@@ -210,93 +213,6 @@ export default async function TeamDetailPage({ params }: TeamDetailPageProps) {
           />
         ) : null}
       </CardContent></Card>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Plantilla / Jugadores</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Registra jugadores por temporada y consulta la plantilla activa del equipo.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/roster`}
-            >
-              Ver plantilla
-            </TextLink>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/players`}
-            >
-              Ver jugadores de la liga
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Staff / Cuerpo técnico</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Administra los directivos, entrenadores y cuerpo técnico del equipo.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/staff`}
-            >
-              Ver staff del equipo
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Partidos</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Consulta la programación de partidos de la liga.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/matches`}
-            >
-              Ver partidos
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Convocatorias de juego</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Prepara la nómina de citados para el fin de semana y compártela a WhatsApp.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/callups`}
-            >
-              Gestionar convocatoria
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Cooperacha y Finanzas</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Control de pagos semanales de arbitraje, cuotas y cooperachas de jugadores.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/teams/${team.slug}/cooperacha`}
-            >
-              Control de cooperacha
-            </TextLink>
-          </CardContent>
-        </Card>
-      </div>
     </section>
   );
 }

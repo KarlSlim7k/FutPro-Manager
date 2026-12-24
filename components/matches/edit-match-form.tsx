@@ -72,7 +72,7 @@ export function EditMatchForm({ leagueSlug, matchId, currentMatch, venues }: Edi
           disabled={isPending || !isEditableMatch}
           defaultValue={state.values.scheduled_at}
         />
-        <p className="text-xs text-gray-500">Hora de Ciudad de México.</p>
+        <p className="text-xs text-gray-600">Hora de Ciudad de México.</p>
         {state.fieldErrors.scheduled_at ? (
           <p className="text-sm text-red-600">{state.fieldErrors.scheduled_at}</p>
         ) : null}
@@ -80,7 +80,7 @@ export function EditMatchForm({ leagueSlug, matchId, currentMatch, venues }: Edi
 
       <div className="space-y-2">
         <label htmlFor="edit-match-venue" className="text-sm font-medium text-gray-700">
-          Sede / Cancha (opcional)
+          Sede / cancha (opcional)
         </label>
         <select
           id="edit-match-venue"
@@ -103,7 +103,7 @@ export function EditMatchForm({ leagueSlug, matchId, currentMatch, venues }: Edi
 
       <div className="space-y-2">
         <label htmlFor="edit-match-round-name" className="text-sm font-medium text-gray-700">
-          Jornada / Ronda (opcional)
+          Jornada / ronda (opcional)
         </label>
         <Input
           id="edit-match-round-name"

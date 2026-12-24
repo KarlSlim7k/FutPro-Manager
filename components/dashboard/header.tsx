@@ -46,26 +46,23 @@ export function DashboardHeader({
 
   return (
     <header className="border-b border-gray-200 bg-white">
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+      <div className="flex items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
         <Link
           href="/dashboard/profile"
-          className="group flex items-center gap-3 rounded-lg p-1 transition hover:bg-gray-50"
+          className="group flex min-w-0 items-center gap-3 rounded-lg p-1 transition-colors duration-150 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
           title="Ver y editar mi perfil"
         >
           <Avatar src={avatarUrl} fallback={nameToShow} size="md" />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm font-semibold text-gray-900 group-hover:text-emerald-700">
-                {nameToShow}
-              </span>
-              <span className="text-xs text-gray-400 group-hover:text-gray-600">→</span>
-            </div>
-            <p className="text-xs text-gray-500">Sesión activa • Editar perfil</p>
+          <div className="min-w-0">
+            <span className="block truncate text-sm font-medium text-gray-900 group-hover:text-emerald-700">
+              {nameToShow}
+            </span>
+            <p className="text-xs text-gray-600">Editar perfil</p>
           </div>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-          <GlobalSearchTrigger className="hidden md:inline-flex" />
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <GlobalSearchTrigger />
           <NotificationBell notifications={notifications} />
           {error ? (
             <p className="text-xs text-red-600 sm:text-sm">{error}</p>
@@ -74,7 +71,7 @@ export function DashboardHeader({
             variant="secondary"
             onClick={handleSignOut}
             disabled={isLoading}
-            className="w-full sm:w-auto"
+            className="hidden whitespace-nowrap md:inline-flex"
           >
             {isLoading ? "Cerrando sesión..." : "Cerrar sesión"}
           </Button>

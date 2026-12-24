@@ -58,18 +58,19 @@ export function RefereeAvailabilityManager({
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-3">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 pb-3">
         <div>
           <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            <Calendar className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
             Mi disponibilidad arbitral
           </CardTitle>
-          <p className="text-xs text-gray-500 mt-1">
+          <p className="text-xs text-gray-600 mt-1">
             Indica los días u horarios en los que no podrás oficiar partidos para que la liga los considere en sus designaciones.
           </p>
         </div>
         <Button
           size="sm"
+          className="h-11 shrink-0 sm:h-9"
           variant={showForm ? "secondary" : "primary"}
           onClick={() => setShowForm((prev) => !prev)}
         >
@@ -84,15 +85,15 @@ export function RefereeAvailabilityManager({
               await formAction(formData);
               setShowForm(false);
             }}
-            className="rounded-lg border border-gray-200 bg-gray-50/70 p-4 space-y-3"
+            className="rounded-lg border border-gray-200 bg-gray-50 p-4 space-y-3"
           >
-            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-700">
+            <h4 className="text-xs font-medium text-gray-600">
               Nuevo registro de disponibilidad
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="avail-league" className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="avail-league" className="block text-xs font-medium text-gray-700 mb-1">
                   Liga
                 </label>
                 <select
@@ -100,7 +101,7 @@ export function RefereeAvailabilityManager({
                   name="leagueId"
                   required
                   defaultValue={leagues[0]?.id ?? ""}
-                  className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm sm:h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 >
                   {leagues.map((lg) => (
                     <option key={lg.id} value={lg.id}>
@@ -111,7 +112,7 @@ export function RefereeAvailabilityManager({
               </div>
 
               <div>
-                <label htmlFor="avail-date" className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="avail-date" className="block text-xs font-medium text-gray-700 mb-1">
                   Fecha
                 </label>
                 <input
@@ -120,22 +121,22 @@ export function RefereeAvailabilityManager({
                   name="date"
                   required
                   min={getMexicoToday()}
-                  className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm sm:h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="avail-status" className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="avail-status" className="block text-xs font-medium text-gray-700 mb-1">
                   Estado
                 </label>
                 <select
                   id="avail-status"
                   name="status"
                   defaultValue="unavailable"
-                  className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm sm:h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 >
                   <option value="unavailable">No disponible</option>
-                  <option value="tentative">Tentativo / Por confirmar</option>
+                  <option value="tentative">Tentativo / por confirmar</option>
                   <option value="available">Disponible</option>
                 </select>
               </div>
@@ -143,31 +144,31 @@ export function RefereeAvailabilityManager({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="avail-start" className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="avail-start" className="block text-xs font-medium text-gray-700 mb-1">
                   Hora inicio (opcional)
                 </label>
                 <input
                   id="avail-start"
                   type="time"
                   name="startTime"
-                  className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm sm:h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="avail-end" className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="avail-end" className="block text-xs font-medium text-gray-700 mb-1">
                   Hora fin (opcional)
                 </label>
                 <input
                   id="avail-end"
                   type="time"
                   name="endTime"
-                  className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm sm:h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
-                <label htmlFor="avail-notes" className="block text-xs font-semibold text-gray-700 mb-1">
+                <label htmlFor="avail-notes" className="block text-xs font-medium text-gray-700 mb-1">
                   Motivo / Observaciones (opcional)
                 </label>
                 <input
@@ -175,13 +176,13 @@ export function RefereeAvailabilityManager({
                   type="text"
                   name="notes"
                   placeholder="Ej. Viaje familiar, compromiso laboral"
-                  className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm sm:h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-3 pt-1">
-              <Button type="submit" size="sm" disabled={isPending}>
+              <Button type="submit" size="sm" disabled={isPending} className="h-11 sm:h-9">
                 {isPending ? "Guardando..." : "Guardar disponibilidad"}
               </Button>
             </div>
@@ -189,13 +190,13 @@ export function RefereeAvailabilityManager({
         )}
 
         {state.message && (
-          <p className={`text-xs ${state.success ? "text-emerald-600" : "text-rose-600"}`}>
+          <p className={`text-xs ${state.success ? "text-emerald-700" : "text-rose-700"}`}>
             {state.message}
           </p>
         )}
 
         {availabilities.length === 0 ? (
-          <p className="text-xs text-gray-500 italic">
+          <p className="text-xs text-gray-600">
             No tienes fechas registradas. Estás considerado como disponible para todas las jornadas.
           </p>
         ) : (
@@ -209,26 +210,26 @@ export function RefereeAvailabilityManager({
                     : "bg-emerald-50 text-emerald-700 border-emerald-200";
 
               return (
-                <div key={item.id} className="flex items-center justify-between p-3 bg-white">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-gray-900 capitalize">
+                <div key={item.id} className="flex items-center justify-between gap-3 p-3 bg-white">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-block font-medium text-gray-900 first-letter:uppercase">
                         {formatDate(item.date)}
                       </span>
-                      <span className={`inline-block border px-1.5 py-0.5 rounded text-[10px] font-semibold ${statusColor}`}>
+                      <span className={`inline-block border px-2 py-0.5 rounded text-xs font-medium ${statusColor}`}>
                         {REFEREE_AVAILABILITY_STATUS_LABELS[item.status]}
                       </span>
                     </div>
 
                     {(item.start_time || item.end_time) && (
-                      <p className="text-[11px] text-gray-500 flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
+                      <p className="text-xs tabular-nums text-gray-600 flex items-center gap-1">
+                        <Clock className="h-4 w-4 shrink-0" aria-hidden />
                         {item.start_time ? item.start_time.slice(0, 5) : "Inicio de día"} - {item.end_time ? item.end_time.slice(0, 5) : "Fin de día"}
                       </p>
                     )}
 
                     {item.notes && (
-                      <p className="text-[11px] text-gray-600">Nota: {item.notes}</p>
+                      <p className="text-xs text-gray-600">Nota: {item.notes}</p>
                     )}
                   </div>
 
@@ -237,9 +238,9 @@ export function RefereeAvailabilityManager({
                     onClick={() => handleDelete(item.id)}
                     disabled={isDeleting}
                     aria-label="Eliminar fecha"
-                    className="p-1 text-gray-400 hover:text-rose-600 transition-colors"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors duration-150 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden />
                   </button>
                 </div>
               );

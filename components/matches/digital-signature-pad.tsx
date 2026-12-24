@@ -97,14 +97,14 @@ export function DigitalSignaturePad({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={signatureUrl} alt={`Firma ${roleName}`} className="max-h-full max-w-full object-contain" />
           </div>
-          <div className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1 mt-0.5 print:hidden">
-            <ShieldCheck className="h-3 w-3" />
+          <div className="text-xs text-emerald-700 font-medium flex items-center gap-1 mt-0.5 print:hidden">
+            <ShieldCheck className="h-4 w-4" aria-hidden />
             Firma digitalizada
           </div>
           <button
             type="button"
             onClick={() => setIsOpen(true)}
-            className="text-[10px] text-zinc-500 hover:text-zinc-800 underline mt-0.5 print:hidden cursor-pointer"
+            className="min-h-11 text-xs text-gray-600 hover:text-gray-900 underline print:hidden cursor-pointer"
           >
             Volver a firmar
           </button>
@@ -113,9 +113,9 @@ export function DigitalSignaturePad({
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="print:hidden inline-flex items-center gap-1.5 rounded-lg border border-dashed border-emerald-600/50 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
+          className="print:hidden inline-flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-emerald-600/50 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 transition-colors duration-150 cursor-pointer"
         >
-          <PenTool className="h-3.5 w-3.5" />
+          <PenTool className="h-4 w-4 shrink-0" aria-hidden />
           Firmar con el dedo
         </button>
       )}
@@ -127,30 +127,30 @@ export function DigitalSignaturePad({
             role="dialog"
             aria-modal="true"
             aria-label={`Firma digital: ${roleName}`}
-            className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 text-gray-900 shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
               <div>
-                <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
-                  <PenTool className="h-5 w-5 text-emerald-700" />
-                  Rúbrica Táctil Digital
+                <h3 className="font-semibold text-base text-gray-900 flex items-center gap-2">
+                  <PenTool className="h-4 w-4 text-gray-500" aria-hidden />
+                  Rúbrica táctil digital
                 </h3>
                 <p className="text-xs text-gray-600">
-                  {roleName}: <strong className="text-emerald-800">{signatoryName}</strong>
+                  {roleName}: <strong className="font-medium text-gray-900">{signatoryName}</strong>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Cerrar"
-                className="text-gray-500 hover:text-gray-900 p-1 rounded-lg hover:bg-gray-100 cursor-pointer"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <p className="text-xs text-gray-600">
-              Traza tu firma con el dedo o stylus dentro del recuadro blanco:
+              Traza tu firma con el dedo o un lápiz táctil dentro del recuadro blanco:
             </p>
 
             <div className="rounded-xl border-2 border-dashed border-gray-400 bg-white p-2 overflow-hidden shadow-inner">
@@ -169,13 +169,13 @@ export function DigitalSignaturePad({
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <button
                 type="button"
                 onClick={clearCanvas}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-4 w-4" aria-hidden />
                 Limpiar trazo
               </button>
 
@@ -183,7 +183,7 @@ export function DigitalSignaturePad({
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                  className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -191,7 +191,7 @@ export function DigitalSignaturePad({
                   type="button"
                   disabled={!hasDrawn}
                   onClick={handleConfirmSignature}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-40 cursor-pointer"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-40 cursor-pointer"
                 >
                   <Check className="h-4 w-4" />
                   Confirmar firma

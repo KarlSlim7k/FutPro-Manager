@@ -13,7 +13,7 @@ async function requireSuperAdmin() {
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("global_role").eq("id", user.id).maybeSingle();
   if (profile?.global_role !== "super_admin") {
-    return { supabase, user: null as null, error: "Solo super_admin puede gestionar suscripciones." };
+    return { supabase, user: null as null, error: "Solo un superadministrador puede gestionar suscripciones." };
   }
   return { supabase, user, error: null as string | null };
 }
@@ -34,10 +34,10 @@ export async function createPlanAction(
   const price = Number(String(formData.get("price_monthly") ?? "").trim());
 
   if (name.length < 2) return { success: false, message: "El nombre debe tener al menos 2 caracteres." };
-  if (!SLUG_PATTERN.test(slug)) return { success: false, message: "Slug inválido (lowercase-kebab-case)." };
+  if (!SLUG_PATTERN.test(slug)) return { success: false, message: "El identificador solo admite minúsculas, números y guiones." };
   // Los límites salen de este catálogo: con otro slug la liga pagaría y seguiría con los del plan gratuito.
   if (!Object.hasOwn(PLAN_LIMITS_CATALOG, slug)) {
-    return { success: false, message: `El slug debe ser uno de: ${Object.keys(PLAN_LIMITS_CATALOG).join(", ")}.` };
+    return { success: false, message: `El identificador debe ser uno de: ${Object.keys(PLAN_LIMITS_CATALOG).join(", ")}.` };
   }
   if (!Number.isFinite(price) || price < 0) return { success: false, message: "Precio mensual inválido." };
 
@@ -50,7 +50,8 @@ export async function createPlanAction(
   });
 
   if (insertError) {
-    if (insertError.code === "23505") return { success: false, message: "Ya existe un plan con ese slug." };
+    console.error("[subscriptions] crear plan", { code: insertError.code, message: insertError.message });
+    if (insertError.code === "23505") return { success: false, message: "Ya existe un plan con ese identificador." };
     return { success: false, message: "No se pudo crear el plan." };
   }
 

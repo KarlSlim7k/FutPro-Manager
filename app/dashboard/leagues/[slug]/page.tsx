@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import type { League } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { LEAGUE_STATUS_LABELS } from "@/lib/labels/status-labels";
+import { formatLeagueLocation } from "@/lib/leagues/format-location";
 
 type LeagueDetail = Pick<
   League,
@@ -20,18 +22,8 @@ interface LeagueDetailPageProps {
   params: Promise<{ slug: string }>;
 }
 
-function formatStatus(status: League["status"]) {
-  return status.replace(/_/g, " ");
-}
-
 function formatDate(date: string) {
   return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
-}
-
-function getLocation(league: LeagueDetail) {
-  return [league.city, league.state, league.region, league.country]
-    .filter((value): value is string => Boolean(value))
-    .join(", ");
 }
 
 export default async function LeagueDetailPage({ params }: LeagueDetailPageProps) {
@@ -80,16 +72,16 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
         <CardHeader>
           <CardTitle>Información general</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div>
+        <CardContent className="grid grid-cols-2 gap-4 break-words">
+          <div className="col-span-2 min-w-0 sm:col-span-1">
             <Eyebrow>Nombre</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{league.name}</p>
           </div>
-          <div>
-            <Eyebrow>Slug</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{league.slug}</p>
+          <div className="col-span-2 min-w-0 sm:col-span-1">
+            <Eyebrow>Dirección web</Eyebrow>
+            <p className="mt-1 break-all text-sm text-gray-900">{league.slug}</p>
           </div>
-          <div>
+          <div className="min-w-0">
             <Eyebrow>Región</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{league.region || "No definida"}</p>
           </div>
@@ -98,26 +90,26 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
             <p className="mt-1 text-sm text-gray-900">{league.city || "No definida"}</p>
           </div>
           <div>
-            <Eyebrow>Estado</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{league.state || "No definido"}</p>
+            <Eyebrow>Entidad federativa</Eyebrow>
+            <p className="mt-1 text-sm text-gray-900">{league.state || "No definida"}</p>
           </div>
           <div>
             <Eyebrow>País</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{league.country}</p>
           </div>
           <div>
-            <Eyebrow>Status</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatStatus(league.status)}</p>
+            <Eyebrow>Estado</Eyebrow>
+            <p className="mt-1 text-sm text-gray-900">{LEAGUE_STATUS_LABELS[league.status]}</p>
           </div>
           <div>
             <Eyebrow>Visibilidad pública</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{league.is_public ? "Sí" : "No"}</p>
           </div>
-          <div className="sm:col-span-2">
+          <div className="col-span-2">
             <Eyebrow>Ubicación</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{getLocation(league) || "Sin ubicación"}</p>
+            <p className="mt-1 text-sm text-gray-900">{formatLeagueLocation(league) || "Sin ubicación"}</p>
           </div>
-          <div className="sm:col-span-2">
+          <div className="col-span-2">
             <Eyebrow>Fecha de creación</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{formatDate(league.created_at)}</p>
           </div>
@@ -149,6 +141,7 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
               Administra periodos competitivos, estado y fechas clave de la liga.
             </p>
             <TextLink
+              className="min-h-11 sm:min-h-0"
               href={`/dashboard/leagues/${league.slug}/seasons`}
             >
               Ver temporadas
@@ -165,6 +158,7 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
               Administra equipos, identidad visual y estado competitivo de la liga.
             </p>
             <TextLink
+              className="min-h-11 sm:min-h-0"
               href={`/dashboard/leagues/${league.slug}/teams`}
             >
               Ver equipos
@@ -181,6 +175,7 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
               Consolida fichas base de jugadores y su estado deportivo en la liga.
             </p>
             <TextLink
+              className="min-h-11 sm:min-h-0"
               href={`/dashboard/leagues/${league.slug}/players`}
             >
               Ver jugadores
@@ -190,13 +185,14 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
 
         <Card>
           <CardHeader>
-            <CardTitle>Sedes / Canchas</CardTitle>
+            <CardTitle>Sedes / canchas</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-gray-600">
               Administra sedes, ubicación y datos geográficos para la programación de partidos.
             </p>
             <TextLink
+              className="min-h-11 sm:min-h-0"
               href={`/dashboard/leagues/${league.slug}/venues`}
             >
               Ver sedes
@@ -213,6 +209,7 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
               Administra la programación de partidos, calendario y estatus de los encuentros.
             </p>
             <TextLink
+              className="min-h-11 sm:min-h-0"
               href={`/dashboard/leagues/${league.slug}/matches`}
             >
               Ver partidos
@@ -229,6 +226,7 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
               Consulta la clasificación de equipos por temporada, puntos y diferencia de goles.
             </p>
             <TextLink
+              className="min-h-11 sm:min-h-0"
               href={`/dashboard/leagues/${league.slug}/standings`}
             >
               Ver tabla de posiciones
@@ -245,6 +243,7 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
               Consulta o administra los miembros y roles de la liga.
             </p>
             <TextLink
+              className="min-h-11 sm:min-h-0"
               href={`/dashboard/leagues/${league.slug}/members`}
             >
               Ver miembros
@@ -255,14 +254,14 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
         {permissions.canViewAuditLogs && (
           <Card>
             <CardHeader>
-              <CardTitle>Auditoria</CardTitle>
+              <CardTitle>Auditoría</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-sm text-gray-600">
                 Consulta el historial de acciones administrativas realizadas en la liga.
               </p>
-              <TextLink href={`/dashboard/leagues/${league.slug}/audit`}>
-                Ver auditoria
+              <TextLink className="min-h-11 sm:min-h-0" href={`/dashboard/leagues/${league.slug}/audit`}>
+                Ver auditoría
               </TextLink>
             </CardContent>
           </Card>
@@ -277,7 +276,7 @@ export default async function LeagueDetailPage({ params }: LeagueDetailPageProps
               <p className="text-sm text-gray-600">
                 Galería de imágenes, carga masiva de recursos y mantenimiento de archivos de la liga.
               </p>
-              <TextLink href={`/dashboard/leagues/${league.slug}/media`}>
+              <TextLink className="min-h-11 sm:min-h-0" href={`/dashboard/leagues/${league.slug}/media`}>
                 Gestionar multimedia
               </TextLink>
             </CardContent>

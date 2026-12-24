@@ -123,9 +123,9 @@ export function EntityImageUploadForm({
                 <button
                   type="button"
                   onClick={() => setIsCropperOpen(true)}
-                  className="mt-1 font-medium text-emerald-600 hover:text-emerald-700 hover:underline"
+                  className="mt-1 min-h-11 font-medium text-emerald-700 hover:text-emerald-800 hover:underline sm:min-h-0"
                 >
-                  {hasCropped ? "Volver a ajustar recorte" : "Ajustar / Recortar imagen"}
+                  {hasCropped ? "Volver a ajustar recorte" : "Ajustar o recortar imagen"}
                 </button>
               ) : null}
             </div>

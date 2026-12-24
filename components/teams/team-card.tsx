@@ -4,6 +4,7 @@ import { ExternalTextLink } from "@/components/ui/external-text-link";
 import { StatusBadge, type StatusBadgeVariant } from "@/components/ui/status-badge";
 import { TextLink } from "@/components/ui/text-link";
 import { ToolbarActions } from "@/components/ui/toolbar-actions";
+import { TEAM_STATUS_LABELS } from "@/lib/labels/status-labels";
 import type { Team } from "@/types/database";
 
 type TeamCardData = Pick<
@@ -23,10 +24,6 @@ const statusVariants: Record<Team["status"], StatusBadgeVariant> = {
   archived: "warning",
 };
 
-function formatStatus(status: Team["status"]) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
 export function TeamCard({ leagueSlug, team, canEdit = true }: TeamCardProps) {
   return (
     <Card className="flex h-full flex-col justify-between">
@@ -38,68 +35,60 @@ export function TeamCard({ leagueSlug, team, canEdit = true }: TeamCardProps) {
               <Eyebrow className="font-medium">/{team.slug}</Eyebrow>
             </div>
             <StatusBadge variant={statusVariants[team.status]}>
-              {formatStatus(team.status)}
+              {TEAM_STATUS_LABELS[team.status]}
             </StatusBadge>
           </div>
         </CardHeader>
 
         <CardContent className="space-y-3">
+          {team.primary_color || team.secondary_color ? (
+            <div className="flex gap-1">
+              {[
+                { name: "principal", color: team.primary_color },
+                { name: "secundario", color: team.secondary_color },
+              ].map(({ name, color }) =>
+                color ? (
+                  <span
+                    key={name}
+                    className="inline-flex h-4 w-4 rounded border border-gray-300"
+                    style={{ backgroundColor: color }}
+                  >
+                    <span className="sr-only">
+                      Color {name}: {color}
+                    </span>
+                  </span>
+                ) : null
+              )}
+            </div>
+          ) : null}
+
+          {team.founded_year ? (
+            <p className="text-sm text-gray-600">Fundación: {team.founded_year}</p>
+          ) : null}
+
           {team.logo_url ? (
-            <p className="text-sm text-gray-600">
-              Logo:{" "}
-              <ExternalTextLink
-                href={team.logo_url}
-                className="text-sm font-medium"
-                aria-label={`Abrir logo de ${team.name} en una nueva pestaña`}
-              >
-                Disponible
-              </ExternalTextLink>
-            </p>
-          ) : (
-            <p className="text-sm text-gray-600">Logo: No definido</p>
-          )}
-
-          <div className="space-y-2">
-            {team.primary_color ? (
-              <div className="flex items-center gap-2 text-sm text-gray-700">
-                <span
-                  className="inline-flex h-4 w-4 rounded border border-gray-300"
-                  style={{ backgroundColor: team.primary_color }}
-                />
-                Primario: {team.primary_color}
-              </div>
-            ) : null}
-
-            {team.secondary_color ? (
-              <div className="flex items-center gap-2 text-sm text-gray-700">
-                <span
-                  className="inline-flex h-4 w-4 rounded border border-gray-300"
-                  style={{ backgroundColor: team.secondary_color }}
-                />
-                Secundario: {team.secondary_color}
-              </div>
-            ) : null}
-
-            {!team.primary_color && !team.secondary_color ? (
-              <p className="text-sm text-gray-600">Colores: No definidos</p>
-            ) : null}
-          </div>
-
-          <p className="text-sm text-gray-600">
-            Fundación: {team.founded_year ? String(team.founded_year) : "No definido"}
-          </p>
+            <ExternalTextLink
+              href={team.logo_url}
+              className="inline-flex min-h-11 items-center text-sm font-medium sm:min-h-0"
+              aria-label={`Abrir logo de ${team.name} en una nueva pestaña`}
+            >
+              Ver logo
+            </ExternalTextLink>
+          ) : null}
         </CardContent>
       </div>
 
       <CardContent className="pt-2">
-        <ToolbarActions>
+        <ToolbarActions className="flex-row flex-wrap items-center gap-x-4 gap-y-0">
           <TextLink
             href={`/dashboard/leagues/${leagueSlug}/teams/${team.slug}`}
+            className="min-h-11 sm:min-h-0"
           >
             Ver detalle
           </TextLink>
           <TextLink
             href={`/dashboard/leagues/${leagueSlug}/teams/${team.slug}/roster`}
+            className="min-h-11 sm:min-h-0"
           >
             Plantilla
           </TextLink>
@@ -107,6 +96,7 @@ export function TeamCard({ leagueSlug, team, canEdit = true }: TeamCardProps) {
             <TextLink
               href={`/dashboard/leagues/${leagueSlug}/teams/${team.slug}/edit`}
               variant="muted"
+              className="min-h-11 sm:min-h-0"
             >
               Editar
             </TextLink>

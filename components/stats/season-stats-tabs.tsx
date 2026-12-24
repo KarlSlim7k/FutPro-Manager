@@ -25,37 +25,37 @@ const ALL_TABS: {
 }[] = [
   {
     id: "standings",
-    label: "Clasificación General",
+    label: "Clasificación general",
     publicLabel: "Clasificación general",
     icon: Trophy,
   },
   {
     id: "playoffs",
-    label: "Liguilla / Eliminatorias",
+    label: "Liguilla / eliminatorias",
     publicLabel: "Liguilla / eliminatorias",
     icon: Swords,
   },
   {
     id: "scorers",
-    label: "Goleo Individual",
+    label: "Goleo individual",
     publicLabel: "Goleo individual",
     icon: Target,
   },
   {
     id: "assists",
-    label: "Máximos Asistentes",
+    label: "Máximos asistentes",
     publicLabel: "Máximos asistentes",
     icon: Zap,
   },
   {
     id: "clean-sheets",
-    label: "Vallas Invictas",
+    label: "Vallas invictas",
     publicLabel: "Vallas invictas",
     icon: ShieldCheck,
   },
   {
     id: "fair-play",
-    label: "Juego Limpio / Tarjetas",
+    label: "Juego limpio / tarjetas",
     publicLabel: "Juego limpio / tarjetas",
     icon: ShieldAlert,
   },
@@ -122,23 +122,20 @@ export function SeasonStatsTabs({
           const isActive = currentTab === tab.id;
           const Icon = tab.icon;
 
-          const activeTabClass = "border-emerald-600 text-emerald-700 font-semibold";
+          const activeTabClass = "border-emerald-700 text-emerald-700";
           const inactiveTabClass =
-            "border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700";
-
-          const activeIconClass = "text-emerald-600";
-          const inactiveIconClass = "text-gray-400";
+            "border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900";
 
           return (
             <Link
               key={tab.id}
               href={createTabHref(tab.id)}
-              className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+              className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors duration-150 min-h-11 ${
                 isActive ? activeTabClass : inactiveTabClass
               }`}
               aria-current={isActive ? "page" : undefined}
             >
-              <Icon className={`h-4 w-4 ${isActive ? activeIconClass : inactiveIconClass}`} />
+              <Icon className="h-4 w-4" />
               <span>{tab.label}</span>
             </Link>
           );

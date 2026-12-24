@@ -66,7 +66,7 @@ export default async function LeagueVenuesPage({ params }: LeagueVenuesPageProps
       <PageHeader
         backHref={`/dashboard/leagues/${league.slug}`}
         backLabel="Volver al detalle de liga"
-        title="Sedes / Canchas"
+        title="Sedes / canchas"
         description={
           <>
             Administra sedes de{" "}

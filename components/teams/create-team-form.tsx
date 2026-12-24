@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { createTeamAction } from "@/app/dashboard/leagues/[slug]/teams/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TEAM_STATUS_LABELS } from "@/lib/labels/status-labels";
 import { TEAM_STATUS_VALUES } from "@/types/database";
 
 type CreateTeamFormState = {
@@ -45,10 +46,6 @@ interface CreateTeamFormProps {
   leagueSlug: string;
 }
 
-function formatStatusLabel(status: string) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
 export function CreateTeamForm({ leagueSlug }: CreateTeamFormProps) {
   const action = createTeamAction.bind(null, leagueSlug);
   const [state, formAction, isPending] = useActionState(action, INITIAL_STATE);
@@ -72,7 +69,7 @@ export function CreateTeamForm({ leagueSlug }: CreateTeamFormProps) {
 
       <div className="space-y-2">
         <label htmlFor="team-slug" className="text-sm font-medium text-gray-700">
-          Slug
+          Dirección en la web
         </label>
         <Input
           id="team-slug"
@@ -105,15 +102,19 @@ export function CreateTeamForm({ leagueSlug }: CreateTeamFormProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <label htmlFor="team-primary-color" className="text-sm font-medium text-gray-700">
-            Color primario (hex)
+            Color principal
           </label>
           <Input
             id="team-primary-color"
             name="primary_color"
+            aria-describedby="team-primary-color-help"
             disabled={isPending}
             placeholder="#047857"
             defaultValue={state.values.primary_color}
           />
+          <p id="team-primary-color-help" className="text-xs text-gray-600">
+            Ejemplo: #047857
+          </p>
           {state.fieldErrors.primary_color ? (
             <p className="text-sm text-red-600">{state.fieldErrors.primary_color}</p>
           ) : null}
@@ -121,15 +122,19 @@ export function CreateTeamForm({ leagueSlug }: CreateTeamFormProps) {
 
         <div className="space-y-2">
           <label htmlFor="team-secondary-color" className="text-sm font-medium text-gray-700">
-            Color secundario (hex)
+            Color secundario
           </label>
           <Input
             id="team-secondary-color"
             name="secondary_color"
+            aria-describedby="team-secondary-color-help"
             disabled={isPending}
             placeholder="#111827"
             defaultValue={state.values.secondary_color}
           />
+          <p id="team-secondary-color-help" className="text-xs text-gray-600">
+            Ejemplo: #111827
+          </p>
           {state.fieldErrors.secondary_color ? (
             <p className="text-sm text-red-600">{state.fieldErrors.secondary_color}</p>
           ) : null}
@@ -169,7 +174,7 @@ export function CreateTeamForm({ leagueSlug }: CreateTeamFormProps) {
           >
             {TEAM_STATUS_VALUES.map((status) => (
               <option key={status} value={status}>
-                {formatStatusLabel(status)}
+                {TEAM_STATUS_LABELS[status]}
               </option>
             ))}
           </select>

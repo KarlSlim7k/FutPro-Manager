@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { createPlayerAction } from "@/app/dashboard/leagues/[slug]/players/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PLAYER_STATUS_LABELS } from "@/lib/labels/status-labels";
 import { DOMINANT_FOOT_VALUES, PLAYER_STATUS_VALUES } from "@/types/database";
 
 type CreatePlayerFormState = {
@@ -36,10 +37,6 @@ const INITIAL_STATE: CreatePlayerFormState = {
 
 interface CreatePlayerFormProps {
   leagueSlug: string;
-}
-
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 const DOMINANT_FOOT_LABELS: Record<(typeof DOMINANT_FOOT_VALUES)[number], string> = {
@@ -102,7 +99,7 @@ export function CreatePlayerForm({ leagueSlug }: CreatePlayerFormProps) {
           >
             {PLAYER_STATUS_VALUES.map((status) => (
               <option key={status} value={status}>
-                {formatLabel(status)}
+                {PLAYER_STATUS_LABELS[status]}
               </option>
             ))}
           </select>

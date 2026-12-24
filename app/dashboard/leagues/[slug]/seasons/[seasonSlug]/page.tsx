@@ -1,35 +1,28 @@
 import Link from "next/link";
-import { Sparkles, ShieldAlert } from "lucide-react";
+import { CalendarPlus, ShieldAlert } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { PageHeader } from "@/components/ui/page-header";
-import { TextLink } from "@/components/ui/text-link";
+import { SectionLinkList } from "@/components/teams/section-link-list";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import type { League, Season } from "@/types/database";
-import { formatCalendarDay, formatInstant } from "@/lib/dates/format-panel-date";
+import { formatCalendarDay } from "@/lib/dates/format-panel-date";
+import { SEASON_STATUS_LABELS } from "@/lib/labels/status-labels";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type SeasonDetail = Pick<
   Season,
-  "id" | "name" | "slug" | "status" | "start_date" | "end_date" | "created_at"
+  "id" | "name" | "slug" | "status" | "start_date" | "end_date"
 >;
 
 interface SeasonDetailPageProps {
   params: Promise<{ slug: string; seasonSlug: string }>;
 }
 
-function formatStatus(status: Season["status"]) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
 function formatDate(date: string) {
-  return formatCalendarDay(date, { dateStyle: "full" });
-}
-
-function formatDateTime(date: string) {
-  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
+  return formatCalendarDay(date, { dateStyle: "medium" });
 }
 
 export default async function SeasonDetailPage({ params }: SeasonDetailPageProps) {
@@ -61,7 +54,7 @@ export default async function SeasonDetailPage({ params }: SeasonDetailPageProps
 
   const { data: seasonData, error: seasonError } = await supabase
     .from("seasons")
-    .select("id, name, slug, status, start_date, end_date, created_at")
+    .select("id, name, slug, status, start_date, end_date")
     .eq("league_id", league.id)
     .eq("slug", seasonSlug)
     .maybeSingle();
@@ -98,21 +91,42 @@ export default async function SeasonDetailPage({ params }: SeasonDetailPageProps
             <div className="flex flex-wrap items-center gap-2">
               <Link
                 href={`/dashboard/leagues/${league.slug}/seasons/${season.slug}/discipline`}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition-colors duration-150 sm:h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
               >
-                <ShieldAlert className="h-4 w-4 text-red-700" aria-hidden />
-                Control Disciplinario
+                <ShieldAlert className="h-4 w-4 text-gray-500" aria-hidden />
+                Control disciplinario
               </Link>
               <Link
                 href={`/dashboard/leagues/${league.slug}/seasons/${season.slug}/fixtures`}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition-colors duration-150 sm:h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
               >
-                <Sparkles className="h-4 w-4 text-emerald-700" aria-hidden />
-                Generar Calendario
+                <CalendarPlus className="h-4 w-4 text-gray-500" aria-hidden />
+                Generar calendario
               </Link>
             </div>
           ) : undefined
         }
+      />
+
+      <SectionLinkList
+        label="Secciones de la temporada"
+        links={[
+          {
+            href: `/dashboard/leagues/${league.slug}/teams`,
+            label: "Equipos de la temporada",
+            description: "Equipos de la liga y sus plantillas",
+          },
+          {
+            href: `/dashboard/leagues/${league.slug}/matches`,
+            label: "Partidos",
+            description: "Programación de la liga",
+          },
+          {
+            href: `/dashboard/leagues/${league.slug}/seasons/${season.slug}/standings`,
+            label: "Tabla de posiciones",
+            description: "Clasificación de esta temporada",
+          },
+        ]}
       />
 
       <Card>
@@ -125,16 +139,12 @@ export default async function SeasonDetailPage({ params }: SeasonDetailPageProps
             <p className="mt-1 text-sm text-gray-900">{season.name}</p>
           </div>
           <div>
-            <Eyebrow>Slug</Eyebrow>
+            <Eyebrow>Dirección en la web</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{season.slug}</p>
           </div>
           <div>
             <Eyebrow>Estado</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatStatus(season.status)}</p>
-          </div>
-          <div>
-            <Eyebrow>Fecha de creación</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatDateTime(season.created_at)}</p>
+            <p className="mt-1 text-sm text-gray-900">{SEASON_STATUS_LABELS[season.status]}</p>
           </div>
           <div>
             <Eyebrow>Fecha de inicio</Eyebrow>
@@ -146,56 +156,6 @@ export default async function SeasonDetailPage({ params }: SeasonDetailPageProps
           </div>
         </CardContent>
       </Card>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle>Equipos de la temporada</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Consulta el catálogo de equipos de la liga para gestionar registros por temporada.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/teams`}
-            >
-              Ver equipos de la liga
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Partidos</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Consulta la programación de partidos de la liga.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/matches`}
-            >
-              Ver partidos
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Tabla de posiciones</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Consulta la clasificación actual de los equipos en esta temporada.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/seasons/${season.slug}/standings`}
-            >
-              Ver tabla de posiciones
-            </TextLink>
-          </CardContent>
-        </Card>
-      </div>
     </section>
   );
 }

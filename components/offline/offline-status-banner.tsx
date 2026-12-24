@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useSyncExternalStore, useRef } from "react";
-import { WifiOff, RefreshCw, CheckCircle2 } from "lucide-react";
+import { WifiOff, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
 import {
   getUnsyncedEvents,
   getUnsyncedScore,
@@ -11,6 +11,7 @@ import {
   type OfflineMatchEvent,
   type OfflineMatchScore,
 } from "@/lib/offline/offline-store";
+import { formatCount } from "@/lib/labels/plural";
 import { syncOfflineMatchDataAction } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/offline/actions";
 
 interface OfflineStatusBannerProps {
@@ -39,6 +40,8 @@ export function OfflineStatusBanner({
   const [pendingScore, setPendingScore] = useState<OfflineMatchScore | null>(null);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
+  // Se conserva hasta que un intento salga bien o ya no quede nada pendiente.
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const refreshPendingCount = useCallback(async () => {
     try {
@@ -48,6 +51,7 @@ export function OfflineStatusBanner({
       ]);
       setPendingEvents(events);
       setPendingScore(score);
+      if (events.length === 0 && !score) setSyncError(null);
     } catch {
       // IndexedDB might not be available
     }
@@ -89,15 +93,25 @@ export function OfflineStatusBanner({
         await clearAllOfflineSynced();
         await refreshPendingCount();
 
-        setSyncFeedback("¡Datos sincronizados exitosamente con el servidor!");
-        setTimeout(() => setSyncFeedback(null), 3000);
+        // La acción responde `success` aunque no haya podido guardar algún cambio.
+        const incomplete =
+          res.syncedEventIds.length < pendingEvents.length ||
+          (pendingScore !== null && !res.scoreSynced);
+        if (incomplete) {
+          setSyncError("Algunos cambios no se pudieron subir.");
+        } else {
+          setSyncError(null);
+          setSyncFeedback("Datos sincronizados con el servidor");
+          setTimeout(() => setSyncFeedback(null), 3000);
+        }
         if (onSyncComplete) onSyncComplete();
       } else {
-        setSyncFeedback(`Error de sincronización: ${res.error}`);
+        setSyncError(["No se pudo sincronizar.", res.error].filter(Boolean).join(" "));
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Fallo de conexión";
-      setSyncFeedback(`Error: ${msg}`);
+      // El detalle técnico va a la consola, no a la pantalla.
+      console.error("[offline] no se pudo sincronizar", err);
+      setSyncError("No se pudo conectar con el servidor.");
     } finally {
       syncInFlight.current = false;
       setIsSyncing(false);
@@ -138,11 +152,15 @@ export function OfflineStatusBanner({
     return null; // Silent when everything is synchronized and connected
   }
 
+  const failed = isOnline && totalPending > 0 && syncError !== null;
+
   return (
     <div
-      className={`rounded-lg p-3 text-xs font-medium transition-all shadow-sm flex items-center justify-between gap-3 ${
+      className={`rounded-lg p-3 text-xs font-medium shadow-sm flex items-center justify-between gap-3 ${
         !isOnline
           ? "bg-amber-50 border border-amber-200 text-amber-800"
+          : failed
+          ? "bg-red-50 border border-red-200 text-red-800"
           : totalPending > 0
           ? "bg-blue-50 border border-blue-200 text-blue-800"
           : "bg-emerald-50 border border-emerald-200 text-emerald-800"
@@ -150,19 +168,30 @@ export function OfflineStatusBanner({
     >
       <div className="flex items-center gap-2">
         {!isOnline ? (
-          <WifiOff className="h-4 w-4 text-amber-700 flex-shrink-0 animate-pulse" />
+          <WifiOff className="h-4 w-4 text-amber-700 flex-shrink-0" />
+        ) : failed ? (
+          <AlertTriangle className="h-4 w-4 text-red-700 flex-shrink-0" />
         ) : totalPending > 0 ? (
           <RefreshCw className="h-4 w-4 text-blue-700 flex-shrink-0" />
         ) : (
           <CheckCircle2 className="h-4 w-4 text-emerald-700 flex-shrink-0" />
         )}
 
-        <span>
-          {!isOnline
-            ? `Modo Cancha sin señal. Los cambios se guardan localmente (${totalPending} pendientes).`
-            : totalPending > 0
-            ? `${totalPending} registro(s) pendientes de subir a la nube.`
-            : syncFeedback}
+        <span role={failed ? "alert" : undefined}>
+          {!isOnline ? (
+            `Modo cancha sin señal. Los cambios se guardan en este dispositivo (${formatCount(totalPending, "pendiente", "pendientes")}).`
+          ) : failed ? (
+            <>
+              <span className="block">{syncError}</span>
+              <span className="block">
+                {formatCount(totalPending, "cambio sigue pendiente", "cambios siguen pendientes")} de subir.
+              </span>
+            </>
+          ) : totalPending > 0 ? (
+            `${formatCount(totalPending, "cambio pendiente", "cambios pendientes")} de subir a la nube.`
+          ) : (
+            syncFeedback
+          )}
         </span>
       </div>
 
@@ -171,9 +200,11 @@ export function OfflineStatusBanner({
           type="button"
           disabled={isSyncing}
           onClick={handleSync}
-          className="inline-flex items-center gap-1 rounded bg-blue-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-800 disabled:opacity-50 cursor-pointer"
+          className={`inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-3 py-1 text-xs font-medium text-white transition-colors duration-150 disabled:opacity-50 cursor-pointer sm:min-h-8 ${
+            failed ? "bg-red-700 hover:bg-red-800" : "bg-blue-700 hover:bg-blue-800"
+          }`}
         >
-          <RefreshCw className={`h-3 w-3 ${isSyncing ? "animate-spin" : ""}`} />
+          <RefreshCw className={`h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
           {isSyncing ? "Subiendo..." : "Sincronizar"}
         </button>
       )}

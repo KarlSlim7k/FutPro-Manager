@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { UserNotificationType } from "@/types/database";
+import { formatCount } from "@/lib/labels/plural";
 
 export type BroadcastState = { success: boolean; message: string | null; sentCount?: number };
 
@@ -26,7 +27,7 @@ export async function broadcastNotificationAction(
     .maybeSingle();
 
   if (profile?.global_role !== "super_admin") {
-    return { success: false, message: "Solo super_admin puede enviar avisos globales." };
+    return { success: false, message: "Solo un superadministrador puede enviar avisos globales." };
   }
 
   const title = String(formData.get("title") ?? "").trim();
@@ -42,10 +43,10 @@ export async function broadcastNotificationAction(
     return { success: false, message: "El mensaje debe tener al menos 3 caracteres." };
   }
   if (!VALID_TYPES.includes(typeRaw)) {
-    return { success: false, message: "Tipo de notificación inválido." };
+    return { success: false, message: "Tipo de aviso inválido." };
   }
   if (linkUrl && !/^https?:\/\//.test(linkUrl)) {
-    return { success: false, message: "El link debe iniciar con http:// o https://." };
+    return { success: false, message: "El enlace debe iniciar con http:// o https://." };
   }
 
   // Destinatarios: todos los usuarios activos, o filtrados por rol global.
@@ -56,6 +57,7 @@ export async function broadcastNotificationAction(
   const { data: recipients, error: recipientsError } = await recipientsQuery.limit(1000);
 
   if (recipientsError) {
+    console.error("[broadcast] destinatarios", { code: recipientsError.code, message: recipientsError.message });
     return { success: false, message: "No fue posible obtener los destinatarios." };
   }
   if (!recipients || recipients.length === 0) {
@@ -77,9 +79,10 @@ export async function broadcastNotificationAction(
     const chunk = rows.slice(i, i + 200);
     const { error: insertError } = await supabase.from("user_notifications").insert(chunk);
     if (insertError) {
+      console.error("[broadcast] envío", { code: insertError.code, message: insertError.message });
       return {
         success: false,
-        message: `Se enviaron ${sent} de ${rows.length} notificaciones antes de un error. Intenta reenviar al resto.`,
+        message: `Solo se envió el aviso a ${sent} de ${formatCount(rows.length, "destinatario", "destinatarios")} antes de un error. Intenta reenviar al resto.`,
         sentCount: sent,
       };
     }
@@ -102,5 +105,5 @@ export async function broadcastNotificationAction(
   });
 
   revalidatePath("/dashboard/notifications/broadcast");
-  return { success: true, message: `Aviso enviado a ${sent} usuario(s).`, sentCount: sent };
+  return { success: true, message: `Aviso enviado a ${formatCount(sent, "usuario", "usuarios")}.`, sentCount: sent };
 }

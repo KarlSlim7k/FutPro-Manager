@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
+import { formatCount } from "@/lib/labels/plural";
 
 export type PurgeAuditState = {
   success: boolean;
@@ -29,7 +30,7 @@ export async function purgeAuditLogsAction(
 
   const days = Number(String(formData.get("days") ?? ""));
   if (!ALLOWED_DAYS.includes(days as (typeof ALLOWED_DAYS)[number])) {
-    return { success: false, message: "Selecciona un rango de retención válido (90, 180 o 365 días)." };
+    return { success: false, message: "Elige una antigüedad válida: 90, 180 o 365 días." };
   }
 
   const { data: league } = await supabase.from("leagues").select("id").eq("slug", leagueSlug).maybeSingle();
@@ -39,7 +40,7 @@ export async function purgeAuditLogsAction(
 
   const permissions = await getLeaguePermissions({ supabase, userId: user.id, leagueId: league.id });
   if (!permissions.canManageLeague) {
-    return { success: false, message: "No tienes permisos para purgar la auditoría." };
+    return { success: false, message: "No tienes permisos para borrar registros de la auditoría." };
   }
 
   const cutoff = new Date();
@@ -53,7 +54,8 @@ export async function purgeAuditLogsAction(
     .select("id");
 
   if (deleteError) {
-    return { success: false, message: "No se pudo purgar la auditoría. Intenta nuevamente." };
+    console.error("[league-audit] purga", { code: deleteError.code, message: deleteError.message });
+    return { success: false, message: "No se pudieron borrar los registros. Intenta nuevamente." };
   }
 
   const deletedCount = deleted?.length ?? 0;
@@ -74,7 +76,7 @@ export async function purgeAuditLogsAction(
     message:
       deletedCount === 0
         ? `No había registros anteriores a ${days} días.`
-        : `Se eliminaron ${deletedCount} registro(s) anteriores a ${days} días.`,
+        : `${deletedCount === 1 ? "Se eliminó" : "Se eliminaron"} ${formatCount(deletedCount, "registro", "registros")} con más de ${days} días.`,
     deletedCount,
   };
 }

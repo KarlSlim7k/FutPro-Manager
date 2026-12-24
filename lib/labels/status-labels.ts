@@ -1,5 +1,6 @@
 import type {
   DominantFoot,
+  LeagueStatus,
   MatchStage,
   MatchStatus,
   PlayerRegistrationStatus,
@@ -13,6 +14,13 @@ import type {
  * Cada mapa es un Record exhaustivo: si se agrega un valor al tipo, TypeScript
  * obliga a agregar su etiqueta aquí.
  */
+
+export const LEAGUE_STATUS_LABELS: Record<LeagueStatus, string> = {
+  draft: "Borrador",
+  active: "Activa",
+  inactive: "Inactiva",
+  archived: "Archivada",
+};
 
 export const SEASON_STATUS_LABELS: Record<SeasonStatus, string> = {
   draft: "Borrador",

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { QrCode, Search, X } from "lucide-react";
+import { Lightbulb, QrCode, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-export function PlayerQrScanner() {
+export function PlayerQrScanner({ className }: { className?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const isVerifying = false;
@@ -27,10 +28,10 @@ export function PlayerQrScanner() {
         variant="secondary"
         size="sm"
         onClick={() => setIsOpen(true)}
-        className="gap-1.5"
+        className={cn("min-h-11 gap-2 sm:min-h-9", className)}
       >
-        <QrCode className="h-4 w-4 text-emerald-700" aria-hidden />
-        <span>Validar Credencial QR</span>
+        <QrCode className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+        <span>Validar credencial QR</span>
       </Button>
 
       {isOpen && (
@@ -44,16 +45,16 @@ export function PlayerQrScanner() {
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
               <h3
                 id="player-qr-scanner-title"
-                className="flex items-center gap-2 text-base font-bold text-gray-900"
+                className="flex items-center gap-2 text-base font-semibold text-gray-900"
               >
-                <QrCode className="h-5 w-5 text-emerald-700" aria-hidden />
-                Validador de Jugador Anti-Cachirul
+                <QrCode className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+                Validador de jugador anti-cachirul
               </h3>
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
                 aria-label="Cerrar validador"
-                className="cursor-pointer rounded-lg p-1 text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
+                className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
               >
                 <X className="h-5 w-5" aria-hidden />
               </button>
@@ -66,28 +67,28 @@ export function PlayerQrScanner() {
             <div className="space-y-2">
               <label
                 htmlFor="player-qr-scanner-input"
-                className="block text-xs font-semibold uppercase tracking-wider text-gray-700"
+                className="block text-xs font-medium text-gray-600"
               >
-                Folio o enlace escaneado:
+                Folio o enlace escaneado
               </label>
               <div className="flex gap-2">
                 <input
                   id="player-qr-scanner-input"
                   type="text"
-                  placeholder="Pega el enlace o UUID de registro..."
+                  placeholder="Pega el enlace o folio de la credencial"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleVerify();
                   }}
-                  className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 placeholder:text-gray-500 focus:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500 focus:border-emerald-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                 />
                 <Button
                   type="button"
                   size="sm"
                   disabled={!query.trim() || isVerifying}
                   onClick={handleVerify}
-                  className="gap-1"
+                  className="h-11 gap-2"
                 >
                   <Search className="h-4 w-4" aria-hidden />
                   Verificar
@@ -96,7 +97,10 @@ export function PlayerQrScanner() {
             </div>
 
             <div className="space-y-1 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">
-              <p className="font-medium text-gray-900">💡 Tip de cancha:</p>
+              <p className="flex items-center gap-2 font-medium text-gray-900">
+                <Lightbulb className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+                Consejo de cancha
+              </p>
               <p>
                 Los capitanes o delegados pueden mostrar el código QR en la pantalla de su celular desde su panel de equipo. Al escanearlo con la cámara nativa de tu teléfono, te abrirá directamente la ficha con fotografía y el estatus disciplinario oficial.
               </p>

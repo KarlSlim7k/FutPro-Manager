@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TextLink } from "@/components/ui/text-link";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { createClient } from "@/lib/supabase/server";
+import { LEAGUE_STATUS_LABELS } from "@/lib/labels/status-labels";
 import type { League } from "@/types/database";
 
 type LeagueItem = Pick<League, "id" | "name" | "slug" | "status">;
@@ -29,13 +30,13 @@ export default async function PlayersHubPage() {
         title="Jugadores"
         description="Selecciona una liga para gestionar sus jugadores."
         backHref="/dashboard"
-        backLabel="Dashboard"
+        backLabel="Panel"
       />
       {leagues.length === 0 ? (
         <EmptyState
           title="Sin ligas disponibles"
           description="Primero crea una liga para poder gestionar jugadores."
-          action={<TextLink href="/dashboard/leagues">Ir a Ligas</TextLink>}
+          action={<TextLink href="/dashboard/leagues">Ir a ligas</TextLink>}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -46,12 +47,12 @@ export default async function PlayersHubPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <StatusBadge variant={league.status === "active" ? "success" : "neutral"}>
-                  {league.status}
+                  {LEAGUE_STATUS_LABELS[league.status]}
                 </StatusBadge>
                 <div>
                   <Link
                     href={`/dashboard/leagues/${league.slug}/players`}
-                    className="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
+                    className="inline-flex min-h-11 items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-emerald-800 sm:min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
                   >
                     Ver jugadores
                   </Link>

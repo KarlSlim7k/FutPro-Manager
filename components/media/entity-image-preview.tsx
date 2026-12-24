@@ -8,7 +8,7 @@ interface EntityImagePreviewProps {
 
 export function EntityImagePreview({ imageUrl, alt, label }: EntityImagePreviewProps) {
   if (!imageUrl) {
-    return <p className="text-sm text-gray-600">{label}: Sin imagen.</p>;
+    return <p className="text-sm text-gray-600">{label}: sin imagen</p>;
   }
 
   const resolvedUrl = resolveCdnMediaUrl(imageUrl);

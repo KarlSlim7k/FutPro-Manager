@@ -17,7 +17,7 @@ type State = {
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function mapError(code?: string, message?: string) {
-  if (code === "23505") return "Ya existe una liga con ese slug.";
+  if (code === "23505") return "Ya existe una liga con esa dirección web. Elige otra.";
   if (code === "42501" || message?.toLowerCase().includes("permission denied"))
     return "No tienes permisos para crear ligas.";
   return "No se pudo crear la liga. Inténtalo nuevamente.";
@@ -45,9 +45,9 @@ export async function createLeagueAction(
 
   if (!values.name) fieldErrors.name = "El nombre es obligatorio.";
   if (!values.slug) {
-    fieldErrors.slug = "El slug es obligatorio.";
+    fieldErrors.slug = "La dirección web es obligatoria.";
   } else if (!SLUG_PATTERN.test(values.slug)) {
-    fieldErrors.slug = "Usa formato lowercase-kebab-case (ej: liga-municipal-perote).";
+    fieldErrors.slug = "Usa minúsculas sin acentos, números y guiones entre palabras (por ejemplo, liga-municipal-perote).";
   }
   if (!values.country) fieldErrors.country = "El país es obligatorio.";
 

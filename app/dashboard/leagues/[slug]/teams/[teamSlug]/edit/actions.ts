@@ -38,11 +38,11 @@ function mapUpdateErrorMessage(code?: string, message?: string | null, details?:
   const normalizedErrorText = `${message ?? ""} ${details ?? ""}`.toLowerCase();
 
   if (code === "42501") {
-    return "RLS bloqueó la edición: no tienes permisos para actualizar este equipo.";
+    return "No tienes permisos para actualizar este equipo.";
   }
 
   if (code === "23505") {
-    return "Ya existe otro equipo con ese slug dentro de esta liga.";
+    return "Ya existe otro equipo con esa dirección en la web dentro de esta liga.";
   }
 
   if (code === "22P02" || code === "23514") {
@@ -91,7 +91,7 @@ export async function updateTeamAction(
   }
 
   if (!values.slug) {
-    fieldErrors.slug = "El slug es obligatorio.";
+    fieldErrors.slug = "La dirección en la web es obligatoria.";
   } else if (!SLUG_PATTERN.test(values.slug)) {
     fieldErrors.slug = "Usa formato lowercase-kebab-case (ejemplo: club-perote-fc).";
   }
@@ -222,7 +222,7 @@ export async function updateTeamAction(
       return {
         values,
         fieldErrors: {
-          slug: "Ya existe otro equipo con ese slug dentro de esta liga.",
+          slug: "Ya existe otro equipo con esa dirección en la web dentro de esta liga.",
         },
         formError: null,
       };
@@ -257,7 +257,7 @@ export async function updateTeamAction(
     return {
       values,
       fieldErrors: {},
-      formError: "No se pudo actualizar el equipo por permisos de acceso (RLS).",
+      formError: "No se pudo actualizar el equipo por permisos de acceso.",
     };
   }
 

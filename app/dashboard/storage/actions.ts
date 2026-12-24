@@ -35,7 +35,7 @@ export async function getStorageOverviewAction(search?: string): Promise<{
 }> {
   const { supabase, isSuperAdmin } = await requireSuperAdmin();
   if (!isSuperAdmin) {
-    return { buckets: [], objects: [], error: "Solo super_admin puede ver el almacenamiento." };
+    return { buckets: [], objects: [], error: "Solo un superadministrador puede ver el almacenamiento." };
   }
 
   const [statsResult, listResult] = await Promise.all([
@@ -48,6 +48,8 @@ export async function getStorageOverviewAction(search?: string): Promise<{
   ]);
 
   if (statsResult.error || listResult.error) {
+    const failed = statsResult.error ?? listResult.error;
+    console.error("[storage] consulta", { code: failed?.code, message: failed?.message });
     return {
       buckets: [],
       objects: [],
@@ -83,7 +85,7 @@ export async function deleteStorageObjectAction(
 ): Promise<{ success: boolean; message: string }> {
   const { supabase, isSuperAdmin } = await requireSuperAdmin();
   if (!isSuperAdmin) {
-    return { success: false, message: "Solo super_admin puede borrar objetos." };
+    return { success: false, message: "Solo un superadministrador puede borrar archivos." };
   }
 
   const { data, error } = await supabase.rpc("admin_delete_storage_object", {
@@ -91,12 +93,13 @@ export async function deleteStorageObjectAction(
   });
 
   if (error) {
-    return { success: false, message: "No se pudo borrar el objeto. Intenta nuevamente." };
+    console.error("[storage] borrado", { code: error.code, message: error.message });
+    return { success: false, message: "No se pudo borrar el archivo. Intenta nuevamente." };
   }
 
   revalidatePath("/dashboard/storage");
   return {
     success: Number(data ?? 0) > 0,
-    message: Number(data ?? 0) > 0 ? "Objeto eliminado y auditado." : "El objeto ya no existía.",
+    message: Number(data ?? 0) > 0 ? "Archivo eliminado y auditado." : "El archivo ya no existía.",
   };
 }

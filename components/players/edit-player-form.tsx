@@ -7,6 +7,7 @@ import {
 } from "@/app/dashboard/leagues/[slug]/players/[playerId]/edit/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PLAYER_STATUS_LABELS } from "@/lib/labels/status-labels";
 import {
   DOMINANT_FOOT_VALUES,
   PLAYER_STATUS_VALUES,
@@ -29,10 +30,6 @@ const DOMINANT_FOOT_LABELS: Record<(typeof DOMINANT_FOOT_VALUES)[number], string
   right: "Derecho",
   both: "Ambos",
 };
-
-function formatStatusLabel(status: string) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
 
 export function EditPlayerForm({ leagueSlug, playerId, currentPlayer }: EditPlayerFormProps) {
   const action = updatePlayerAction.bind(null, leagueSlug, playerId);
@@ -104,7 +101,7 @@ export function EditPlayerForm({ leagueSlug, playerId, currentPlayer }: EditPlay
           >
             {PLAYER_STATUS_VALUES.map((status) => (
               <option key={status} value={status}>
-                {formatStatusLabel(status)}
+                {PLAYER_STATUS_LABELS[status]}
               </option>
             ))}
           </select>

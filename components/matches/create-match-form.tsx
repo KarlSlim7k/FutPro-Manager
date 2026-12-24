@@ -131,7 +131,7 @@ export function CreateMatchForm({
 
       <div className="space-y-2">
         <label htmlFor="match-venue" className="text-sm font-medium text-gray-700">
-          Sede / Cancha (opcional)
+          Sede / cancha (opcional)
         </label>
         <select
           id="match-venue"
@@ -164,7 +164,7 @@ export function CreateMatchForm({
           disabled={isPending}
           defaultValue={state.values.scheduled_at}
         />
-        <p className="text-xs text-gray-500">Hora de Ciudad de México.</p>
+        <p className="text-xs text-gray-600">Hora de Ciudad de México.</p>
         {state.fieldErrors.scheduled_at ? (
           <p className="text-sm text-red-600">{state.fieldErrors.scheduled_at}</p>
         ) : null}
@@ -172,18 +172,18 @@ export function CreateMatchForm({
 
       <div className="space-y-2">
         <label htmlFor="match-round-name" className="text-sm font-medium text-gray-700">
-          Jornada / Ronda (opcional)
+          Jornada / ronda (opcional)
         </label>
         <Input
           id="match-round-name"
           name="round_name"
           maxLength={80}
           disabled={isPending}
-          placeholder="Ej. Jornada 1, Cuartos de Final, Semifinal Ida, Gran Final"
+          placeholder="Ej. Jornada 1, Cuartos de final, Semifinal ida, Gran final"
           defaultValue={state.values.round_name}
         />
-        <p className="text-xs text-gray-500">
-          Para fases de eliminación, indica si es Cuartos, Semifinal o Final (y si es Ida o Vuelta).
+        <p className="text-xs text-gray-600">
+          Para fases de eliminación, indica si es cuartos, semifinal o final (y si es ida o vuelta).
         </p>
         {state.fieldErrors.round_name ? (
           <p className="text-sm text-red-600">{state.fieldErrors.round_name}</p>

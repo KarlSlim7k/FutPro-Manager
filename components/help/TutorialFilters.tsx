@@ -55,7 +55,7 @@ export function TutorialFilters({
             Buscar tutoriales
           </label>
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-            <Search className="h-4 w-4 text-gray-400" aria-hidden="true" />
+            <Search className="h-4 w-4 text-gray-500" aria-hidden="true" />
           </div>
           <input
             id="search-tutorials"
@@ -64,7 +64,7 @@ export function TutorialFilters({
             placeholder="Buscar por título o palabra clave..."
             maxLength={100}
             onChange={(e) => updateFilters({ q: e.target.value })}
-            className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className="min-h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-9 pr-3 text-sm text-gray-900 placeholder:text-gray-500 sm:min-h-0 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
           />
         </div>
 
@@ -79,7 +79,7 @@ export function TutorialFilters({
               id="filter-role"
               value={currentRole}
               onChange={(e) => updateFilters({ rol: e.target.value })}
-              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-8 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="min-h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-8 sm:min-h-0 text-sm text-gray-900 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
             >
               <option value="">Todos mis roles</option>
               {availableRoles.map((role) => (
@@ -99,7 +99,7 @@ export function TutorialFilters({
               id="filter-tag"
               value={currentTag}
               onChange={(e) => updateFilters({ tag: e.target.value })}
-              className="w-full rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-8 text-sm text-gray-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="min-h-11 w-full rounded-lg border border-gray-300 bg-white py-2 pl-3 pr-8 sm:min-h-0 text-sm text-gray-900 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
             >
               <option value="">Todas las etiquetas</option>
               {ALLOWED_TUTORIAL_TAGS.map((tag) => (
@@ -116,9 +116,9 @@ export function TutorialFilters({
               type="button"
               onClick={() => updateFilters({ q: null, rol: null, tag: null })}
               disabled={isPending}
-              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 sm:min-h-0 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
             >
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
               <span>Limpiar</span>
             </button>
           ) : null}
@@ -126,8 +126,8 @@ export function TutorialFilters({
       </div>
 
       {isPending && (
-        <div className="flex items-center gap-1.5 text-xs text-gray-400">
-          <Filter className="h-3 w-3 animate-spin" aria-hidden="true" />
+        <div className="flex items-center gap-1.5 text-xs text-gray-600">
+          <Filter className="h-4 w-4 animate-spin" aria-hidden="true" />
           <span>Actualizando resultados...</span>
         </div>
       )}

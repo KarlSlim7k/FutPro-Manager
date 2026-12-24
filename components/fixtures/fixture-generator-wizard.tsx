@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Clock, MapPin, Users, AlertTriangle, CheckCircle2, Loader2, Sparkles } from "lucide-react";
+import { Calendar, Clock, MapPin, Users, AlertTriangle, CheckCircle2, Loader2, CalendarPlus } from "lucide-react";
 import {
   generateRoundRobinFixture,
   type FixtureTeam,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/fixtures/round-robin";
 import { detectFixtureConflicts, type ScheduleConflict } from "@/lib/fixtures/detect-conflicts";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { formatCount } from "@/lib/labels/plural";
 import { addCalendarDays, getMexicoToday } from "@/lib/dates/mexico-time";
 import { Button } from "@/components/ui/button";
 import { saveGeneratedFixtureAction } from "@/app/dashboard/leagues/[slug]/seasons/[seasonSlug]/fixtures/actions";
@@ -19,7 +20,6 @@ import { saveGeneratedFixtureAction } from "@/app/dashboard/leagues/[slug]/seaso
 interface FixtureGeneratorWizardProps {
   leagueSlug: string;
   seasonSlug: string;
-  seasonName: string;
   availableTeams: FixtureTeam[];
   availableVenues: FixtureVenue[];
 }
@@ -27,7 +27,6 @@ interface FixtureGeneratorWizardProps {
 export function FixtureGeneratorWizard({
   leagueSlug,
   seasonSlug,
-  seasonName,
   availableTeams,
   availableVenues,
 }: FixtureGeneratorWizardProps) {
@@ -155,38 +154,33 @@ export function FixtureGeneratorWizard({
   return (
     <div className="space-y-8">
       {/* Configuration Panel */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-2 mb-6">
-          <Sparkles className="h-5 w-5 text-emerald-700" />
-          <h2 className="text-lg font-bold text-gray-900">
-            Generador Inteligente Round-Robin: {seasonName}
-          </h2>
-        </div>
+      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <h2 className="mb-6 text-lg font-semibold text-gray-900">Configuración</h2>
 
         <div className="grid gap-6 md:grid-cols-2">
           {/* Teams selector */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 flex items-center gap-1.5">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <label className="text-xs font-medium text-gray-600 flex items-center gap-1.5">
                 <Users className="h-4 w-4 text-gray-500" />
-                Equipos Participantes ({selectedTeamIds.length} de {availableTeams.length})
+                Equipos participantes ({selectedTeamIds.length} de {availableTeams.length})
               </label>
               <button
                 type="button"
                 onClick={toggleAllTeams}
-                className="text-xs text-emerald-700 hover:text-emerald-800 underline-offset-2 hover:underline font-medium"
+                className="min-h-11 shrink-0 whitespace-nowrap text-xs font-medium text-emerald-700 underline-offset-2 hover:text-emerald-800 hover:underline sm:min-h-8"
               >
                 {selectedTeamIds.length === availableTeams.length ? "Deseleccionar todos" : "Seleccionar todos"}
               </button>
             </div>
-            <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-lg border border-gray-200 bg-gray-50 p-3">
+            <div className="space-y-1.5 sm:max-h-48 sm:overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3">
               {availableTeams.length === 0 ? (
-                <p className="text-xs text-gray-500 py-2">No hay equipos registrados en la liga.</p>
+                <p className="text-xs text-gray-600 py-2">No hay equipos registrados en la liga.</p>
               ) : (
                 availableTeams.map((team) => (
                   <label
                     key={team.id}
-                    className="flex items-center gap-2 text-sm text-gray-700 hover:text-gray-900 cursor-pointer select-none"
+                    className="flex min-h-11 w-full cursor-pointer select-none items-center gap-2 text-sm text-gray-700 hover:text-gray-900 sm:min-h-0"
                   >
                     <input
                       type="checkbox"
@@ -203,18 +197,18 @@ export function FixtureGeneratorWizard({
 
           {/* Venues selector */}
           <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 flex items-center gap-1.5 mb-2">
+            <label className="text-xs font-medium text-gray-600 flex items-center gap-1.5 mb-2">
               <MapPin className="h-4 w-4 text-gray-500" />
-              Sedes Disponibles ({selectedVenueIds.length} seleccionadas)
+              Sedes disponibles ({formatCount(selectedVenueIds.length, "seleccionada", "seleccionadas")})
             </label>
-            <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-lg border border-gray-200 bg-gray-50 p-3">
+            <div className="space-y-1.5 sm:max-h-48 sm:overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3">
               {availableVenues.length === 0 ? (
-                <p className="text-xs text-gray-500 py-2">No hay sedes registradas en la liga.</p>
+                <p className="text-xs text-gray-600 py-2">No hay sedes registradas en la liga.</p>
               ) : (
                 availableVenues.map((venue) => (
                   <label
                     key={venue.id}
-                    className="flex items-center gap-2 text-sm text-gray-700 hover:text-gray-900 cursor-pointer select-none"
+                    className="flex min-h-11 w-full cursor-pointer select-none items-center gap-2 text-sm text-gray-700 hover:text-gray-900 sm:min-h-0"
                   >
                     <input
                       type="checkbox"
@@ -232,9 +226,9 @@ export function FixtureGeneratorWizard({
           {/* Tournament format and start date */}
           <div className="space-y-4">
             <div>
-              <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 flex items-center gap-1.5 mb-1.5">
+              <label className="text-xs font-medium text-gray-600 flex items-center gap-1.5 mb-1.5">
                 <Calendar className="h-4 w-4 text-gray-500" />
-                Fecha de Inicio de la Jornada 1
+                Fecha de inicio de la jornada 1
               </label>
               <input
                 type="date"
@@ -245,11 +239,11 @@ export function FixtureGeneratorWizard({
             </div>
 
             <div>
-              <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 block mb-1.5">
-                Modalidad del Torneo
+              <label className="text-xs font-medium text-gray-600 block mb-1.5">
+                Modalidad del torneo
               </label>
-              <div className="flex gap-4">
-                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <div className="flex flex-wrap gap-4">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-gray-700 cursor-pointer">
                   <input
                     type="radio"
                     name="twoLegs"
@@ -257,9 +251,9 @@ export function FixtureGeneratorWizard({
                     onChange={() => setTwoLegs(false)}
                     className="text-emerald-700 focus:ring-emerald-700"
                   />
-                  <span>1 Vuelta (Solo Ida)</span>
+                  <span>1 vuelta (solo ida)</span>
                 </label>
-                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-gray-700 cursor-pointer">
                   <input
                     type="radio"
                     name="twoLegs"
@@ -267,7 +261,7 @@ export function FixtureGeneratorWizard({
                     onChange={() => setTwoLegs(true)}
                     className="text-emerald-700 focus:ring-emerald-700"
                   />
-                  <span>2 Vueltas (Ida y Vuelta)</span>
+                  <span>2 vueltas (ida y vuelta)</span>
                 </label>
               </div>
             </div>
@@ -275,9 +269,9 @@ export function FixtureGeneratorWizard({
 
           {/* Kickoff times */}
           <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-gray-600 flex items-center gap-1.5 mb-1.5">
+            <label className="text-xs font-medium text-gray-600 flex items-center gap-1.5 mb-1.5">
               <Clock className="h-4 w-4 text-gray-500" />
-              Horarios Rotativos por Jornada
+              Horarios rotativos por jornada
             </label>
             <input
               type="text"
@@ -294,37 +288,38 @@ export function FixtureGeneratorWizard({
 
         {errorMessage && (
           <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700 flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+            <AlertTriangle className="h-4 w-4 flex-shrink-0" aria-hidden />
             <span>{errorMessage}</span>
           </div>
         )}
 
         <div className="mt-6 flex justify-end">
           <Button type="button" onClick={handleGenerate} className="gap-2">
-            <Sparkles className="h-4 w-4" />
-            Generar Vista Previa del Calendario
+            <CalendarPlus className="h-4 w-4" aria-hidden />
+            Generar vista previa del calendario
           </Button>
         </div>
       </div>
 
       {/* Preview and Validation Panel */}
       {fixture && (
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-gray-200">
             <div>
-              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-                Resumen del Calendario Generado
+              <h3 className="flex items-center gap-2 text-xl font-semibold text-gray-900">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden />
+                Resumen del calendario generado
               </h3>
-              <p className="text-sm text-gray-600 mt-1">
-                {fixture.totalRounds} Jornadas programadas · {fixture.totalMatches} partidos en total
+              <p className="mt-1 text-sm tabular-nums text-gray-600">
+                {formatCount(fixture.totalRounds, "jornada programada", "jornadas programadas")} ·{" "}
+                {formatCount(fixture.totalMatches, "partido", "partidos")} en total
               </p>
             </div>
             <Button
               type="button"
               disabled={isSaving || saveSuccess}
               onClick={handleSaveFixture}
-              className="gap-2 px-6 font-semibold"
+              className="gap-2 px-6"
             >
               {isSaving ? (
                 <>
@@ -334,12 +329,12 @@ export function FixtureGeneratorWizard({
               ) : saveSuccess ? (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  ¡Calendario Guardado!
+                  Calendario guardado
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="h-4 w-4" />
-                  Confirmar y Guardar Fixture
+                  Confirmar y guardar calendario
                 </>
               )}
             </Button>
@@ -348,9 +343,12 @@ export function FixtureGeneratorWizard({
           {/* Conflict warnings */}
           {conflicts.length > 0 && (
             <div className="my-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-800">
-              <div className="flex items-center gap-2 font-semibold text-sm">
+              <div className="flex items-center gap-2 text-sm font-medium">
                 <AlertTriangle className="h-4 w-4 text-amber-700 flex-shrink-0" />
-                <span>Atención: Se detectaron {conflicts.length} advertencias de horario o sede</span>
+                <span>
+                  {conflicts.length === 1 ? "Se detectó" : "Se detectaron"}{" "}
+                  {formatCount(conflicts.length, "advertencia", "advertencias")} de horario o sede
+                </span>
               </div>
               <ul className="mt-2 text-xs list-disc list-inside space-y-1 text-amber-800">
                 {conflicts.map((c, idx) => (
@@ -369,10 +367,10 @@ export function FixtureGeneratorWizard({
               return (
                 <div key={r} className="rounded-lg border border-gray-200 bg-gray-50 p-4">
                   <div className="flex items-center justify-between mb-3 border-b border-gray-200 pb-2">
-                    <span className="font-bold text-sm text-emerald-800">Jornada {r}</span>
+                    <span className="text-sm font-semibold text-emerald-800">Jornada {r}</span>
                     {restingTeam && (
                       <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">
-                        Descansa: <strong className="text-gray-900">{restingTeam.name}</strong>
+                        Descansa: <strong className="font-medium text-gray-900">{restingTeam.name}</strong>
                       </span>
                     )}
                   </div>
@@ -397,18 +395,18 @@ export function FixtureGeneratorWizard({
                           key={idx}
                           className="rounded-lg border border-gray-200 bg-white p-3 text-xs space-y-1.5"
                         >
-                          <div className="flex items-center justify-between font-semibold text-gray-900">
+                          <div className="flex items-center justify-between font-medium text-gray-900">
                             <span className="truncate max-w-[45%] text-gray-900">{homeTeam}</span>
-                            <span className="text-gray-500 font-bold px-1">vs</span>
+                            <span className="px-1 font-normal text-gray-500">vs</span>
                             <span className="truncate max-w-[45%] text-gray-900 text-right">{awayTeam}</span>
                           </div>
-                          <div className="flex items-center justify-between text-gray-600 text-[11px] pt-1 border-t border-gray-100">
-                            <span className="flex items-center gap-1 truncate max-w-[50%]">
-                              <MapPin className="h-3 w-3 text-gray-500" />
-                              {venueName}
+                          <div className="flex flex-wrap items-center justify-between gap-1 border-t border-gray-100 pt-1 text-xs text-gray-600">
+                            <span className="flex min-w-0 items-center gap-1">
+                              <MapPin className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+                              <span className="truncate">{venueName}</span>
                             </span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-3 w-3 text-gray-500" />
+                            <span className="flex items-center gap-1 tabular-nums">
+                              <Clock className="h-4 w-4 text-gray-500" aria-hidden />
                               {dateFormatted}
                             </span>
                           </div>

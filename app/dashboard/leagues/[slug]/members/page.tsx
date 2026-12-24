@@ -99,7 +99,7 @@ export default async function LeagueMembersPage({ params }: LeagueMembersPagePro
           <CardContent>
             <p className="text-sm text-gray-600">
               Solo los administradores de la liga pueden gestionar roles y miembros.
-              Puedes ver la lista de miembros a continuacion.
+              Puedes ver la lista de miembros a continuación.
             </p>
           </CardContent>
         </Card>
@@ -108,7 +108,7 @@ export default async function LeagueMembersPage({ params }: LeagueMembersPagePro
       {membersList.length === 0 ? (
         <EmptyState
           title="Sin miembros"
-          description="Esta liga aun no tiene miembros registrados."
+          description="Esta liga aún no tiene miembros registrados."
         />
       ) : (
         <LeagueMembersTable

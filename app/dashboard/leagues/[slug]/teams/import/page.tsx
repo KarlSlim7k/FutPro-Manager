@@ -59,22 +59,22 @@ export default async function ImportTeamsPage({ params }: ImportTeamsPageProps) 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Importar Equipos por CSV"
-        description={`Carga masiva de clubes y equipos para ${league.name}.`}
+        title="Importar equipos por CSV"
+        description={`Importa clubes y equipos a ${league.name}.`}
         action={
           <Link
             href={`/dashboard/leagues/${slug}/teams`}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition-colors duration-150 sm:h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden />
-            Volver a Equipos
+            Volver a equipos
           </Link>
         }
       />
 
       {planLimit.allowed ? (
         <CsvUploader
-          title="Archivo de Equipos"
+          title="Archivo de equipos"
           description="Sube un archivo delimitado por comas con las columnas: nombre, fundacion, color_primario, color_secundario, estado."
           templateFileName={`plantilla-equipos-${slug}.csv`}
           templateCsvContent={TEAM_CSV_TEMPLATE}

@@ -1,6 +1,10 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { FileText } from "lucide-react";
+import { Clock, FileText } from "lucide-react";
+import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
 import { UpdateMatchResultForm } from "@/components/matches/update-match-result-form";
+import { isResultOverdue } from "@/components/matches/is-result-overdue";
+import { MatchScore } from "@/components/matches/match-score";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { RefereeAssignmentCard, type OfficialItem } from "@/components/referees/referee-assignment-card";
 import { RefereeAssignmentForm } from "@/components/referees/referee-assignment-form";
@@ -10,7 +14,6 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { ExternalTextLink } from "@/components/ui/external-text-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { TextLink } from "@/components/ui/text-link";
-import { ToolbarActions } from "@/components/ui/toolbar-actions";
 import { MatchShareCard } from "@/components/social/match-share-card";
 import { OfflineStatusBanner } from "@/components/offline/offline-status-banner";
 import { PlayerQrScanner } from "@/components/referees/player-qr-scanner";
@@ -53,11 +56,12 @@ function formatDateTime(value: string) {
   return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 
-function getVenueLocation(venue: VenueSummary | null) {
-  if (!venue) {
-    return "Sin sede asignada";
-  }
+const actionClass =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2";
+const primaryActionClass = `${actionClass} col-span-2 bg-emerald-700 text-white hover:bg-emerald-800`;
+const secondaryActionClass = `${actionClass} border border-gray-300 bg-white text-gray-900 hover:border-gray-400 hover:bg-gray-50`;
 
+function getVenueLocation(venue: VenueSummary) {
   return [venue.address, venue.city, venue.state].filter(Boolean).join(", ") || "Ubicación no definida";
 }
 
@@ -92,7 +96,8 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
     supabase,
     userId: user.id,
     leagueId: league.id,
-  });  const { data: matchData, error: matchError } = await supabase
+  });
+  const { data: matchData, error: matchError } = await supabase
     .from("matches")
     .select("id, league_id, season_id, home_team_id, away_team_id, venue_id, scheduled_at, status, home_score, away_score, round_name, created_at, referee_id")
     .eq("id", matchId)
@@ -164,10 +169,17 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
     : null;
 
   // Fetch officials from match_officials
-  const { data: matchOfficialsData } = await supabase
+  const { data: matchOfficialsData, error: officialsError } = await supabase
     .from("match_officials")
     .select("id, role, profile_id")
     .eq("match_id", match.id);
+
+  if (officialsError) {
+    console.error("Detalle de partido: no se pudo cargar el cuerpo arbitral", {
+      code: officialsError.code,
+      message: officialsError.message,
+    });
+  }
 
   const officialRows = matchOfficialsData ?? [];
   const officialProfileIds = [
@@ -270,7 +282,7 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
             name: p.display_name || p.full_name || `Usuario ${p.id.slice(0, 8)}...`,
             isUnavailable: Boolean(unavail),
             availabilityNote:
-              unavail?.notes || (unavail?.status === "tentative" ? "Tentativo / Por confirmar" : null),
+              unavail?.notes || (unavail?.status === "tentative" ? "Tentativo / por confirmar" : null),
           };
         });
       }
@@ -369,53 +381,69 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
     <section className="space-y-6">
       <OfflineStatusBanner leagueSlug={league.slug} matchId={match.id} />
 
-      <PageHeader
-        backHref={`/dashboard/leagues/${league.slug}/matches`}
-        backLabel="Volver a partidos"
-        title="Detalle de partido"
-        description={`${homeTeam?.name ?? "Equipo local"} vs ${awayTeam?.name ?? "Equipo visitante"}`}
-        action={
-          <ToolbarActions>
-            {permissions.canManageMatches ? (
-              <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}/edit`}>
-                Editar partido
-              </TextLink>
-            ) : null}
-            {match.status === "cancelled" ? (
-              canUpdateThisResult ? (
-                <span className="inline-flex items-center text-sm font-medium text-gray-500">
-                  Resultado no disponible para partidos cancelados.
-                </span>
-              ) : null
-            ) : canUpdateThisResult ? (
-              <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}/result`}>
-                Capturar resultado
-              </TextLink>
-            ) : null}
-            {match.status === "cancelled" ? (
-              canManageThisEvents ? (
-                <span className="inline-flex items-center text-sm font-medium text-gray-500">
-                  Eventos no disponibles para partidos cancelados.
-                </span>
-              ) : null
-            ) : canManageThisEvents ? (
-              <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}/events`}>
-                Eventos
-              </TextLink>
-            ) : null}
-            <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}/cedula`}>
-              <span className="inline-flex items-center gap-1.5"><FileText className="h-4 w-4" aria-hidden /> Cédula oficial</span>
-            </TextLink>
-            <PlayerQrScanner />
-          </ToolbarActions>
-        }
-      />
+      <div className="space-y-4">
+        <PageHeader
+          backHref={`/dashboard/leagues/${league.slug}/matches`}
+          backLabel="Volver a partidos"
+          title="Detalle de partido"
+          description={`${homeTeam?.name ?? "Equipo local"} vs ${awayTeam?.name ?? "Equipo visitante"}`}
+        />
+
+        {isResultOverdue(match.status, match.scheduled_at) ? (
+          <p className="flex items-center gap-2 text-sm text-amber-800">
+            <Clock className="h-4 w-4 shrink-0" aria-hidden />
+            Falta capturar el resultado de este partido.
+          </p>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          {match.status !== "cancelled" && canUpdateThisResult ? (
+            <Link
+              href={`/dashboard/leagues/${league.slug}/matches/${match.id}/result`}
+              className={primaryActionClass}
+            >
+              Capturar resultado
+            </Link>
+          ) : null}
+          {permissions.canManageMatches ? (
+            <Link
+              href={`/dashboard/leagues/${league.slug}/matches/${match.id}/edit`}
+              className={secondaryActionClass}
+            >
+              Editar partido
+            </Link>
+          ) : null}
+          {match.status !== "cancelled" && canManageThisEvents ? (
+            <Link
+              href={`/dashboard/leagues/${league.slug}/matches/${match.id}/events`}
+              className={secondaryActionClass}
+            >
+              Eventos
+            </Link>
+          ) : null}
+          <Link
+            href={`/dashboard/leagues/${league.slug}/matches/${match.id}/cedula`}
+            className={secondaryActionClass}
+          >
+            <FileText className="h-4 w-4 shrink-0 text-gray-500" aria-hidden />
+            Cédula oficial
+          </Link>
+          <PlayerQrScanner className="h-auto w-full px-4 py-2 sm:min-h-11 sm:w-auto" />
+        </div>
+
+        {match.status === "cancelled" && canUpdateThisResult ? (
+          <p className="text-sm text-gray-600">Resultado no disponible para partidos cancelados.</p>
+        ) : null}
+        {match.status === "cancelled" && canManageThisEvents ? (
+          <p className="text-sm text-gray-600">Eventos no disponibles para partidos cancelados.</p>
+        ) : null}
+      </div>
 
       {isAssignedReferee ? (
         <Card className="border-blue-200 bg-blue-50/50">
           <CardHeader className="pb-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
+              <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
                 Árbitro oficial designado
               </span>
               <MatchStatusBadge status={match.status} />
@@ -429,21 +457,28 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
               Tienes la designación oficial para este partido. Puedes validar credenciales de jugadores con código QR, capturar el resultado técnico, registrar eventos disciplinarios e incidencias, y emitir la cédula oficial.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1 text-sm">
-              <PlayerQrScanner />
+              <PlayerQrScanner className="h-auto min-h-11 py-2" />
               {match.status !== "cancelled" ? (
-                <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}/result`}>
+                <TextLink
+                  href={`/dashboard/leagues/${league.slug}/matches/${match.id}/result`}
+                  className="min-h-11 sm:min-h-0"
+                >
                   Capturar resultado
                 </TextLink>
               ) : null}
               {match.status !== "cancelled" ? (
-                <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}/events`}>
+                <TextLink
+                  href={`/dashboard/leagues/${league.slug}/matches/${match.id}/events`}
+                  className="min-h-11 sm:min-h-0"
+                >
                   Registrar eventos
                 </TextLink>
               ) : null}
-              <TextLink href={`/dashboard/leagues/${league.slug}/matches/${match.id}/cedula`}>
-                <span className="inline-flex items-center gap-1">
-                  <FileText className="h-3.5 w-3.5" aria-hidden /> Cédula oficial
-                </span>
+              <TextLink
+                href={`/dashboard/leagues/${league.slug}/matches/${match.id}/cedula`}
+                className="min-h-11 sm:min-h-0"
+              >
+                <FileText className="h-4 w-4" aria-hidden /> Cédula oficial
               </TextLink>
             </div>
           </CardContent>
@@ -464,7 +499,7 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
             <p className="mt-1 text-sm text-gray-900">{season?.name ?? "No disponible"}</p>
           </div>
           <div>
-            <Eyebrow>Jornada / Ronda</Eyebrow>
+            <Eyebrow>Jornada / ronda</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{match.round_name || "No definida"}</p>
           </div>
           <div>
@@ -483,22 +518,22 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
           </div>
           <div>
             <Eyebrow>Marcador actual</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">
-              {match.home_score} - {match.away_score}
+            <p className="mt-1">
+              <MatchScore status={match.status} homeScore={match.home_score} awayScore={match.away_score} />
             </p>
           </div>
           <div>
             <Eyebrow>Fecha y hora programada</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatDateTime(match.scheduled_at)}</p>
+            <p className="mt-1 text-sm tabular-nums text-gray-900">{formatDateTime(match.scheduled_at)}</p>
           </div>
           <div className="sm:col-span-2">
-            <Eyebrow>Sede / Cancha</Eyebrow>
+            <Eyebrow>Sede / cancha</Eyebrow>
             <p className="mt-1 text-sm text-gray-900">{venue?.name ?? "Sin sede asignada"}</p>
-            <p className="mt-1 text-sm text-gray-600">{getVenueLocation(venue)}</p>
+            {venue ? <p className="mt-1 text-sm text-gray-600">{getVenueLocation(venue)}</p> : null}
             {googleMapsUrl ? (
               <ExternalTextLink
                 href={googleMapsUrl}
-                className="mt-2"
+                className="mt-2 min-h-11 sm:min-h-0"
               >
                 Ver en Google Maps
               </ExternalTextLink>
@@ -506,12 +541,12 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
           </div>
           <div className="sm:col-span-2">
             <Eyebrow>Fecha de creación</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatDateTime(match.created_at)}</p>
+            <p className="mt-1 text-sm tabular-nums text-gray-900">{formatDateTime(match.created_at)}</p>
           </div>
           <div className="sm:col-span-2 border-t border-gray-100 pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <Eyebrow>Difusión y Redes Sociales</Eyebrow>
-              <p className="mt-1 text-xs text-gray-500">
+              <Eyebrow>Difusión y redes sociales</Eyebrow>
+              <p className="mt-1 text-xs text-gray-600">
                 Genera la tarjeta gráfica oficial en formato PNG o comparte el resultado directo a WhatsApp.
               </p>
             </div>
@@ -531,7 +566,13 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
         </CardContent>
       </Card>
 
-      {permissions.canViewRefereeAssignments ? (
+      {permissions.canViewRefereeAssignments && officialsError ? (
+        // Sin la tarjeta tampoco hay formulario: guardarlo vacío borraría designaciones.
+        <LoadErrorNotice
+          title="No se pudo cargar el cuerpo arbitral"
+          description="Recarga la página antes de asignar o cambiar árbitros."
+        />
+      ) : permissions.canViewRefereeAssignments ? (
         <RefereeAssignmentCard
           officials={officialsList}
           currentUserId={user.id}
