@@ -10,6 +10,7 @@ import { DashboardTrendsChart } from "@/components/dashboard/dashboard-trends-ch
 import { PlatformMetricsCard } from "@/components/dashboard/platform-metrics-card";
 import { createClient } from "@/lib/supabase/server";
 import type { MatchStatus } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 function buildCards(
   leaguesCount: number,
@@ -307,7 +308,7 @@ export default async function DashboardPage() {
   }
 
   function formatDateTime(value: string) {
-    return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+    return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
   }
 
   return (

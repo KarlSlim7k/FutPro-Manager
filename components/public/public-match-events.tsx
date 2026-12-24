@@ -5,9 +5,9 @@ import { useMemo, useState, useEffect } from "react";
 import { Radio } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { EventIcon, getMatchEventVisual } from "@/components/ui/event-icon";
-import type { MatchEvent, Player, Team } from "@/types/database";
+import { EventIcon } from "@/components/ui/event-icon";
+import { cn } from "@/lib/utils";
+import type { MatchEvent, MatchEventType, Player, Team } from "@/types/database";
 
 type MatchEventItem = Pick<
   MatchEvent,
@@ -59,9 +59,17 @@ function formatEventType(eventType: MatchEventItem["event_type"]): string {
   return labels[eventType];
 }
 
-function getEventVisual(eventType: MatchEventItem["event_type"]) {
-  return getMatchEventVisual(eventType);
-}
+// El color del ícono dice qué pasó; la superficie es la misma para todos.
+const EVENT_TONE: Record<MatchEventType, string> = {
+  goal: "text-pub-accent",
+  own_goal: "text-pub-bad",
+  assist: "text-pub-soft",
+  yellow_card: "text-pub-warn",
+  red_card: "text-pub-bad",
+  substitution: "text-pub-soft",
+  penalty_goal: "text-pub-accent",
+  penalty_miss: "text-pub-bad",
+};
 
 function isGoalEvent(event: MatchEventItem): boolean {
   return event.event_type === "goal" || event.event_type === "own_goal";
@@ -88,6 +96,14 @@ function resolveSideLabel(teamId: string | null, homeTeamId?: string, awayTeamId
   if (teamId === homeTeamId) return "Local";
   if (teamId === awayTeamId) return "Visitante";
   return null;
+}
+
+// Mismo orden que entrega el servidor: minuto ascendente y, a igual minuto,
+// el que se registró primero.
+function compareEventsLikeServer(a: MatchEventItem, b: MatchEventItem): number {
+  const byMinute = (a.minute ?? 0) - (b.minute ?? 0);
+  if (byMinute !== 0) return byMinute;
+  return a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0;
 }
 
 function buildSummary(events: MatchEventItem[]): EventSummary {
@@ -139,11 +155,10 @@ export function PublicMatchEvents({
             const newEv = payload.new as unknown as MatchEventItem;
             setEventsList((prev) => {
               if (prev.some((e) => e.id === newEv.id)) return prev;
-              const next = [...prev, newEv];
-              return next.sort((a, b) => (b.minute ?? 0) - (a.minute ?? 0));
+              return [...prev, newEv].sort(compareEventsLikeServer);
             });
             const eventTypeLabel = formatEventType(newEv.event_type);
-            setLiveAlert(`⚡ ¡Incidencia en vivo: ${eventTypeLabel} (${newEv.minute}')!`);
+            setLiveAlert(`Nueva incidencia: ${eventTypeLabel} (${newEv.minute}')`);
             setTimeout(() => setLiveAlert(null), 5000);
           } else if (payload.eventType === "DELETE") {
             const oldId = (payload.old as { id?: string } | undefined)?.id;
@@ -175,34 +190,32 @@ export function PublicMatchEvents({
   if (eventsList.length === 0) {
     return (
       <EmptyState
+        tone="inverse"
         title="Sin eventos registrados"
         description="Cuando se registren goles, tarjetas o sustituciones en la cédula, aparecerán aquí en vivo."
       />
     );
   }
 
+  const counts: Record<EventFilter, number> = {
+    all: summary.total,
+    goals: summary.goals,
+    cards: summary.cards,
+    substitutions: summary.substitutions,
+    penalties: summary.penalties,
+  };
+
   return (
     <section className="space-y-5" aria-label="Eventos públicos del partido">
       {liveAlert && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/20 px-4 py-2.5 text-xs sm:text-sm font-bold text-emerald-300 shadow-lg animate-bounce">
-          <Radio className="h-4 w-4 animate-pulse text-emerald-400" />
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-pub-line bg-pub-raised px-4 py-3 text-sm font-medium text-pub-ink"
+        >
+          <Radio className="h-4 w-4 shrink-0 text-pub-bad" strokeWidth={1.5} aria-hidden />
           <span>{liveAlert}</span>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-        {[
-          { label: "Total", value: summary.total },
-          { label: "Goles", value: summary.goals },
-          { label: "Tarjetas", value: summary.cards },
-          { label: "Sustituciones", value: summary.substitutions },
-          { label: "Penales", value: summary.penalties },
-        ].map((item) => (
-          <div key={item.label} className="rounded-xl border border-white/10 bg-slate-900/60 p-3 text-center backdrop-blur-md">
-            <p className="text-xs text-gray-400">{item.label}</p>
-            <p className="text-xl font-bold text-white mt-0.5">{item.value}</p>
-          </div>
-        ))}
-      </div>
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtros de eventos">
         {filterOptions.map((option) => {
@@ -214,15 +227,17 @@ export function PublicMatchEvents({
               type="button"
               role="tab"
               aria-selected={selected}
-              aria-label={`Filtrar por ${option.label}`}
+              aria-label={`Filtrar por ${option.label} (${counts[option.key]})`}
               onClick={() => setActiveFilter(option.key)}
-              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={cn(
+                "pub-focus inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm transition-colors duration-150 sm:min-h-9",
                 selected
-                  ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300 shadow-sm"
-                  : "border-white/10 bg-white/5 text-gray-300 hover:border-emerald-500/30 hover:text-white hover:bg-white/10"
-              }`}
+                  ? "border-pub-accent bg-pub-raised font-medium text-pub-ink"
+                  : "border-pub-line text-pub-soft hover:bg-pub-line hover:text-pub-ink"
+              )}
             >
               {option.label}
+              <span className="tabular-nums text-pub-muted">{counts[option.key]}</span>
             </button>
           );
         })}
@@ -230,64 +245,56 @@ export function PublicMatchEvents({
 
       {filteredEvents.length === 0 ? (
         <EmptyState
+          tone="inverse"
           title={`Sin eventos para el filtro “${activeFilterLabel}”`}
           description="Prueba con otro filtro para ver más acciones del partido."
         />
       ) : (
         <div className="relative">
-          <div className="absolute bottom-2 left-4 top-2 w-px bg-white/10" aria-hidden />
+          <div className="absolute bottom-4 left-4 top-4 w-px bg-pub-line" aria-hidden />
 
-          <ul className="space-y-3.5" aria-live="polite">
+          <ul className="space-y-4" aria-live="polite">
             {filteredEvents.map((event) => {
               const eventTypeLabel = formatEventType(event.event_type);
-              const eventVisual = getEventVisual(event.event_type);
               const team = event.team_id ? teamsMap.get(event.team_id) : null;
               const player = event.player_id ? playersMap.get(event.player_id) : null;
               const side = resolveSideLabel(event.team_id, homeTeamId, awayTeamId);
 
               return (
-                <li key={event.id} className="relative flex items-start gap-3.5">
+                <li key={event.id} className="relative flex items-start gap-3">
                   <EventIcon
                     type={event.event_type}
-                    className={eventVisual.className}
+                    className={cn("border-pub-line bg-pub-raised shadow-none", EVENT_TONE[event.event_type])}
                   />
 
-                  <article className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-900/60 p-3.5 shadow-md backdrop-blur-md">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Eyebrow as="span" tone="brand" className="text-emerald-400 font-mono">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="font-display text-base font-medium tabular-nums text-pub-soft">
                         {event.minute}&apos;
-                      </Eyebrow>
-                      <span className="text-sm font-semibold text-white">{eventTypeLabel}</span>
-                      {side ? (
-                        <span className="inline-flex rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-gray-300">
-                          {side}
-                        </span>
-                      ) : null}
+                      </span>
+                      <span className="text-sm font-medium text-pub-ink">{eventTypeLabel}</span>
+                      {side ? <span className="text-sm text-pub-muted">{side}</span> : null}
                     </div>
 
-                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-gray-300">
-                      <span className="break-words">
-                        Equipo: <span className="text-white font-medium">{team?.name ?? "No especificado"}</span>
-                      </span>
-                      <span className="break-words">
-                        Jugador:{" "}
-                        {player ? (
-                          <Link
-                            className="font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
-                            href={`/liga/${leagueSlug}/players/${player.id}`}
-                          >
-                            {player.full_name}
-                          </Link>
-                        ) : (
-                          <span className="text-gray-400">No especificado</span>
-                        )}
-                      </span>
-                    </div>
+                    <p className="break-words text-sm text-pub-soft">
+                      <span className="text-pub-ink">{team?.name ?? "Equipo no especificado"}</span>
+                      {" · "}
+                      {player ? (
+                        <Link
+                          className="pub-focus rounded text-pub-ink underline decoration-pub-line-strong underline-offset-2 transition-colors duration-150 hover:decoration-pub-ink"
+                          href={`/liga/${leagueSlug}/players/${player.id}`}
+                        >
+                          {player.full_name}
+                        </Link>
+                      ) : (
+                        <span className="text-pub-muted">Jugador no especificado</span>
+                      )}
+                    </p>
 
                     {event.notes ? (
-                      <p className="mt-1.5 break-words text-xs text-gray-400">Notas: {event.notes}</p>
+                      <p className="mt-1 break-words text-sm text-pub-muted">Notas: {event.notes}</p>
                     ) : null}
-                  </article>
+                  </div>
                 </li>
               );
             })}

@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { LeagueStatusControl } from "@/components/leagues/league-status-control";
 import { createClient } from "@/lib/supabase/server";
 import type { League } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type AdminLeague = Pick<
   League,
@@ -19,7 +20,7 @@ const LEAGUE_STATUS_VARIANTS: Record<League["status"], "success" | "warning" | "
 };
 
 function formatDate(date: string) {
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "medium" });
 }
 
 function getLocation(league: AdminLeague) {

@@ -1,5 +1,4 @@
 import { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
@@ -8,8 +7,10 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { TeamCrest } from "@/components/public/team-crest";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
+import { TEAM_STATUS_LABELS } from "@/lib/labels/status-labels";
 import type { Team } from "@/types/database";
 
 export const revalidate = 60;
@@ -58,13 +59,14 @@ export default async function PublicTeamsPage({ params }: Props) {
     .from("teams")
     .select("id, name, slug, status, logo_url")
     .eq("league_id", league.id)
+    .neq("status", "archived")
     .order("name", { ascending: true });
 
   const teams = (teamsData ?? []) as TeamItem[];
 
   return (
     <main className="w-full">
-      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-0 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <PublicLeagueHeader league={league} />
         <PublicNav leagueSlug={league.slug} />
         <PublicBreadcrumbs
@@ -76,49 +78,39 @@ export default async function PublicTeamsPage({ params }: Props) {
 
         {teams.length === 0 ? (
           <EmptyState
+            tone="inverse"
             title="Sin equipos registrados"
             description="Esta liga aún no tiene equipos públicos disponibles."
           />
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {teams.map((team) => (
-              <Link
-                key={team.id}
-                href={`/liga/${league.slug}/teams/${team.slug}`}
-                className="group flex items-center justify-between rounded-2xl border border-white/10 bg-slate-900/60 p-4 shadow-lg backdrop-blur-xl transition-all duration-300 hover:border-emerald-500/30 hover:bg-slate-900/80 hover:shadow-emerald-950/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
-                    {team.logo_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={team.logo_url}
-                        alt={`Logo de ${team.name}`}
-                        className="h-full w-full object-contain p-0.5"
-                      />
-                    ) : (
-                      <Image
-                        src="/brand/team-placeholder.png"
-                        alt={`Escudo genérico de ${team.name}`}
-                        width={40}
-                        height={40}
-                        className="h-full w-full object-cover"
-                      />
-                    )}
+              <li key={team.id}>
+                <Link
+                  href={`/liga/${league.slug}/teams/${team.slug}`}
+                  className="pub-focus group flex min-h-16 items-center justify-between gap-3 rounded-xl border border-pub-line bg-pub-card p-3 transition-colors duration-150 hover:bg-pub-raised"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <TeamCrest name={team.name} logoUrl={team.logo_url} size="md" />
+                    <span className="truncate font-medium text-pub-ink">{team.name}</span>
                   </div>
-                  <span className="font-semibold text-white group-hover:text-emerald-400 transition-colors truncate">
-                    {team.name}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <StatusBadge variant={team.status === "active" ? "success" : "neutral"}>
-                    {team.status === "active" ? "Activo" : "Inactivo"}
-                  </StatusBadge>
-                  <ChevronRight className="h-4 w-4 text-gray-400 group-hover:text-emerald-400 group-hover:translate-x-0.5 transition-all" />
-                </div>
-              </Link>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {/* Solo se avisa de los estados distintos de activo. */}
+                    {team.status !== "active" ? (
+                      <StatusBadge tone="inverse" variant="neutral">
+                        {TEAM_STATUS_LABELS[team.status]}
+                      </StatusBadge>
+                    ) : null}
+                    <ChevronRight
+                      className="h-5 w-5 text-pub-muted transition-colors duration-150 group-hover:text-pub-ink"
+                      strokeWidth={1.5}
+                      aria-hidden
+                    />
+                  </div>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </section>
     </main>

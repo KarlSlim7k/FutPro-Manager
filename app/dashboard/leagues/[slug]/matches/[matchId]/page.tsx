@@ -15,9 +15,11 @@ import { MatchShareCard } from "@/components/social/match-share-card";
 import { OfflineStatusBanner } from "@/components/offline/offline-status-banner";
 import { PlayerQrScanner } from "@/components/referees/player-qr-scanner";
 import { createClient } from "@/lib/supabase/server";
+import { getMexicoDay } from "@/lib/dates/mexico-time";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { canOfficiateMatch } from "@/lib/permissions/match-permissions";
 import type { League, Match, MatchOfficialRole, Season, Team, Venue } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type MatchDetail = Pick<
@@ -48,10 +50,7 @@ interface MatchDetailPageProps {
 }
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 
 function getVenueLocation(venue: VenueSummary | null) {
@@ -245,7 +244,8 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
 
     if (refereeMembers.length > 0) {
       const refereeProfileIds = refereeMembers.map((m) => m.profile_id);
-      const matchDate = match.scheduled_at.slice(0, 10);
+      // La disponibilidad se guarda por día de México, no por día UTC.
+      const matchDate = getMexicoDay(match.scheduled_at) ?? match.scheduled_at.slice(0, 10);
 
       const [{ data: refereeProfiles }, { data: availabilitiesData }] = await Promise.all([
         supabase

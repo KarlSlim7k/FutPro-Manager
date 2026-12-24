@@ -2,7 +2,6 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
@@ -20,6 +19,10 @@ import type {
   Team,
 } from "@/types/database";
 import type { StatusBadgeVariant } from "@/components/ui/status-badge";
+import {
+  PLAYER_REGISTRATION_STATUS_LABELS,
+  PLAYER_STATUS_LABELS,
+} from "@/lib/labels/status-labels";
 
 export const revalidate = 60;
 
@@ -58,27 +61,12 @@ type TeamItem = Pick<Team, "id" | "name" | "slug">;
 type SeasonItem = Pick<Season, "id" | "name">;
 type EventItem = Pick<MatchEvent, "id" | "event_type" | "minute" | "notes" | "match_id">;
 
-const PLAYER_STATUS_LABELS: Record<PlayerStatus, string> = {
-  active: "Activo",
-  inactive: "Inactivo",
-  injured: "Lesionado",
-  suspended: "Suspendido",
-  retired: "Retirado",
-};
-
 const PLAYER_STATUS_VARIANTS: Record<PlayerStatus, StatusBadgeVariant> = {
   active: "success",
   inactive: "neutral",
   injured: "danger",
   suspended: "warning",
   retired: "neutral",
-};
-
-const REGISTRATION_STATUS_LABELS: Record<PlayerRegistrationStatus, string> = {
-  active: "Activo",
-  inactive: "Inactivo",
-  released: "Liberado",
-  transferred: "Transferido",
 };
 
 const REGISTRATION_STATUS_VARIANTS: Record<PlayerRegistrationStatus, StatusBadgeVariant> = {
@@ -95,8 +83,8 @@ const EVENT_LABELS: Record<MatchEventType, string> = {
   yellow_card: "Tarjeta amarilla",
   red_card: "Tarjeta roja",
   substitution: "Sustitución",
-  penalty_goal: "Gol de penalti",
-  penalty_miss: "Penalti fallado",
+  penalty_goal: "Gol de penal",
+  penalty_miss: "Penal fallado",
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -176,9 +164,12 @@ export default async function PublicPlayerPage({ params }: Props) {
   const seasonsMap = new Map(((seasonsRes.data ?? []) as SeasonItem[]).map((s) => [s.id, s]));
   const events = (eventsRes.data ?? []) as EventItem[];
 
+  const linkClass =
+    "pub-focus inline-flex min-h-11 items-center rounded text-pub-ink transition-colors duration-150 hover:underline";
+
   return (
     <main className="w-full">
-      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-0 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <PublicLeagueHeader league={league} />
         <PublicNav leagueSlug={league.slug} />
         <PublicBreadcrumbs
@@ -190,118 +181,131 @@ export default async function PublicPlayerPage({ params }: Props) {
         />
 
         {/* Perfil */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <h2 className="text-xl font-bold text-white">{player.full_name}</h2>
-              <StatusBadge variant={PLAYER_STATUS_VARIANTS[player.status]}>
-                {PLAYER_STATUS_LABELS[player.status]}
-              </StatusBadge>
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 pt-4">
+        <section
+          aria-label={`Jugador ${player.full_name}`}
+          className="rounded-2xl border border-pub-line bg-pub-card p-5 sm:p-6"
+        >
+          <div className="flex items-center gap-4 sm:gap-5">
             {player.photo_url ? (
-              <div className="sm:col-span-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={player.photo_url}
-                  alt={`Foto de ${player.full_name}`}
-                  className="h-24 w-24 rounded-xl border border-white/10 bg-white/5 object-cover"
-                />
-              </div>
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={player.photo_url}
+                alt={`Foto de ${player.full_name}`}
+                className="h-16 w-16 shrink-0 rounded-xl border border-pub-line bg-pub-raised object-cover sm:h-20 sm:w-20"
+              />
             ) : null}
-            <div>
-              <Eyebrow className="text-emerald-400">Posición</Eyebrow>
-              <p className="mt-1 text-sm text-gray-200">
-                {player.preferred_position ?? "No definida"}
-              </p>
+            <div className="min-w-0">
+              <h2 className="break-words font-display text-3xl font-semibold text-pub-ink sm:text-4xl">
+                {player.full_name}
+              </h2>
+              <dl className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-pub-soft">
+                <div className="flex gap-1.5">
+                  <dt className="text-pub-muted">Posición</dt>
+                  <dd>{player.preferred_position ?? "No definida"}</dd>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <dt className="text-pub-muted">Estado</dt>
+                  <dd>
+                    {/* Solo se avisa con insignia de lo distinto de activo. */}
+                    {player.status === "active" ? (
+                      PLAYER_STATUS_LABELS[player.status]
+                    ) : (
+                      <StatusBadge tone="inverse" variant={PLAYER_STATUS_VARIANTS[player.status]}>
+                        {PLAYER_STATUS_LABELS[player.status]}
+                      </StatusBadge>
+                    )}
+                  </dd>
+                </div>
+              </dl>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Registros */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-3">
-            <h2 className="text-base font-bold text-white">Historial de equipos</h2>
-          </div>
-          <div className="pt-3">
-            {registrations.length === 0 ? (
-              <EmptyState
-                title="Sin registros"
-                description="No hay registros de plantillas disponibles para este jugador."
-              />
-            ) : (
-              <div className="divide-y divide-white/10">
-                {registrations.map((r) => {
-                  const team = teamsMap.get(r.team_id);
-                  const season = seasonsMap.get(r.season_id);
-                  return (
-                    <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3.5">
-                      <div className="space-y-0.5">
-                        {team?.slug ? (
-                          <Link
-                            href={`/liga/${league.slug}/teams/${team.slug}`}
-                            className="text-sm font-semibold text-emerald-400 hover:text-emerald-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                          >
-                            {team.name}
-                          </Link>
-                        ) : (
-                          <p className="text-sm font-semibold text-white">
-                            {team?.name ?? "No disponible"}
-                          </p>
-                        )}
-                        <p className="text-xs text-gray-400">
-                          {season?.name ?? "Temporada no disponible"}
-                          {r.jersey_number != null ? ` · #${r.jersey_number}` : ""}
-                        </p>
-                      </div>
-                      <StatusBadge variant={REGISTRATION_STATUS_VARIANTS[r.status]}>
-                        {REGISTRATION_STATUS_LABELS[r.status]}
-                      </StatusBadge>
+        <section aria-labelledby="historial-equipos">
+          <h2 id="historial-equipos" className="mb-3 font-display text-xl font-medium text-pub-ink">
+            Historial de equipos
+          </h2>
+          {registrations.length === 0 ? (
+            <EmptyState
+              tone="inverse"
+              title="Sin registros"
+              description="No hay registros de plantillas disponibles para este jugador."
+            />
+          ) : (
+            <ul className="divide-y divide-pub-line rounded-xl border border-pub-line bg-pub-card">
+              {registrations.map((r) => {
+                const team = teamsMap.get(r.team_id);
+                const season = seasonsMap.get(r.season_id);
+                return (
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+                    <div>
+                      {team?.slug ? (
+                        <Link href={`/liga/${league.slug}/teams/${team.slug}`} className={`${linkClass} font-medium`}>
+                          {team.name}
+                        </Link>
+                      ) : (
+                        <p className="py-3 font-medium text-pub-ink">{team?.name ?? "No disponible"}</p>
+                      )}
+                      <p className="-mt-2 pb-2 text-sm text-pub-soft">
+                        {season?.name ?? "Temporada no disponible"}
+                        {r.jersey_number != null ? (
+                          <>
+                            <span aria-hidden="true" className="text-pub-muted">
+                              {" · "}
+                            </span>
+                            <span className="tabular-nums">#{r.jersey_number}</span>
+                          </>
+                        ) : null}
+                      </p>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
+                    {r.status === "active" ? (
+                      <span className="text-sm text-pub-soft">{PLAYER_REGISTRATION_STATUS_LABELS[r.status]}</span>
+                    ) : (
+                      <StatusBadge tone="inverse" variant={REGISTRATION_STATUS_VARIANTS[r.status]}>
+                        {PLAYER_REGISTRATION_STATUS_LABELS[r.status]}
+                      </StatusBadge>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
 
         {/* Eventos */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-3">
-            <h2 className="text-base font-bold text-white">Eventos recientes</h2>
-          </div>
-          <div className="pt-3">
-            {events.length === 0 ? (
-              <EmptyState
-                title="Sin eventos"
-                description="No hay eventos disponibles para este jugador."
-              />
-            ) : (
-              <div className="divide-y divide-white/10">
-                {events.map((e) => (
-                  <div key={e.id} className="flex items-center gap-3 py-3 text-sm">
-                    <span className="w-8 shrink-0 text-xs font-mono font-bold text-emerald-400">
-                      {e.minute}&apos;
-                    </span>
-                    <span className="flex-1 text-gray-200">
-                      {EVENT_LABELS[e.event_type] ?? e.event_type}
-                      {e.notes ? (
-                        <span className="ml-1 text-gray-400">· {e.notes}</span>
-                      ) : null}
-                    </span>
-                    <Link
-                      href={`/liga/${league.slug}/matches/${e.match_id}`}
-                      className="shrink-0 text-xs font-medium text-emerald-400 hover:text-emerald-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      Ver partido
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        <section aria-labelledby="eventos-jugador">
+          <h2 id="eventos-jugador" className="mb-3 font-display text-xl font-medium text-pub-ink">
+            Eventos recientes
+          </h2>
+          {events.length === 0 ? (
+            <EmptyState
+              tone="inverse"
+              title="Sin eventos"
+              description="No hay eventos disponibles para este jugador."
+            />
+          ) : (
+            <ul className="divide-y divide-pub-line rounded-xl border border-pub-line bg-pub-card">
+              {events.map((e) => (
+                <li key={e.id} className="flex items-center gap-3 px-4 py-1 text-sm">
+                  <span className="w-10 shrink-0 font-display text-base font-medium tabular-nums text-pub-soft">
+                    {e.minute}&apos;
+                  </span>
+                  <span className="min-w-0 flex-1 text-pub-ink">
+                    {EVENT_LABELS[e.event_type] ?? e.event_type}
+                    {e.notes ? <span className="ml-1 text-pub-muted">· {e.notes}</span> : null}
+                  </span>
+                  <Link
+                    href={`/liga/${league.slug}/matches/${e.match_id}`}
+                    className="pub-focus inline-flex min-h-11 shrink-0 items-center rounded text-pub-soft transition-colors duration-150 hover:text-pub-ink hover:underline"
+                  >
+                    Ver partido
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </section>
     </main>
   );

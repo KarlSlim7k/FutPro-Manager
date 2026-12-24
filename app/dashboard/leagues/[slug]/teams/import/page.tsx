@@ -2,7 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
+import { PlanLimitPaywall } from "@/components/billing/plan-limit-paywall";
 import { CsvUploader } from "@/components/csv/csv-uploader";
+import { verifyTeamCreationLimit } from "@/lib/billing/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { importTeamsCsvAction } from "./actions";
@@ -47,6 +49,8 @@ export default async function ImportTeamsPage({ params }: ImportTeamsPageProps) 
     redirect(`/dashboard/leagues/${slug}/teams`);
   }
 
+  const planLimit = await verifyTeamCreationLimit(supabase, league.id);
+
   const handleImport = async (content: string) => {
     "use server";
     return importTeamsCsvAction(slug, content);
@@ -68,13 +72,17 @@ export default async function ImportTeamsPage({ params }: ImportTeamsPageProps) 
         }
       />
 
-      <CsvUploader
-        title="Archivo de Equipos"
-        description="Sube un archivo delimitado por comas con las columnas: nombre, fundacion, color_primario, color_secundario, estado."
-        templateFileName={`plantilla-equipos-${slug}.csv`}
-        templateCsvContent={TEAM_CSV_TEMPLATE}
-        onImport={handleImport}
-      />
+      {planLimit.allowed ? (
+        <CsvUploader
+          title="Archivo de Equipos"
+          description="Sube un archivo delimitado por comas con las columnas: nombre, fundacion, color_primario, color_secundario, estado."
+          templateFileName={`plantilla-equipos-${slug}.csv`}
+          templateCsvContent={TEAM_CSV_TEMPLATE}
+          onImport={handleImport}
+        />
+      ) : (
+        <PlanLimitPaywall item="más equipos" check={planLimit} />
+      )}
     </div>
   );
 }

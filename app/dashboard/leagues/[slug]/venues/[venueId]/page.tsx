@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TextLink } from "@/components/ui/text-link";
 import { createClient } from "@/lib/supabase/server";
 import type { League, Venue } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type VenueDetail = Pick<
@@ -18,10 +19,7 @@ interface VenueDetailPageProps {
 }
 
 function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function VenueDetailPage({ params }: VenueDetailPageProps) {

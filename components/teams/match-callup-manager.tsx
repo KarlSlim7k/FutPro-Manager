@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Users, Copy, Check } from "lucide-react";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 export type CallupPlayer = {
   id: string;
@@ -79,7 +80,7 @@ export function MatchCallupManager({
   const handleCopyWhatsApp = () => {
     if (!selectedMatch) return;
 
-    const dateFormatted = new Date(selectedMatch.scheduledAt).toLocaleString("es-MX", {
+    const dateFormatted = formatInstant(selectedMatch.scheduledAt, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -165,7 +166,7 @@ _FutPro Manager · Sistema de Gestión de Clubes_`;
                 {upcomingMatches.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.roundName} vs {m.opponentName} ({m.isHome ? "Local" : "Visita"}) -{" "}
-                    {new Date(m.scheduledAt).toLocaleDateString("es-MX", {
+                    {formatInstant(m.scheduledAt, {
                       day: "numeric",
                       month: "short",
                     })}

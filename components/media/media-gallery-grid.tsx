@@ -5,6 +5,7 @@ import Image from "next/image";
 import { resolveCdnMediaUrl } from "@/lib/media/upload-media";
 import { deleteMediaUploadAction } from "@/app/dashboard/leagues/[slug]/media/actions";
 import type { MediaUpload } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 interface MediaGalleryGridProps {
   leagueSlug: string;
@@ -64,9 +65,7 @@ export function MediaGalleryGrid({ leagueSlug, uploads, canManage }: MediaGaller
   }
 
   function formatDate(isoString: string) {
-    return new Intl.DateTimeFormat("es-MX", { dateStyle: "short", timeStyle: "short" }).format(
-      new Date(isoString)
-    );
+    return formatInstant(isoString, { dateStyle: "short", timeStyle: "short" });
   }
 
   return (

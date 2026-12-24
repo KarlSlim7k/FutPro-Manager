@@ -13,6 +13,7 @@ import { RefereePayoutSummary } from "@/components/referees/referee-payout-summa
 import { calculateRefereeEarnings } from "@/lib/referees/referee-fees";
 import { createClient } from "@/lib/supabase/server";
 import type { League, MatchStatus, RefereeAvailability } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueItem = Pick<League, "id" | "name" | "slug" | "status">;
 
@@ -32,10 +33,7 @@ interface AssignedMatchItem {
 }
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function MatchesHubPage() {

@@ -1,7 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PublicRankTable, type PublicRankColumn } from "@/components/stats/public-rank-table";
+import { StatsAvatar } from "@/components/stats/stats-avatar";
 import type { TopScorerItem } from "@/lib/stats/get-season-stats";
 
 interface TopScorersTableProps {
@@ -9,6 +12,100 @@ interface TopScorersTableProps {
   leagueSlug: string;
   basePath?: string;
   theme?: "light" | "dark";
+}
+
+const linkClass =
+  "pub-focus rounded-sm underline-offset-4 transition-colors duration-150 hover:underline";
+
+function PublicTopScorers({
+  scorers,
+  leagueSlug,
+  basePath,
+}: {
+  scorers: TopScorerItem[];
+  leagueSlug: string;
+  basePath: string;
+}) {
+  const columns: PublicRankColumn<TopScorerItem>[] = [
+    {
+      id: "rank",
+      header: "#",
+      width: "w-10",
+      cell: (_row, index) => <span className="text-pub-muted">{index + 1}</span>,
+    },
+    {
+      id: "player",
+      header: "Jugador",
+      cell: (scorer) => (
+        <span className="flex items-center gap-3">
+          <StatsAvatar src={scorer.playerPhoto} name={scorer.playerName} />
+          <span className="min-w-0">
+            <Link
+              href={`${basePath}/${leagueSlug}/players/${scorer.playerId}`}
+              className={`${linkClass} block font-medium text-pub-ink`}
+            >
+              {scorer.playerName}
+            </Link>
+            <span className="block text-xs text-pub-muted sm:hidden">
+              {scorer.teamName}
+              {scorer.penaltyGoals > 0 ? ` · ${scorer.penaltyGoals} de penal` : ""}
+            </span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "team",
+      header: "Equipo",
+      mobile: false,
+      cell: (scorer) =>
+        scorer.teamSlug ? (
+          <Link href={`${basePath}/${leagueSlug}/teams/${scorer.teamSlug}`} className={linkClass}>
+            {scorer.teamName}
+          </Link>
+        ) : (
+          scorer.teamName
+        ),
+    },
+    {
+      id: "open-play",
+      header: "Jugada",
+      title: "Goles de jugada",
+      align: "end",
+      mobile: false,
+      width: "w-24",
+      cell: (scorer) => scorer.goals,
+    },
+    {
+      id: "penalty",
+      header: "Penal",
+      title: "Goles de penal",
+      align: "end",
+      mobile: false,
+      width: "w-24",
+      cell: (scorer) => scorer.penaltyGoals,
+    },
+    {
+      id: "total",
+      header: "Goles",
+      title: "Total de goles",
+      align: "end",
+      highlight: true,
+      width: "w-20",
+      cell: (scorer, index) => (
+        <span className={index === 0 ? "text-pub-accent" : undefined}>{scorer.totalGoals}</span>
+      ),
+    },
+  ];
+
+  return (
+    <PublicRankTable
+      caption="Goleo individual"
+      rows={scorers}
+      getKey={(scorer) => scorer.playerId}
+      columns={columns}
+    />
+  );
 }
 
 export function TopScorersTable({
@@ -22,10 +119,16 @@ export function TopScorersTable({
   if (scorers.length === 0) {
     return (
       <EmptyState
+        tone={isDark ? "inverse" : "default"}
+        className={isDark ? "border-0 bg-transparent p-0 sm:p-0" : undefined}
         title="Sin goles registrados"
         description="Aún no se han registrado goles en los partidos de esta temporada."
       />
     );
+  }
+
+  if (isDark) {
+    return <PublicTopScorers scorers={scorers} leagueSlug={leagueSlug} basePath={basePath} />;
   }
 
   return (
@@ -35,25 +138,21 @@ export function TopScorersTable({
         {scorers.map((scorer, index) => (
           <div
             key={scorer.playerId}
-            className={`flex items-center justify-between rounded-xl border p-3 shadow-sm ${
-              isDark ? "border-white/10 bg-white/5 text-white" : "border-gray-200 bg-white shadow-xs"
-            }`}
+            className="flex items-center justify-between rounded-xl border p-3 shadow-sm border-gray-200 bg-white shadow-xs"
           >
             <div className="flex items-center gap-3">
               <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
                 index === 0
-                  ? isDark ? "bg-amber-500/20 text-amber-300" : "bg-amber-100 text-amber-800"
+                  ? "bg-amber-100 text-amber-800"
                   : index === 1
-                  ? isDark ? "bg-slate-700/50 text-slate-200" : "bg-slate-100 text-slate-700"
+                  ? "bg-slate-100 text-slate-700"
                   : index === 2
-                  ? isDark ? "bg-orange-500/20 text-orange-300" : "bg-orange-100 text-orange-800"
-                  : isDark ? "bg-white/10 text-gray-400" : "bg-gray-50 text-gray-600"
+                  ? "bg-orange-100 text-orange-800"
+                  : "bg-gray-50 text-gray-600"
               }`}>
                 {index + 1}
               </span>
-              <div className={`relative h-9 w-9 overflow-hidden rounded-full border shrink-0 ${
-                isDark ? "bg-slate-800 border-white/10" : "bg-gray-100 border-gray-200"
-              }`}>
+              <div className="relative h-9 w-9 overflow-hidden rounded-full border shrink-0 bg-gray-100 border-gray-200">
                 {scorer.playerPhoto ? (
                   <Image
                     src={scorer.playerPhoto}
@@ -62,9 +161,7 @@ export function TopScorersTable({
                     className="object-cover"
                   />
                 ) : (
-                  <div className={`flex h-full w-full items-center justify-center text-xs font-semibold ${
-                    isDark ? "text-gray-400" : "text-gray-500"
-                  }`}>
+                  <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-gray-500">
                     {scorer.playerName.charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -72,15 +169,15 @@ export function TopScorersTable({
               <div className="min-w-0">
                 <TextLink
                   href={`${basePath}/${leagueSlug}/players/${scorer.playerId}`}
-                  className={`truncate font-medium block ${isDark ? "text-white hover:text-emerald-400" : "text-gray-900"}`}
+                  className="truncate font-medium block text-gray-900"
                 >
                   {scorer.playerName}
                 </TextLink>
-                <div className={`flex items-center gap-1.5 text-xs truncate ${isDark ? "text-gray-400" : "text-gray-500"}`}>
+                <div className="flex items-center gap-1.5 text-xs truncate text-gray-500">
                   {scorer.teamSlug ? (
                     <TextLink
                       href={`${basePath}/${leagueSlug}/teams/${scorer.teamSlug}`}
-                      className={isDark ? "text-gray-400 hover:text-white" : "text-gray-500 hover:text-gray-700"}
+                      className="text-gray-500 hover:text-gray-700"
                     >
                       {scorer.teamName}
                     </TextLink>
@@ -88,16 +185,16 @@ export function TopScorersTable({
                     <span>{scorer.teamName}</span>
                   )}
                   {scorer.penaltyGoals > 0 && (
-                    <span className={isDark ? "text-gray-500" : "text-gray-400"}>({scorer.penaltyGoals} pen.)</span>
+                    <span className="text-gray-400">({scorer.penaltyGoals} pen.)</span>
                   )}
                 </div>
               </div>
             </div>
             <div className="text-right pl-2">
-              <span className={`text-lg font-black ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>
+              <span className="text-lg font-black text-emerald-600">
                 {scorer.totalGoals}
               </span>
-              <span className={`block text-[10px] uppercase tracking-wider ${isDark ? "text-gray-400" : "text-gray-400"}`}>
+              <span className="block text-[10px] uppercase tracking-wider text-gray-400">
                 Goles
               </span>
             </div>
@@ -106,55 +203,49 @@ export function TopScorersTable({
       </div>
 
       {/* Vista Desktop Table */}
-      <div className={`hidden overflow-x-auto rounded-xl border md:block ${
-        isDark ? "border-white/10 bg-slate-900/40" : "border-gray-200"
-      }`}>
-        <table className={`min-w-full divide-y text-sm ${
-          isDark ? "divide-white/10 bg-transparent text-gray-200" : "divide-gray-200 bg-white"
-        }`}>
-          <thead className={isDark ? "bg-white/5 text-gray-400" : "bg-gray-50 text-gray-500"}>
+      <div className="hidden overflow-x-auto rounded-xl border md:block border-gray-200">
+        <table className="min-w-full divide-y text-sm divide-gray-200 bg-white">
+          <thead className="bg-gray-50 text-gray-500">
             <tr className="text-left">
               <th scope="col" className="px-4 py-3 w-12 text-center">
-                <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>#</Eyebrow>
+                <Eyebrow as="span">#</Eyebrow>
               </th>
               <th scope="col" className="px-4 py-3">
-                <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>Jugador</Eyebrow>
+                <Eyebrow as="span">Jugador</Eyebrow>
               </th>
               <th scope="col" className="px-4 py-3">
-                <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>Equipo</Eyebrow>
+                <Eyebrow as="span">Equipo</Eyebrow>
               </th>
               <th scope="col" className="px-4 py-3 text-center" title="Goles de jugada">
-                <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>Jugada</Eyebrow>
+                <Eyebrow as="span">Jugada</Eyebrow>
               </th>
               <th scope="col" className="px-4 py-3 text-center" title="Goles de penal">
-                <Eyebrow as="span" className={isDark ? "text-gray-400" : undefined}>Penal</Eyebrow>
+                <Eyebrow as="span">Penal</Eyebrow>
               </th>
               <th scope="col" className="px-4 py-3 text-center" title="Total de goles">
-                <Eyebrow as="span" className={`font-bold ${isDark ? "text-emerald-400" : "text-gray-900"}`}>Total Goles</Eyebrow>
+                <Eyebrow as="span" className="font-bold text-gray-900">Total Goles</Eyebrow>
               </th>
             </tr>
           </thead>
-          <tbody className={`divide-y ${isDark ? "divide-white/5 text-gray-300" : "divide-gray-100 text-gray-700"}`}>
+          <tbody className="divide-y divide-gray-100 text-gray-700">
             {scorers.map((scorer, index) => (
-              <tr key={scorer.playerId} className={`transition ${isDark ? "hover:bg-white/5" : "hover:bg-gray-50"}`}>
+              <tr key={scorer.playerId} className="transition hover:bg-gray-50">
                 <td className="px-4 py-3 text-center font-medium">
                   <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
                     index === 0
-                      ? isDark ? "bg-amber-500/20 text-amber-300" : "bg-amber-100 text-amber-800"
+                      ? "bg-amber-100 text-amber-800"
                       : index === 1
-                      ? isDark ? "bg-slate-700/50 text-slate-200" : "bg-slate-100 text-slate-700"
+                      ? "bg-slate-100 text-slate-700"
                       : index === 2
-                      ? isDark ? "bg-orange-500/20 text-orange-300" : "bg-orange-100 text-orange-800"
-                      : isDark ? "text-gray-400" : "text-gray-500"
+                      ? "bg-orange-100 text-orange-800"
+                      : "text-gray-500"
                   }`}>
                     {index + 1}
                   </span>
                 </td>
-                <td className={`px-4 py-3 font-medium ${isDark ? "text-white" : "text-gray-900"}`}>
+                <td className="px-4 py-3 font-medium text-gray-900">
                   <div className="flex items-center gap-3">
-                    <div className={`relative h-8 w-8 overflow-hidden rounded-full border shrink-0 ${
-                      isDark ? "bg-slate-800 border-white/10" : "bg-gray-100 border-gray-200"
-                    }`}>
+                    <div className="relative h-8 w-8 overflow-hidden rounded-full border shrink-0 bg-gray-100 border-gray-200">
                       {scorer.playerPhoto ? (
                         <Image
                           src={scorer.playerPhoto}
@@ -163,36 +254,28 @@ export function TopScorersTable({
                           className="object-cover"
                         />
                       ) : (
-                        <div className={`flex h-full w-full items-center justify-center text-xs font-semibold ${
-                          isDark ? "text-gray-400" : "text-gray-500"
-                        }`}>
+                        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-gray-500">
                           {scorer.playerName.charAt(0).toUpperCase()}
                         </div>
                       )}
                     </div>
-                    <TextLink
-                      href={`${basePath}/${leagueSlug}/players/${scorer.playerId}`}
-                      className={isDark ? "text-white hover:text-emerald-400 font-medium" : undefined}
-                    >
+                    <TextLink href={`${basePath}/${leagueSlug}/players/${scorer.playerId}`}>
                       {scorer.playerName}
                     </TextLink>
                   </div>
                 </td>
-                <td className={`px-4 py-3 ${isDark ? "text-gray-300" : "text-gray-600"}`}>
+                <td className="px-4 py-3 text-gray-600">
                   {scorer.teamSlug ? (
-                    <TextLink
-                      href={`${basePath}/${leagueSlug}/teams/${scorer.teamSlug}`}
-                      className={isDark ? "text-gray-300 hover:text-emerald-400" : undefined}
-                    >
+                    <TextLink href={`${basePath}/${leagueSlug}/teams/${scorer.teamSlug}`}>
                       {scorer.teamName}
                     </TextLink>
                   ) : (
                     scorer.teamName
                   )}
                 </td>
-                <td className={`px-4 py-3 text-center ${isDark ? "text-gray-400" : "text-gray-500"}`}>{scorer.goals}</td>
-                <td className={`px-4 py-3 text-center ${isDark ? "text-gray-400" : "text-gray-500"}`}>{scorer.penaltyGoals}</td>
-                <td className={`px-4 py-3 text-center font-extrabold text-base ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>
+                <td className="px-4 py-3 text-center text-gray-500">{scorer.goals}</td>
+                <td className="px-4 py-3 text-center text-gray-500">{scorer.penaltyGoals}</td>
+                <td className="px-4 py-3 text-center font-extrabold text-base text-emerald-600">
                   {scorer.totalGoals}
                 </td>
               </tr>

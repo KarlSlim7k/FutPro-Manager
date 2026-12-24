@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
+import { PublicAnalytics } from "@/components/analytics/public-analytics";
 import { CookieBanner } from "@/components/privacy/cookie-banner";
 import { GlobalSearchModal } from "@/components/search/global-search-modal";
 import "./globals.css";
@@ -8,6 +9,13 @@ const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
+});
+
+// Solo para titulares y marcadores de las pantallas públicas (clase font-display).
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-bricolage",
 });
 
 export const viewport: Viewport = {
@@ -64,11 +72,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" className={inter.variable}>
+    <html lang="es" className={`${inter.variable} ${bricolage.variable}`}>
       <body className={`${inter.className} bg-gray-50 text-gray-900 antialiased`}>
         {children}
         <CookieBanner />
         <GlobalSearchModal />
+        {/* Solo en producción: las vistas previas y el entorno local no cuentan visitas. */}
+        {process.env.VERCEL_ENV === "production" ? <PublicAnalytics /> : null}
       </body>
     </html>
   );

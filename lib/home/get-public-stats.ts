@@ -11,7 +11,7 @@ export async function getPublicStats(supabase: SupabaseClient): Promise<Omit<Hom
     supabase.from("leagues").select("id", { count: "exact", head: true })
       .eq("is_public", true).eq("status", "active"),
     supabase.from("teams").select("id, leagues!inner(id)", { count: "exact", head: true })
-      .eq("leagues.is_public", true).eq("leagues.status", "active"),
+      .eq("leagues.is_public", true).eq("leagues.status", "active").neq("status", "archived"),
     supabase.from("matches").select("id, leagues!inner(id)", { count: "exact", head: true })
       .eq("leagues.is_public", true).eq("leagues.status", "active").eq("status", "completed"),
   ]);

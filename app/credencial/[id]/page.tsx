@@ -1,7 +1,9 @@
 
-import { CheckCircle2, AlertOctagon } from "lucide-react";
+import { CheckCircle2, OctagonAlert } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { generatePlayerQrSvg } from "@/lib/id-card/player-id-token";
+import { BrandLockup } from "@/components/ui/brand-icon";
+import { PublicShell } from "@/components/public/public-shell";
 import { PlayerCredentialCard } from "@/components/id-card/player-credential-card";
 import type { Player, Team, Season, League, PlayerTeamRegistration } from "@/types/database";
 
@@ -65,15 +67,18 @@ export default async function CredentialVerificationPage({ params }: CredentialP
 
   if (regError || !registration) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-zinc-950 px-4 text-zinc-100">
-        <div className="max-w-md w-full rounded-2xl border border-red-800 bg-red-950/40 p-6 text-center shadow-xl">
-          <AlertOctagon className="h-12 w-12 text-red-400 mx-auto mb-3" />
-          <h1 className="text-xl font-bold text-white">Credencial No Válida</h1>
-          <p className="text-sm text-red-200/90 mt-2">
-            El código o folio escaneado no corresponde a ningún registro oficial activo en FutPro Manager.
-          </p>
-        </div>
-      </div>
+      <PublicShell footer={false}>
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 px-4 py-12">
+          <BrandLockup className="self-start" />
+          <div className="w-full rounded-2xl border border-pub-line bg-pub-card p-6 text-center">
+            <OctagonAlert className="mx-auto mb-3 h-10 w-10 text-pub-bad" strokeWidth={1.5} aria-hidden />
+            <h1 className="font-display text-2xl font-medium text-pub-ink">Credencial no válida</h1>
+            <p className="mt-2 text-sm leading-6 text-pub-soft">
+              El código o folio escaneado no corresponde a ningún registro oficial activo en FutPro Manager.
+            </p>
+          </div>
+        </main>
+      </PublicShell>
     );
   }
 
@@ -92,54 +97,54 @@ export default async function CredentialVerificationPage({ params }: CredentialP
   const folioNumber = `FUT-${registration.id.slice(0, 8).toUpperCase()}`;
 
   return (
-    <div className="min-h-screen bg-zinc-950 py-12 px-4 text-zinc-100 flex flex-col items-center justify-center">
-      <div className="w-full max-w-md space-y-6">
-        {/* Anti-fraud live verification indicator */}
-        <div
-          className={`rounded-xl p-4 border text-center ${
-            !isSuspended
-              ? "bg-emerald-950/60 border-emerald-500/50 text-emerald-200"
-              : "bg-red-950/60 border-red-500/50 text-red-200"
-          }`}
-        >
-          <div className="flex items-center justify-center gap-2">
-            {!isSuspended ? (
-              <>
-                <CheckCircle2 className="h-6 w-6 text-emerald-400" />
-                <span className="font-black text-lg tracking-wide uppercase">
-                  ✓ Habilitado para Jugar
-                </span>
-              </>
-            ) : (
-              <>
-                <AlertOctagon className="h-6 w-6 text-red-400" />
-                <span className="font-black text-lg tracking-wide uppercase">
-                  ⛔ Inhabilitado / Suspendido
-                </span>
-              </>
-            )}
+    <PublicShell footer={false}>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
+        <div className="space-y-6">
+          <div className="print:hidden">
+            <BrandLockup />
           </div>
-          <p className="text-xs mt-1 text-zinc-400">
-            Verificado en tiempo real con el servidor de la liga.
-          </p>
-        </div>
 
-        {/* Digital ID Card */}
-        <PlayerCredentialCard
-          leagueName={league.name}
-          seasonName={season.name}
-          playerName={player.full_name}
-          playerPhotoUrl={player.photo_url}
-          teamName={team.name}
-          teamLogoUrl={team.logo_url}
-          jerseyNumber={registration.jersey_number}
-          position={player.preferred_position}
-          dominantFoot={player.dominant_foot}
-          status={displayStatus}
-          qrSvg={qrSvg}
-          folioNumber={folioNumber}
-        />
-      </div>
-    </div>
+          {/* Indicador de verificación en vivo (anti fraude) */}
+          <div className="rounded-2xl border border-pub-line bg-pub-card p-4 text-center">
+            <h1
+              className={`flex items-center justify-center gap-2 font-display text-xl font-medium ${
+                !isSuspended ? "text-pub-accent" : "text-pub-bad"
+              }`}
+            >
+              {!isSuspended ? (
+                <>
+                  <CheckCircle2 className="h-6 w-6" strokeWidth={1.5} aria-hidden />
+                  <span>Habilitado para jugar</span>
+                </>
+              ) : (
+                <>
+                  <OctagonAlert className="h-6 w-6" strokeWidth={1.5} aria-hidden />
+                  <span>Inhabilitado / suspendido</span>
+                </>
+              )}
+            </h1>
+            <p className="mt-1 text-sm text-pub-muted">
+              Verificado en tiempo real con el servidor de la liga.
+            </p>
+          </div>
+
+          {/* Credencial digital */}
+          <PlayerCredentialCard
+            leagueName={league.name}
+            seasonName={season.name}
+            playerName={player.full_name}
+            playerPhotoUrl={player.photo_url}
+            teamName={team.name}
+            teamLogoUrl={team.logo_url}
+            jerseyNumber={registration.jersey_number}
+            position={player.preferred_position}
+            dominantFoot={player.dominant_foot}
+            status={displayStatus}
+            qrSvg={qrSvg}
+            folioNumber={folioNumber}
+          />
+        </div>
+      </main>
+    </PublicShell>
   );
 }

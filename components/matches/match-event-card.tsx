@@ -1,12 +1,10 @@
 import { MatchEventTypeBadge } from "@/components/matches/match-event-type-badge";
 import { DeleteMatchEventButton } from "./delete-match-event-button";
 import type { MatchEvent } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 interface MatchEventCardProps {

@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 export interface StandingsRecalcEntry {
   id: string;
@@ -9,10 +10,7 @@ export interface StandingsRecalcEntry {
 }
 
 function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function actionLabel(action: string): string {

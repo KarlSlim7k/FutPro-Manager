@@ -17,7 +17,7 @@ export function CreatePlanForm() {
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="plan-slug" className="text-xs font-medium text-gray-500">Slug</label>
-        <input id="plan-slug" name="slug" type="text" required placeholder="plan-pro" disabled={isPending}
+        <input id="plan-slug" name="slug" type="text" required placeholder="pro" disabled={isPending}
           className="rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-700" />
       </div>
       <div className="flex flex-col gap-1">

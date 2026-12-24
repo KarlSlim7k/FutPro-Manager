@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Upload } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
+import { PlanLimitPaywall } from "@/components/billing/plan-limit-paywall";
 import { CreateTeamForm } from "@/components/teams/create-team-form";
 import { TeamCard } from "@/components/teams/team-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormSectionCard } from "@/components/ui/form-section-card";
 import { PageHeader } from "@/components/ui/page-header";
+import { verifyTeamCreationLimit } from "@/lib/billing/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions, canManageTeam } from "@/lib/permissions/league-permissions";
 import type { League, Team } from "@/types/database";
@@ -66,6 +68,11 @@ export default async function LeagueTeamsPage({ params }: LeagueTeamsPageProps) 
 
   const teams = (teamData ?? []) as TeamListItem[];
 
+  const planLimit = permissions.canManageLeague
+    ? await verifyTeamCreationLimit(supabase, league.id)
+    : null;
+  const isAtTeamLimit = planLimit !== null && !planLimit.allowed;
+
   return (
     <section className="space-y-6">
       <PageHeader
@@ -79,7 +86,7 @@ export default async function LeagueTeamsPage({ params }: LeagueTeamsPageProps) 
           </>
         }
         action={
-          permissions.canManageCatalog ? (
+          permissions.canManageCatalog && !isAtTeamLimit ? (
             <Link
               href={`/dashboard/leagues/${league.slug}/teams/import`}
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/40 bg-emerald-950/30 px-3 py-1.5 text-xs font-medium text-emerald-400 transition-colors hover:bg-emerald-800/40 hover:text-white"
@@ -91,7 +98,9 @@ export default async function LeagueTeamsPage({ params }: LeagueTeamsPageProps) 
         }
       />
 
-      {permissions.canManageCatalog ? (
+      {permissions.canManageCatalog && isAtTeamLimit ? (
+        <PlanLimitPaywall item="más equipos" check={planLimit} />
+      ) : permissions.canManageCatalog ? (
         <FormSectionCard title="Nuevo equipo">
           <CreateTeamForm leagueSlug={league.slug} />
         </FormSectionCard>

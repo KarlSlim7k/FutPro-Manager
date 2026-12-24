@@ -1,0 +1,83 @@
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { formatGoalDifference, PublicStandingsTable } from "./public-standings-table";
+import { StandingsTableView } from "./standings-table-view";
+import type { StandingRowViewModel } from "./types";
+
+function row(overrides: Partial<StandingRowViewModel> & { team_id: string; name: string }): StandingRowViewModel {
+  const { name, ...rest } = overrides;
+  return {
+    id: `s-${rest.team_id}`,
+    played: 10,
+    won: 6,
+    drawn: 2,
+    lost: 2,
+    goals_for: 20,
+    goals_against: 10,
+    goal_difference: 10,
+    points: 20,
+    team: { id: rest.team_id, name, slug: name.toLowerCase() },
+    form: ["W", "D", "L"],
+    ...rest,
+  };
+}
+
+const rows = [
+  row({ team_id: "a", name: "Everton", points: 82, goal_difference: 55 }),
+  row({ team_id: "b", name: "Coyotes", points: 50, goal_difference: -33 }),
+  row({ team_id: "c", name: "Vaper", played: 0, points: 0, goal_difference: 0, form: [] }),
+];
+
+describe("formatGoalDifference", () => {
+  it("shows an explicit sign", () => {
+    expect(formatGoalDifference(55)).toBe("+55");
+    expect(formatGoalDifference(-33)).toBe("\u221233");
+    expect(formatGoalDifference(0)).toBe("0");
+  });
+});
+
+describe("PublicStandingsTable", () => {
+  const html = renderToString(<PublicStandingsTable rows={rows} leagueSlug="liga" />);
+
+  it("renders one compact <details> per team on mobile", () => {
+    expect(html.match(/<details/g)).toHaveLength(rows.length);
+    expect(html).toContain("Ver equipo");
+  });
+
+  it("renders a desktop table with the key columns", () => {
+    expect(html).toContain("<table");
+    for (const header of ["PJ", "DG", "Pts", "Racha"]) {
+      expect(html).toContain(`>${header}<`);
+    }
+    expect(html).toContain("+55");
+    expect(html).toContain("\u221233");
+  });
+
+  it("does not use the old per-team card, mono numbers or bold weights", () => {
+    expect(html).not.toMatch(/font-(bold|black|extrabold)/);
+    expect(html).not.toMatch(/font-mono/);
+    expect(html).not.toMatch(/uppercase/);
+  });
+
+  it("reserves the accent for the leader only", () => {
+    const accentCount = (html.match(/text-pub-accent/g) ?? []).length;
+    // posición + puntos del líder, en tabla de escritorio y en móvil
+    expect(accentCount).toBe(4);
+  });
+});
+
+describe("StandingsTableView theme", () => {
+  it("keeps the light dashboard layout (cards + gray table) untouched", () => {
+    const html = renderToString(
+      <StandingsTableView rows={rows} leagueSlug="liga" basePath="/dashboard/leagues" />
+    );
+    expect(html).toContain("divide-gray-200");
+    expect(html).not.toContain("<details");
+    expect(html).not.toContain("pub-");
+  });
+
+  it("uses the public table for /liga", () => {
+    const html = renderToString(<StandingsTableView rows={rows} leagueSlug="liga" basePath="/liga" theme="dark" />);
+    expect(html).toContain("<details");
+  });
+});

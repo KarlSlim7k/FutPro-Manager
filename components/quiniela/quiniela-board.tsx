@@ -1,6 +1,8 @@
 "use client";
 
-import { CheckCircle2, Sparkles, Share2 } from "lucide-react";
+import { CheckCircle2, Info, Share2 } from "lucide-react";
+import { PublicButton } from "@/components/public/public-button";
+import { StatusBadge } from "@/components/ui/status-badge";
 import {
   calculatePredictionPoints,
   type PredictionEvaluation,
@@ -12,6 +14,7 @@ import {
 } from "@/lib/quiniela/quiniela-storage";
 import { buildWhatsAppShareUrl } from "@/lib/social/share-formatter";
 import { useStoredJson } from "@/lib/browser/use-stored-json";
+import { formatMatchDateTime } from "@/lib/dates/format-match-date";
 
 const emptyPredictions: Record<string, SavedPrediction> = {};
 
@@ -106,57 +109,62 @@ export function QuinielaBoard({
     window.open(url, "_blank");
   };
 
+  const scoreInputClass =
+    "pub-focus h-11 w-12 rounded-lg border border-pub-line-strong bg-pub-raised text-center font-display text-base font-semibold tabular-nums text-pub-ink disabled:opacity-75";
+
   return (
     <div className="space-y-6">
       {/* Disclaimer legal SEGOB */}
-      <div className="flex items-start gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-xs text-emerald-300">
-        <Sparkles className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <p className="font-semibold text-emerald-200">
-            Quiniela Recreativa Comunitaria — 100% Gratuita
+      <div className="flex items-start gap-3 rounded-2xl border border-pub-line bg-pub-card p-4">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-pub-soft" strokeWidth={1.5} aria-hidden />
+        <div className="space-y-1 text-sm leading-6">
+          <p className="font-medium text-pub-ink">
+            Quiniela recreativa comunitaria — 100% gratuita
           </p>
-          <p className="text-emerald-400/90 leading-relaxed">
-            Participa por la gloria entre aficionados. No involucra apuestas en dinero ni azar mercantil conforme a la legislación de la SEGOB. Sistema de puntuación: 3 pts por acertar el marcador exacto, 1 pt por acertar el ganador/empate.
+          <p className="text-pub-soft">
+            Participa entre aficionados. No involucra apuestas en dinero ni azar mercantil conforme a la legislación de la SEGOB. Sistema de puntuación: 3 pts por acertar el marcador exacto, 1 pt por acertar el ganador/empate.
           </p>
         </div>
       </div>
 
-      {/* Resumen del Aficionado */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 text-center">
-          <span className="text-xs text-gray-400 font-medium">Tus Puntos</span>
-          <p className="text-2xl font-black text-emerald-400 mt-1">{totalUserPoints} pts</p>
+      {/* Resumen del aficionado */}
+      <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-pub-line bg-pub-line">
+        <div className="bg-pub-card p-4 sm:p-5">
+          <dt className="text-sm text-pub-soft">Tus puntos</dt>
+          <dd className="mt-1 font-display text-3xl font-medium tabular-nums text-pub-accent">
+            {totalUserPoints} <span className="text-base text-pub-soft">pts</span>
+          </dd>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 text-center">
-          <span className="text-xs text-gray-400 font-medium">Plenos Exactos (3 pts)</span>
-          <p className="text-2xl font-black text-teal-300 mt-1">{exactHits}</p>
+        <div className="bg-pub-card p-4 sm:p-5">
+          <dt className="text-sm text-pub-soft">Plenos exactos (3 pts)</dt>
+          <dd className="mt-1 font-display text-3xl font-medium tabular-nums text-pub-ink">{exactHits}</dd>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 text-center">
-          <span className="text-xs text-gray-400 font-medium">Pronósticos Hechos</span>
-          <p className="text-2xl font-black text-white mt-1">
+        <div className="bg-pub-card p-4 sm:p-5">
+          <dt className="text-sm text-pub-soft">Pronósticos hechos</dt>
+          <dd className="mt-1 font-display text-3xl font-medium tabular-nums text-pub-ink">
             {mounted ? Object.keys(predictions).length : 0} / {matches.length}
-          </p>
+          </dd>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 flex flex-col items-center justify-center">
-          <button
-            type="button"
-            onClick={handleShareMyQuiniela}
-            className="w-full h-full flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 px-3 transition shadow"
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            <span>Compartir</span>
-          </button>
-        </div>
+      </dl>
+
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="font-display text-lg font-medium text-pub-ink">Partidos</h3>
+        <PublicButton variant="secondary" size="sm" onClick={handleShareMyQuiniela}>
+          <Share2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+          Compartir
+        </PublicButton>
       </div>
 
-      {/* Tarjetas de Partidos */}
+      {/* Tarjetas de partidos */}
       <div className="space-y-3">
         {matches.map((match) => {
-          const pred = predictions[match.id] || { homeScore: 0, awayScore: 0 };
+          const saved = mounted ? predictions[match.id] : undefined;
+          const hasPrediction = Boolean(saved);
+          const pred = saved ?? { homeScore: 0, awayScore: 0 };
           const isCompleted = match.status === "completed";
           let evalResult: PredictionEvaluation | null = null;
 
-          if (isCompleted && pred) {
+          if (isCompleted && hasPrediction) {
             evalResult = calculatePredictionPoints(
               { homeScore: pred.homeScore, awayScore: pred.awayScore },
               { status: match.status, homeScore: match.homeScore, awayScore: match.awayScore }
@@ -166,111 +174,106 @@ export function QuinielaBoard({
           return (
             <div
               key={match.id}
-              className="rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:p-5 backdrop-blur-md shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+              className="flex flex-col gap-4 rounded-2xl border border-pub-line bg-pub-card p-4 sm:p-5 md:flex-row md:items-center md:justify-between"
             >
               {/* Info de jornada y fecha */}
-              <div className="min-w-[140px] text-xs text-gray-400 space-y-0.5">
-                <span className="font-semibold text-emerald-400 block">
+              <div className="min-w-[140px] space-y-1 text-sm text-pub-muted">
+                <span className="block font-medium text-pub-ink">
                   {match.roundName ?? "Jornada"}
                 </span>
-                <span>
-                  {new Date(match.scheduledAt).toLocaleDateString("es-MX", {
-                    weekday: "short",
-                    day: "numeric",
-                    month: "short",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </span>
+                <span className="block">{formatMatchDateTime(match.scheduledAt)}</span>
                 {isCompleted && (
-                  <span className="inline-block rounded-full bg-gray-800 px-2 py-0.5 text-[10px] text-gray-300 font-semibold mt-1">
+                  <StatusBadge tone="inverse" variant="neutral">
                     Finalizado
-                  </span>
+                  </StatusBadge>
                 )}
               </div>
 
-              {/* Controles de Pronóstico */}
-              <div className="flex-1 flex items-center justify-center gap-3 sm:gap-6">
+              {/* Controles de pronóstico */}
+              <div className="flex flex-1 items-center justify-center gap-3 sm:gap-6">
                 {/* Local */}
-                <div className="flex-1 flex items-center justify-end gap-2 text-right">
-                  <span className="text-xs sm:text-sm font-bold text-white truncate max-w-[120px] sm:max-w-[160px]">
+                <div className="flex flex-1 items-center justify-end gap-2 text-right">
+                  <span className="max-w-[120px] truncate text-sm font-medium text-pub-ink sm:max-w-[160px]">
                     {match.homeTeam.name}
                   </span>
                   {match.homeTeam.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={match.homeTeam.logoUrl}
-                      alt={match.homeTeam.name}
-                      className="h-6 w-6 rounded object-contain shrink-0"
+                      alt=""
+                      className="h-6 w-6 shrink-0 rounded object-contain"
                     />
                   ) : null}
                 </div>
 
-                {/* Marcador Pronóstico */}
-                <div className="flex items-center gap-2 shrink-0 bg-white/5 border border-white/10 rounded-xl p-1.5">
+                {/* Marcador pronóstico */}
+                <div className="flex shrink-0 items-center gap-2">
                   <input
                     type="number"
                     min="0"
                     max="99"
+                    aria-label={`Goles de ${match.homeTeam.name}`}
                     disabled={!mounted || isCompleted}
                     value={mounted ? pred.homeScore : 0}
                     onChange={(e) => handleScoreChange(match.id, "home", e.target.value)}
-                    className="w-10 sm:w-12 h-9 text-center bg-slate-950/80 border border-white/20 rounded-lg text-sm font-bold text-white focus:border-emerald-400 focus:outline-none disabled:opacity-75"
+                    className={scoreInputClass}
                   />
-                  <span className="text-xs text-gray-400 font-bold">:</span>
+                  <span className="text-sm text-pub-muted" aria-hidden>:</span>
                   <input
                     type="number"
                     min="0"
                     max="99"
+                    aria-label={`Goles de ${match.awayTeam.name}`}
                     disabled={!mounted || isCompleted}
                     value={mounted ? pred.awayScore : 0}
                     onChange={(e) => handleScoreChange(match.id, "away", e.target.value)}
-                    className="w-10 sm:w-12 h-9 text-center bg-slate-950/80 border border-white/20 rounded-lg text-sm font-bold text-white focus:border-emerald-400 focus:outline-none disabled:opacity-75"
+                    className={scoreInputClass}
                   />
                 </div>
 
                 {/* Visitante */}
-                <div className="flex-1 flex items-center justify-start gap-2 text-left">
+                <div className="flex flex-1 items-center justify-start gap-2 text-left">
                   {match.awayTeam.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={match.awayTeam.logoUrl}
-                      alt={match.awayTeam.name}
-                      className="h-6 w-6 rounded object-contain shrink-0"
+                      alt=""
+                      className="h-6 w-6 shrink-0 rounded object-contain"
                     />
                   ) : null}
-                  <span className="text-xs sm:text-sm font-bold text-white truncate max-w-[120px] sm:max-w-[160px]">
+                  <span className="max-w-[120px] truncate text-sm font-medium text-pub-ink sm:max-w-[160px]">
                     {match.awayTeam.name}
                   </span>
                 </div>
               </div>
 
-              {/* Resultado real o Estado del pronóstico */}
-              <div className="min-w-[130px] flex md:flex-col items-center md:items-end justify-between md:justify-center gap-1 text-right">
+              {/* Resultado real o estado del pronóstico */}
+              <div className="flex min-w-[130px] items-center justify-between gap-2 text-right md:flex-col md:items-end md:justify-center">
                 {isCompleted ? (
                   <>
-                    <div className="text-xs text-gray-400">
-                      Oficial: <span className="font-bold text-white">{match.homeScore} - {match.awayScore}</span>
+                    <div className="text-sm text-pub-muted">
+                      Oficial:{" "}
+                      <span className="font-medium tabular-nums text-pub-ink">
+                        {match.homeScore} - {match.awayScore}
+                      </span>
                     </div>
-                    {evalResult?.isExact ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold text-emerald-400 ring-1 ring-emerald-500/30">
-                        <CheckCircle2 className="h-3 w-3" /> +3 pts (Exacto)
-                      </span>
+                    {!hasPrediction ? null : evalResult?.isExact ? (
+                      <StatusBadge tone="inverse" variant="success" className="gap-1">
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden /> +3 pts (Exacto)
+                      </StatusBadge>
                     ) : evalResult?.isOutcomeCorrect ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/20 px-2 py-0.5 text-[11px] font-bold text-teal-300 ring-1 ring-teal-500/30">
+                      <StatusBadge tone="inverse" variant="info">
                         +1 pt (Acertó)
-                      </span>
+                      </StatusBadge>
                     ) : (
-                      <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-400">
+                      <StatusBadge tone="inverse" variant="neutral">
                         0 pts
-                      </span>
+                      </StatusBadge>
                     )}
                   </>
-                ) : (
-                  <span className="text-[11px] text-gray-400 italic">
-                    Pronóstico guardado
-                  </span>
-                )}
+                ) : hasPrediction ? (
+                  <span className="text-xs text-pub-muted">Pronóstico guardado</span>
+                ) : null}
               </div>
             </div>
           );

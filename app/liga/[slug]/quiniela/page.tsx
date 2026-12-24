@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
-import { Trophy } from "lucide-react";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
@@ -93,14 +92,10 @@ export default async function PublicQuinielaPage({ params }: QuinielaPageProps) 
         />
 
         <div className="flex flex-col gap-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-400">
-            <Trophy className="h-4 w-4" />
-            <span>Predicciones Oficiales de Aficionados</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
-            Quiniela de la Jornada
-          </h1>
-          <p className="text-sm text-gray-300">
+          <h2 className="font-display text-2xl font-medium text-pub-ink sm:text-3xl">
+            Quiniela de la jornada
+          </h2>
+          <p className="text-sm text-pub-soft">
             Pon a prueba tu conocimiento deportivo pronosticando los marcadores de {league.name}.
           </p>
         </div>

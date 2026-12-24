@@ -21,7 +21,7 @@ export function PublicNav({ leagueSlug }: PublicNavProps) {
   ];
 
   return (
-    <nav className="flex gap-1 overflow-x-auto no-scrollbar border-b border-white/10 pb-0.5 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap">
+    <nav className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto border-b border-pub-line px-4 sm:mx-0 sm:flex-wrap sm:px-0">
       {tabs.map((tab) => {
         const isActive =
           pathname === tab.href ||
@@ -32,10 +32,10 @@ export function PublicNav({ leagueSlug }: PublicNavProps) {
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex min-h-[42px] items-center whitespace-nowrap border-b-2 px-3.5 py-2 text-xs sm:text-sm font-semibold transition touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-t-xl",
+              "pub-focus -mb-px inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-3.5 py-2 text-sm font-medium transition-colors duration-150 touch-manipulation",
               isActive
-                ? "border-emerald-400 text-emerald-400 bg-emerald-500/10"
-                : "border-transparent text-gray-400 hover:text-white hover:bg-white/5"
+                ? "border-pub-accent text-pub-ink"
+                : "border-transparent text-pub-soft hover:text-pub-ink"
             )}
           >
             {tab.label}

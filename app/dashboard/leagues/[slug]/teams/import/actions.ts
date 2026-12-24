@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
+import { verifyTeamCreationLimit } from "@/lib/billing/plan-limits";
 import { parseTeamCsv } from "@/lib/csv/parse-team-csv";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -65,6 +66,19 @@ export async function importTeamsCsvAction(
       success: false,
       importedCount: 0,
       errors: ["No se encontraron equipos válidos en el archivo."],
+    };
+  }
+
+  const planLimitCheck = await verifyTeamCreationLimit(
+    supabase,
+    league.id,
+    parsedTeams.filter((team) => team.status !== "archived").length
+  );
+  if (!planLimitCheck.allowed) {
+    return {
+      success: false,
+      importedCount: 0,
+      errors: [planLimitCheck.message ?? "Límite de equipos alcanzado en tu plan."],
     };
   }
 

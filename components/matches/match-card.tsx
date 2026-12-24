@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TextLink } from "@/components/ui/text-link";
 import { ToolbarActions } from "@/components/ui/toolbar-actions";
 import type { MatchStatus } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type MatchCardProps = {
   matchId: string;
@@ -23,10 +24,7 @@ type MatchCardProps = {
 };
 
 function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 export function MatchCard({
