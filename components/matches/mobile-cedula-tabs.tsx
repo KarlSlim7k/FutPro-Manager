@@ -127,8 +127,8 @@ export function MobileCedulaTabs({
         </div>
       </div>
 
-      {/* Sticky Action Bar en Cancha para Árbitros */}
-      <div className="sticky bottom-0 z-20 -mx-4 -mb-4 flex gap-2 border-t border-gray-200 bg-white/95 p-3 backdrop-blur-md safe-area-pb">
+      {/* Barra de acción para árbitros, pegada justo encima de la navegación móvil (la nav ya cubre la safe area) */}
+      <div className="sticky bottom-above-mobile-nav z-20 -mx-4 flex gap-2 border-t border-gray-200 bg-white/95 p-3 backdrop-blur-md">
         <Link
           href={`/dashboard/leagues/${leagueSlug}/matches/${matchId}/events`}
           className="flex flex-1 min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-gray-900 px-3 py-2.5 text-xs font-bold text-white shadow-md active:bg-gray-800 touch-manipulation"

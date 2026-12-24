@@ -37,7 +37,9 @@ export function DashboardSidebar({ role = "viewer" }: DashboardSidebarProps) {
         </p>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 pb-6">
+      {/* min-h-0 + overflow-y-auto: en pantallas bajas el menú hace scroll y todos los enlaces siguen alcanzables.
+          pt-1 deja sitio al anillo de foco (2px + 2px de offset) del primer enlace, que el overflow recortaría. */}
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-6 pt-1 scheme-dark [scrollbar-width:thin]">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive =

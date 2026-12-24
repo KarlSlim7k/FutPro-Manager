@@ -75,7 +75,10 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    // Por debajo de sm el wrapper NO es `relative`: el panel absoluto se ancla al documento (inset-x-4, ancho de
+    // pantalla) pero conserva su posición estática (justo bajo la campana) y se desplaza con el header.
+    // Desde sm vuelve a ser `relative` y el panel es el dropdown de siempre.
+    <div className="sm:relative" ref={dropdownRef}>
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
@@ -92,7 +95,7 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-lg ring-1 ring-black/5 z-50 overflow-hidden">
+        <div className="absolute inset-x-4 mt-2 sm:left-auto sm:right-0 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-lg ring-1 ring-black/5 z-50 overflow-hidden">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3 bg-gray-50/70">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-gray-900">Notificaciones</span>
@@ -114,7 +117,8 @@ export function NotificationBell({ notifications }: NotificationBellProps) {
             )}
           </div>
 
-          <div className="max-h-96 divide-y divide-gray-100 overflow-y-auto">
+          {/* En móvil la altura máxima descuenta la nav inferior y el header, para que el panel nunca quede bajo la nav */}
+          <div className="max-h-[max(10rem,calc(100dvh_-_var(--dashboard-mobile-nav-h)_-_15rem))] sm:max-h-96 divide-y divide-gray-100 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="py-8 text-center px-4">
                 <Bell className="mx-auto h-8 w-8 text-gray-300 mb-2" />
