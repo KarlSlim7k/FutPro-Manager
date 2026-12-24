@@ -3,369 +3,224 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
+import {
+  CompetitionFigures,
+  type CompetitionFiguresProps,
+} from "@/components/dashboard/competition-figures";
+import { MatchDistribution } from "@/components/dashboard/match-distribution";
+import type { CompetitionSummary, RoundTrendItem } from "@/lib/dashboard/competition";
 
-export interface RoundTrendItem {
-  roundName: string;
-  matchesCount: number;
-  goalsCount: number;
+type Metric = "goals" | "matches";
+
+const METRICS: Array<{ id: Metric; button: string; title: string; column: string }> = [
+  { id: "goals", button: "Goles", title: "Goles por jornada", column: "Goles" },
+  { id: "matches", button: "Partidos", title: "Partidos por jornada", column: "Partidos" },
+];
+
+function RoundBars({ rounds, metric }: { rounds: RoundTrendItem[]; metric: Metric }) {
+  const valueOf = (round: RoundTrendItem) =>
+    metric === "goals" ? round.goalsCount : round.matchesCount;
+  const max = Math.max(...rounds.map(valueOf), 5);
+  const { title, column } = METRICS.find((item) => item.id === metric)!;
+
+  return (
+    // El texto es HTML (12px reales). En columnas angostas las etiquetas van en
+    // vertical para no encimarse ni provocar scroll horizontal.
+    <div className="@container">
+      <div className="flex h-[220px] flex-col sm:h-[280px]" aria-hidden>
+        <div className="flex min-h-0 flex-1 flex-col pt-5">
+          <div className="relative min-h-0 flex-1">
+            <div className="absolute inset-0 flex flex-col justify-between">
+              {[0, 1, 2, 3, 4].map((line) => (
+                <div key={line} className="border-t border-gray-100" />
+              ))}
+            </div>
+            <div className="absolute inset-0 flex gap-1">
+              {rounds.map((round) => {
+                const value = valueOf(round);
+                const height = (value / max) * 100;
+                return (
+                  <div
+                    key={round.key}
+                    className="relative min-w-0 flex-1"
+                    title={`${round.name}: ${value} ${column.toLowerCase()}`}
+                  >
+                    <span
+                      className="absolute inset-x-0 mb-1 text-center text-xs tabular-nums text-gray-700"
+                      style={{ bottom: `${height}%` }}
+                    >
+                      {value.toLocaleString("es-MX")}
+                    </span>
+                    <div
+                      className="absolute bottom-0 left-1/2 w-full max-w-12 -translate-x-1/2 rounded-t-sm bg-emerald-600"
+                      style={{ height: `${height}%` }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="flex gap-1 border-t border-gray-200 pt-2">
+          {rounds.map((round) => (
+            <div
+              key={round.key}
+              className="flex min-w-0 flex-1 justify-center text-xs leading-4 text-gray-600"
+              title={round.name}
+            >
+              <span className="rotate-180 whitespace-nowrap [writing-mode:vertical-rl] @min-[26rem]:rotate-0 @min-[26rem]:whitespace-normal @min-[26rem]:text-center @min-[26rem]:[overflow-wrap:anywhere] @min-[26rem]:[writing-mode:horizontal-tb]">
+                {round.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="sr-only">
+        <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Jornada</th>
+              <th scope="col">{column}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rounds.map((round) => (
+              <tr key={round.key}>
+                <th scope="row">{round.name}</th>
+                <td>{valueOf(round)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
 
 export interface DashboardTrendsProps {
-  totalMatches: number;
-  statusCounts: {
-    completed: number;
-    in_progress: number;
-    scheduled: number;
-    cancelled: number;
-    postponed: number;
-  };
-  totalGoals: number;
-  averageGoalsPerMatch: number;
-  totalYellowCards: number;
-  totalRedCards: number;
-  roundTrends: RoundTrendItem[];
-  /** La consulta de partidos falló: no se muestran cifras de partidos ni goles. */
-  matchesUnavailable?: boolean;
-  /** La consulta de tarjetas falló: no se muestran cifras de tarjetas. */
-  cardsUnavailable?: boolean;
+  /** `null` = la consulta de partidos falló: no se muestran cifras de partidos ni goles. */
+  summary: CompetitionSummary | null;
+  /** Total real de partidos cuando supera a los leídos. */
+  truncated: boolean;
+  yellowCards: number | null;
+  redCards: number | null;
 }
 
 export function DashboardTrendsChart({
-  totalMatches,
-  statusCounts,
-  totalGoals,
-  averageGoalsPerMatch,
-  totalYellowCards,
-  totalRedCards,
-  roundTrends,
-  matchesUnavailable = false,
-  cardsUnavailable = false,
+  summary,
+  truncated,
+  yellowCards,
+  redCards,
 }: DashboardTrendsProps) {
-  const [activeMetric, setActiveMetric] = useState<"goals" | "matches">("goals");
+  const [metric, setMetric] = useState<Metric>("goals");
+  const [leagueId, setLeagueId] = useState(summary?.defaultLeagueId ?? null);
 
-  const completed = statusCounts.completed || 0;
-  const inProgress = statusCounts.in_progress || 0;
-  const scheduled = statusCounts.scheduled || 0;
-  const other = (statusCounts.cancelled || 0) + (statusCounts.postponed || 0);
+  const leagues = summary?.leagues ?? [];
+  const league = leagues.find((item) => item.id === leagueId) ?? leagues[0];
+  const severalLeagues = leagues.length > 1;
 
-  const yellowUnavailable = cardsUnavailable || matchesUnavailable;
-
-  const completionRate = totalMatches > 0 ? Math.round((completed / totalMatches) * 100) : 0;
-  const completedPct = totalMatches > 0 ? (completed / totalMatches) * 100 : 0;
-  const inProgressPct = totalMatches > 0 ? (inProgress / totalMatches) * 100 : 0;
-  const scheduledPct = totalMatches > 0 ? (scheduled / totalMatches) * 100 : 0;
-  const otherPct = totalMatches > 0 ? (other / totalMatches) * 100 : 0;
-
-  // Cálculo para gráfica SVG
-  const maxTrendValue = Math.max(
-    ...roundTrends.map((r) => (activeMetric === "goals" ? r.goalsCount : r.matchesCount)),
-    5
-  );
-
-  const chartHeight = 160;
-  const chartWidth = 540;
-  const barPadding = 12;
-  const numBars = roundTrends.length > 0 ? roundTrends.length : 1;
-  const barWidth = Math.max(16, Math.min(48, (chartWidth - barPadding * (numBars + 1)) / numBars));
+  const figures: CompetitionFiguresProps["matches"] = summary
+    ? {
+        total: summary.totalMatches,
+        completed: summary.statusCounts.completed,
+        goals: summary.totalGoals,
+        averageGoals: summary.averageGoalsPerMatch,
+        truncated,
+      }
+    : null;
 
   return (
-    <Card className="lg:col-span-2">
-      <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <CardTitle>Métricas y tendencias de competición</CardTitle>
-          <p className="mt-0.5 text-xs text-gray-500">
-            Ritmo de juego, distribución de partidos y balance disciplinario de los torneos.
+    <Card>
+      <CardHeader>
+        <CardTitle>Competición</CardTitle>
+        {summary && truncated ? (
+          <p className="text-xs tabular-nums text-gray-600">
+            Últimos {summary.totalMatches.toLocaleString("es-MX")} partidos
           </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveMetric("goals")}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-              activeMetric === "goals"
-                ? "bg-emerald-600 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            Goles por jornada
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveMetric("matches")}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-              activeMetric === "matches"
-                ? "bg-emerald-600 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            Partidos por jornada
-          </button>
-        </div>
+        ) : null}
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {/* Métricas destacadas */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-            <span className="text-xs font-medium text-gray-500">Goles anotados</span>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-gray-900">
-                {matchesUnavailable ? "—" : totalGoals}
-              </span>
-              {matchesUnavailable ? null : (
-                <span className="text-xs font-medium text-emerald-600">
-                  {averageGoalsPerMatch.toFixed(1)} / juego
-                </span>
-              )}
-            </div>
-            <span className="text-[11px] text-gray-500">
-              {matchesUnavailable ? "No se pudo cargar" : "En partidos completados"}
-            </span>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="min-w-0 space-y-3 lg:col-span-2">
+            {summary ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-medium text-gray-900">
+                    {METRICS.find((item) => item.id === metric)!.title}
+                  </h4>
+                  <div
+                    role="group"
+                    aria-label="Dato de la gráfica"
+                    className="flex gap-1 rounded-lg border border-gray-200 p-1"
+                  >
+                    {METRICS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={metric === item.id}
+                        onClick={() => setMetric(item.id)}
+                        className={`min-h-11 rounded-md px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:min-h-8 ${
+                          metric === item.id
+                            ? "bg-emerald-700 text-white"
+                            : "text-gray-700 hover:bg-gray-100"
+                        }`}
+                      >
+                        {item.button}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {severalLeagues ? (
+                  <label className="flex items-center gap-2 text-xs font-medium text-gray-600">
+                    Liga
+                    <select
+                      value={league?.id}
+                      onChange={(event) => setLeagueId(event.target.value)}
+                      className="min-h-11 min-w-0 max-w-full flex-1 rounded-lg border border-gray-200 bg-white px-3 text-sm font-normal text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:min-h-9 sm:flex-none"
+                    >
+                      {leagues.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+
+                {league ? (
+                  <RoundBars rounds={league.rounds} metric={metric} />
+                ) : (
+                  <p className="text-sm text-gray-600">No hay jornadas registradas para graficar</p>
+                )}
+              </>
+            ) : (
+              <LoadErrorNotice title="No se pudo cargar la tendencia por jornada" className="p-4" />
+            )}
           </div>
 
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-            <span className="text-xs font-medium text-gray-500">Avance de calendario</span>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-gray-900">
-                {matchesUnavailable ? "—" : `${completionRate}%`}
-              </span>
-              {matchesUnavailable ? null : (
-                <span className="text-xs font-medium text-gray-600">{completed}/{totalMatches}</span>
-              )}
-            </div>
-            <span className="text-[11px] text-gray-500">
-              {matchesUnavailable ? "No se pudo cargar" : "Partidos finalizados"}
-            </span>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-            <span className="text-xs font-medium text-gray-500">Tarjetas amarillas</span>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-amber-600">
-                {cardsUnavailable ? "—" : totalYellowCards}
-              </span>
-              {yellowUnavailable ? null : (
-                <span className="text-xs font-medium text-gray-600">
-                  {completed > 0 ? (totalYellowCards / completed).toFixed(1) : "0"} / juego
-                </span>
-              )}
-            </div>
-            <span className="text-[11px] text-gray-500">
-              {cardsUnavailable ? "No se pudo cargar" : "Amonestaciones totales"}
-            </span>
-          </div>
-
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-            <span className="text-xs font-medium text-gray-500">Tarjetas rojas</span>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-red-600">
-                {cardsUnavailable ? "—" : totalRedCards}
-              </span>
-              {yellowUnavailable ? null : (
-                <span className="text-xs font-medium text-gray-600">
-                  {completed > 0 ? (totalRedCards / completed).toFixed(2) : "0"} / juego
-                </span>
-              )}
-            </div>
-            <span className="text-[11px] text-gray-500">
-              {cardsUnavailable ? "No se pudo cargar" : "Expulsiones totales"}
-            </span>
+          <div className="border-t border-gray-200 pt-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+            {severalLeagues ? (
+              <p className="mb-3 text-xs font-medium text-gray-600">Todas las ligas</p>
+            ) : null}
+            <CompetitionFigures matches={figures} yellowCards={yellowCards} redCards={redCards} />
           </div>
         </div>
 
-        {/* Barra de distribución del estado de partidos */}
-        {matchesUnavailable ? (
-          <LoadErrorNotice
-            title="No se pudo cargar la distribución de partidos"
-            description="Recarga la página para intentarlo de nuevo."
-            className="p-4"
-          />
-        ) : (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-gray-700">
-            <span>Distribución de partidos ({totalMatches} totales)</span>
-            <span>{completed} completados • {inProgress} en curso • {scheduled} por jugar</span>
-          </div>
-
-          <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-gray-200 shadow-inner">
-            {completedPct > 0 ? (
-              <div
-                style={{ width: `${completedPct}%` }}
-                className="bg-emerald-500 transition-all duration-500"
-                title={`Finalizados: ${completed} (${completedPct.toFixed(1)}%)`}
-              />
-            ) : null}
-            {inProgressPct > 0 ? (
-              <div
-                style={{ width: `${inProgressPct}%` }}
-                className="bg-amber-400 transition-all duration-500"
-                title={`En curso: ${inProgress} (${inProgressPct.toFixed(1)}%)`}
-              />
-            ) : null}
-            {scheduledPct > 0 ? (
-              <div
-                style={{ width: `${scheduledPct}%` }}
-                className="bg-blue-500 transition-all duration-500"
-                title={`Programados: ${scheduled} (${scheduledPct.toFixed(1)}%)`}
-              />
-            ) : null}
-            {otherPct > 0 ? (
-              <div
-                style={{ width: `${otherPct}%` }}
-                className="bg-gray-400 transition-all duration-500"
-                title={`Otros/Cancelados: ${other} (${otherPct.toFixed(1)}%)`}
-              />
-            ) : null}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-gray-600">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-              Finalizados ({completed})
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-              En curso ({inProgress})
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
-              Programados ({scheduled})
-            </span>
-            {other > 0 ? (
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-gray-400" />
-                Pospuestos / Cancelados ({other})
-              </span>
-            ) : null}
-          </div>
-        </div>
-
-        )}
-
-        {/* Gráfica de barras SVG por jornada */}
-        {matchesUnavailable ? (
-          <LoadErrorNotice
-            title="No se pudo cargar la tendencia por jornada"
-            description="Recarga la página para intentarlo de nuevo."
-            className="p-4"
-          />
-        ) : (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-gray-700">
-            <span>
-              Tendencia por jornada (
-              {activeMetric === "goals" ? "Goles convertidos" : "Partidos programados/disputados"})
-            </span>
-            <span className="text-gray-500">Máximo: {maxTrendValue}</span>
-          </div>
-
-          {roundTrends.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-gray-200 p-6 text-center text-xs text-gray-500">
-              No hay jornadas registradas para graficar tendencias.
-            </div>
+        <div className="space-y-2 border-t border-gray-200 pt-4">
+          {summary ? (
+            <>
+              <h4 className="text-sm font-medium tabular-nums text-gray-900">
+                Distribución de partidos ({summary.totalMatches.toLocaleString("es-MX")})
+              </h4>
+              <MatchDistribution statusCounts={summary.statusCounts} />
+            </>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-gray-100 bg-gray-50 p-4">
-              <div className="min-w-[480px]">
-                <svg
-                  viewBox={`0 0 ${chartWidth} ${chartHeight + 35}`}
-                  className="w-full h-44 overflow-visible"
-                >
-                  {/* Líneas de guía horizontales */}
-                  {[0, 0.25, 0.5, 0.75, 1].map((step) => {
-                    const y = chartHeight - step * (chartHeight - 20);
-                    const val = Math.round(step * maxTrendValue);
-                    return (
-                      <g key={step}>
-                        <line
-                          x1="30"
-                          y1={y}
-                          x2={chartWidth - 10}
-                          y2={y}
-                          stroke="#e5e7eb"
-                          strokeDasharray="3 3"
-                        />
-                        <text
-                          x="22"
-                          y={y + 3}
-                          textAnchor="end"
-                          fontSize="9"
-                          fill="#9ca3af"
-                          className="font-mono"
-                        >
-                          {val}
-                        </text>
-                      </g>
-                    );
-                  })}
-
-                  {/* Barras por jornada */}
-                  {roundTrends.map((round, idx) => {
-                    const val = activeMetric === "goals" ? round.goalsCount : round.matchesCount;
-                    const barHeight =
-                      maxTrendValue > 0 ? (val / maxTrendValue) * (chartHeight - 20) : 0;
-                    const x =
-                      35 +
-                      idx * ((chartWidth - 50) / roundTrends.length) +
-                      ((chartWidth - 50) / roundTrends.length - barWidth) / 2;
-                    const y = chartHeight - barHeight;
-
-                    return (
-                      <g key={round.roundName} className="group cursor-pointer">
-                        {/* Barra */}
-                        <rect
-                          x={x}
-                          y={y}
-                          width={barWidth}
-                          height={Math.max(barHeight, 2)}
-                          rx="4"
-                          className={`transition-all duration-300 ${
-                            activeMetric === "goals"
-                              ? "fill-emerald-500 group-hover:fill-emerald-600"
-                              : "fill-blue-500 group-hover:fill-blue-600"
-                          }`}
-                        >
-                          <title>{`${round.roundName}: ${val} ${
-                            activeMetric === "goals" ? "goles" : "partidos"
-                          }`}</title>
-                        </rect>
-
-                        {/* Valor sobre la barra si cabe */}
-                        {val > 0 ? (
-                          <text
-                            x={x + barWidth / 2}
-                            y={y - 4}
-                            textAnchor="middle"
-                            fontSize="9"
-                            fontWeight="bold"
-                            fill="#374151"
-                          >
-                            {val}
-                          </text>
-                        ) : null}
-
-                        {/* Etiqueta de la jornada en eje X */}
-                        <text
-                          x={x + barWidth / 2}
-                          y={chartHeight + 16}
-                          textAnchor="middle"
-                          fontSize="10"
-                          fill="#4b5563"
-                          className="font-medium truncate"
-                        >
-                          {round.roundName.length > 8
-                            ? round.roundName.slice(0, 8) + "…"
-                            : round.roundName}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              </div>
-            </div>
+            <LoadErrorNotice title="No se pudo cargar la distribución de partidos" className="p-4" />
           )}
         </div>
-        )}
       </CardContent>
     </Card>
   );
