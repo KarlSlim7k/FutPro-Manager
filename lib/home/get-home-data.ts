@@ -92,6 +92,11 @@ export async function getHomeData(): Promise<HomeData> {
       const seasonId = (seasons?.[0] as { id: string } | undefined)?.id;
 
       if (seasonId) {
+        // Margen de 12 h: un partido programado que arrancó hace poco sigue
+        // contando como próximo; los de días atrás ya no.
+        const upcomingCutoff = new Date(
+          Date.now() - 12 * 60 * 60 * 1000
+        ).toISOString();
         const [standingsResult, upcomingResult, resultsResult, teamsResult] =
           await Promise.all([
             supabase
@@ -109,7 +114,9 @@ export async function getHomeData(): Promise<HomeData> {
               )
               .eq("league_id", demoId)
               .eq("season_id", seasonId)
-              .in("status", ["scheduled", "in_progress"])
+              .or(
+                `status.eq.in_progress,and(status.eq.scheduled,or(scheduled_at.gte.${upcomingCutoff},scheduled_at.is.null))`
+              )
               .order("scheduled_at", { ascending: true })
               .limit(2),
             supabase

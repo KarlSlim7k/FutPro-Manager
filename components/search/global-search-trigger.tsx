@@ -1,11 +1,16 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { publicButtonClass } from "@/components/public/public-button";
 import { OPEN_SEARCH_EVENT } from "./global-search-modal";
 
 interface GlobalSearchTriggerProps {
   className?: string;
-  variant?: "button" | "input-lookalike";
+  /**
+   * `pub`: botón secundario de las pantallas públicas, mide igual que
+   * PublicShareButton (44px en móvil). Solo ícono en pantallas angostas.
+   */
+  variant?: "button" | "input-lookalike" | "pub";
 }
 
 export function GlobalSearchTrigger({
@@ -17,6 +22,24 @@ export function GlobalSearchTrigger({
       window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT));
     }
   };
+
+  if (variant === "pub") {
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        className={publicButtonClass({
+          variant: "secondary",
+          size: "sm",
+          className: `min-w-11 sm:min-w-0 ${className}`.trim(),
+        })}
+        title="Buscar (⌘K)"
+      >
+        <Search className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+        <span className="sr-only sm:not-sr-only">Buscar</span>
+      </button>
+    );
+  }
 
   if (variant === "button") {
     return (

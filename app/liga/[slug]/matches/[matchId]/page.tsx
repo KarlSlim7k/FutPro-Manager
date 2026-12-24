@@ -1,17 +1,17 @@
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { ArrowLeft } from "lucide-react";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { TextLink } from "@/components/ui/text-link";
+import { ChalkLine } from "@/components/public/chalk-line";
+import { PublicButton } from "@/components/public/public-button";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
-import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { PublicMatchEvents } from "@/components/public/public-match-events";
 import { PublicLiveMatchHeader } from "@/components/public/public-live-match-header";
 import { MatchShareCard } from "@/components/social/match-share-card";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
+import { formatMatchDateTimeFull } from "@/lib/dates/format-match-date";
 import type { Match, Season, Team, Venue, MatchEvent, Player } from "@/types/database";
 
 export const revalidate = 60;
@@ -69,24 +69,6 @@ type PlayerItem = Pick<Player, "id" | "full_name">;
 
 interface PublicMatchDetailPageProps {
   params: Promise<{ slug: string; matchId: string }>;
-}
-
-function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
-}
-
-function formatStatusLabel(status: MatchDetail["status"]) {
-  const labels: Record<MatchDetail["status"], string> = {
-    scheduled: "Programado",
-    in_progress: "En juego",
-    completed: "Finalizado",
-    postponed: "Pospuesto",
-    cancelled: "Cancelado",
-  };
-  return labels[status];
 }
 
 export async function generateMetadata({ params }: PublicMatchDetailPageProps): Promise<Metadata> {
@@ -249,9 +231,13 @@ export default async function PublicMatchDetailPage({ params }: PublicMatchDetai
     }
   }
 
+  const venueText = venue
+    ? [venue.name, venue.address, venue.city, venue.state].filter(Boolean).join(" · ")
+    : "Sin sede asignada";
+
   return (
     <main className="w-full">
-      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pb-0 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         <PublicLeagueHeader league={league} />
         <PublicNav leagueSlug={league.slug} />
         <PublicBreadcrumbs
@@ -262,155 +248,90 @@ export default async function PublicMatchDetailPage({ params }: PublicMatchDetai
           ]}
         />
 
+        {/* El marcador es el momento: equipos, resultado, estado y jornada viven aquí. */}
         <PublicLiveMatchHeader
+          leagueSlug={league.slug}
           initialMatch={match}
           homeTeam={homeTeamData}
           awayTeam={awayTeamData}
         />
 
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="space-y-2 border-b border-white/10 pb-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h2 className="text-xl font-bold text-white">
-                {homeTeamData.name} vs {awayTeamData.name}
-              </h2>
-              <MatchStatusBadge status={match.status} />
+        {/* Ficha: solo lo que el marcador no dice. */}
+        <section
+          aria-labelledby="datos-partido"
+          className="rounded-2xl border border-pub-line bg-pub-card p-5 sm:p-6"
+        >
+          <h2 id="datos-partido" className="font-display text-xl font-medium text-pub-ink">
+            Datos del partido
+          </h2>
+          <dl className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-3">
+            <div>
+              <dt className="text-sm text-pub-muted">Fecha y hora</dt>
+              <dd className="mt-1 text-pub-ink">{formatMatchDateTimeFull(match.scheduled_at)}</dd>
             </div>
-            <p className="text-xs text-gray-400">
-              {match.round_name ? `${match.round_name} · ` : null}
-              {season ? season.name : "Temporada no definida"}
-            </p>
-          </div>
-
-          <div className="space-y-6 pt-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Eyebrow className="text-emerald-400">Equipo local</Eyebrow>
-                {homeTeam?.slug ? (
-                  <TextLink
-                    href={`/liga/${league.slug}/teams/${homeTeam.slug}`}
-                    className="text-white hover:text-emerald-400 font-medium"
-                  >
-                    {homeTeam.name}
-                  </TextLink>
-                ) : (
-                  <p className="mt-1 text-sm text-gray-200">
-                    {homeTeam?.name ?? "No disponible"}
-                  </p>
-                )}
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Equipo visitante</Eyebrow>
-                {awayTeam?.slug ? (
-                  <TextLink
-                    href={`/liga/${league.slug}/teams/${awayTeam.slug}`}
-                    className="text-white hover:text-emerald-400 font-medium"
-                  >
-                    {awayTeam.name}
-                  </TextLink>
-                ) : (
-                  <p className="mt-1 text-sm text-gray-200">
-                    {awayTeam?.name ?? "No disponible"}
-                  </p>
-                )}
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Marcador</Eyebrow>
-                <p className="mt-1 text-sm font-semibold text-white">
-                  {match.status === "completed"
-                    ? `${match.home_score} - ${match.away_score}`
-                    : "Marcador pendiente"}
-                </p>
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Estado</Eyebrow>
-                <p className="mt-1 text-sm text-gray-200">{formatStatusLabel(match.status)}</p>
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Fecha y hora</Eyebrow>
-                <p className="mt-1 text-sm text-gray-200">{formatDateTime(match.scheduled_at)}</p>
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Sede</Eyebrow>
-                <p className="mt-1 text-sm text-gray-200">
-                  {venue
-                    ? [venue.name, venue.address, venue.city, venue.state]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "Sin sede asignada"}
-                </p>
-              </div>
-              {match.round_name ? (
-                <div>
-                  <Eyebrow className="text-emerald-400">Jornada</Eyebrow>
-                  <p className="mt-1 text-sm text-gray-200">{match.round_name}</p>
-                </div>
-              ) : null}
-              {season ? (
-                <div>
-                  <Eyebrow className="text-emerald-400">Temporada</Eyebrow>
-                  <p className="mt-1 text-sm text-gray-200">{season.name}</p>
-                </div>
-              ) : null}
+            <div>
+              <dt className="text-sm text-pub-muted">Sede</dt>
+              <dd className="mt-1 text-pub-ink">{venueText}</dd>
             </div>
-
-            {/* Difusión y Redes */}
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl bg-white/5 p-4 border border-white/10">
-              <div className="space-y-0.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                  Difusión y Redes
-                </span>
-                <p className="text-xs text-gray-400">
-                  Comparte el marcador por WhatsApp o descarga la imagen oficial para redes sociales.
-                </p>
+            {season ? (
+              <div>
+                <dt className="text-sm text-pub-muted">Temporada</dt>
+                <dd className="mt-1 text-pub-ink">{season.name}</dd>
               </div>
-              <MatchShareCard
-                leagueName={league.name}
-                seasonName={season?.name}
-                roundName={match.round_name}
-                homeTeamName={homeTeamData.name}
-                awayTeamName={awayTeamData.name}
-                homeScore={match.home_score}
-                awayScore={match.away_score}
-                matchStatus={match.status}
-                matchDate={formatDateTime(match.scheduled_at)}
-                theme="dark"
-              />
-            </div>
+            ) : null}
+          </dl>
 
-            <div className="flex flex-wrap gap-4 border-t border-white/10 pt-4">
-              <TextLink
-                href={`/liga/${league.slug}/matches`}
-                className="text-emerald-400 hover:text-emerald-300 font-medium"
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden /> Ver todos los partidos
-              </TextLink>
-              <TextLink
-                href={`/liga/${league.slug}/standings`}
-                className="text-emerald-400 hover:text-emerald-300 font-medium"
-              >
-                Tabla de posiciones
-              </TextLink>
+          {/* Difusión y redes */}
+          <div className="mt-6 flex flex-col gap-4 border-t border-pub-line pt-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-sm">
+              <h3 className="text-base font-medium text-pub-ink">Difusión y redes</h3>
+              <p className="mt-1 text-sm text-pub-soft">
+                Comparte el marcador por WhatsApp o descarga la imagen oficial para redes sociales.
+              </p>
             </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-3">
-            <h2 className="text-base font-bold text-white">Eventos del partido</h2>
-          </div>
-          <div className="pt-4">
-            <PublicMatchEvents
-              events={events}
-              teams={teams}
-              players={eventPlayers}
-              homeTeamId={match.home_team_id}
-              awayTeamId={match.away_team_id}
-              leagueSlug={league.slug}
-              matchId={match.id}
+            <MatchShareCard
+              leagueName={league.name}
+              seasonName={season?.name}
+              roundName={match.round_name}
+              homeTeamName={homeTeamData.name}
+              awayTeamName={awayTeamData.name}
+              homeScore={match.home_score}
+              awayScore={match.away_score}
+              matchStatus={match.status}
+              matchDate={formatMatchDateTimeFull(match.scheduled_at)}
+              theme="dark"
             />
           </div>
-        </div>
+
+          <div className="mt-5 border-t border-pub-line pt-4">
+            <div className="-ml-3 flex flex-wrap gap-2">
+              <PublicButton href={`/liga/${league.slug}/matches`} variant="ghost" size="sm">
+                <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                Ver todos los partidos
+              </PublicButton>
+              <PublicButton href={`/liga/${league.slug}/standings`} variant="ghost" size="sm">
+                Tabla de posiciones
+              </PublicButton>
+            </div>
+          </div>
+        </section>
+
+        <ChalkLine className="my-2" />
+
+        <section aria-labelledby="eventos-partido">
+          <h2 id="eventos-partido" className="mb-4 font-display text-xl font-medium text-pub-ink">
+            Eventos del partido
+          </h2>
+          <PublicMatchEvents
+            events={events}
+            teams={teams}
+            players={eventPlayers}
+            homeTeamId={match.home_team_id}
+            awayTeamId={match.away_team_id}
+            leagueSlug={league.slug}
+            matchId={match.id}
+          />
+        </section>
       </section>
     </main>
   );

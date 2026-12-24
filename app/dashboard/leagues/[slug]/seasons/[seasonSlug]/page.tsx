@@ -8,6 +8,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import type { League, Season } from "@/types/database";
+import { formatCalendarDay, formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type SeasonDetail = Pick<
@@ -24,16 +25,11 @@ function formatStatus(status: Season["status"]) {
 }
 
 function formatDate(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-  }).format(new Date(date));
+  return formatCalendarDay(date, { dateStyle: "full" });
 }
 
 function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function SeasonDetailPage({ params }: SeasonDetailPageProps) {

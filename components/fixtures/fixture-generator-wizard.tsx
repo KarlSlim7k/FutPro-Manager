@@ -11,6 +11,8 @@ import {
   type GeneratedMatch,
 } from "@/lib/fixtures/round-robin";
 import { detectFixtureConflicts, type ScheduleConflict } from "@/lib/fixtures/detect-conflicts";
+import { formatInstant } from "@/lib/dates/format-panel-date";
+import { addCalendarDays, getMexicoToday } from "@/lib/dates/mexico-time";
 import { saveGeneratedFixtureAction } from "@/app/dashboard/leagues/[slug]/seasons/[seasonSlug]/fixtures/actions";
 
 interface FixtureGeneratorWizardProps {
@@ -39,7 +41,7 @@ export function FixtureGeneratorWizard({
   );
   const [twoLegs, setTwoLegs] = useState<boolean>(false);
   const [startDate, setStartDate] = useState<string>(
-    () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]
+    () => addCalendarDays(getMexicoToday(), 7) ?? getMexicoToday()
   );
   const [timeSlotsStr, setTimeSlotsStr] = useState<string>("09:00, 11:00, 13:00, 15:00");
 
@@ -384,7 +386,7 @@ export function FixtureGeneratorWizard({
                       const awayTeam = teamsMap.get(m.awayTeamId)?.name || "Visitante";
                       const venueName = m.venueId ? venuesMap.get(m.venueId)?.name : "Por definir";
                       const dateFormatted = m.scheduledTime
-                        ? new Date(m.scheduledTime).toLocaleString("es-MX", {
+                        ? formatInstant(m.scheduledTime, {
                             weekday: "short",
                             day: "numeric",
                             month: "short",

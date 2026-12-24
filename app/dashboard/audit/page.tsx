@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { TextLink } from "@/components/ui/text-link";
 import { createClient } from "@/lib/supabase/server";
+import { mexicoDayEndIso, mexicoDayStartIso } from "@/lib/dates/mexico-time";
 import { parseAuditAction, parseAuditEntityType } from "@/lib/audit/audit-filters";
 import { filterAuditLogsByQuery } from "@/lib/audit/audit-search";
 import { GlobalAuditFilters } from "@/components/audit/global-audit-filters";
@@ -97,8 +98,11 @@ export default async function GlobalAuditPage({ searchParams }: GlobalAuditPageP
   if (filterEntityType) query = query.eq("entity_type", filterEntityType);
   if (filterActorId) query = query.eq("actor_id", filterActorId);
   if (filterLeagueId) query = query.eq("league_id", filterLeagueId);
-  if (currentFrom) query = query.gte("created_at", `${currentFrom}T00:00:00Z`);
-  if (currentTo) query = query.lte("created_at", `${currentTo}T23:59:59Z`);
+  // Los días del filtro son días de México, no de UTC.
+  const fromIso = currentFrom ? mexicoDayStartIso(currentFrom) : null;
+  const toIso = currentTo ? mexicoDayEndIso(currentTo) : null;
+  if (fromIso) query = query.gte("created_at", fromIso);
+  if (toIso) query = query.lte("created_at", toIso);
 
   const { data: logsData, error: logsError } = await query;
 

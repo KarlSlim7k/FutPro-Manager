@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { verifyLeagueCreationLimit } from "@/lib/billing/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
 
@@ -51,6 +52,15 @@ export async function createLeagueAction(
   if (!values.country) fieldErrors.country = "El país es obligatorio.";
 
   if (Object.keys(fieldErrors).length > 0) return { values, fieldErrors, formError: null };
+
+  const planLimitCheck = await verifyLeagueCreationLimit(supabase, user.id);
+  if (!planLimitCheck.allowed) {
+    return {
+      values,
+      fieldErrors: {},
+      formError: planLimitCheck.message ?? "Límite de ligas alcanzado en tu plan.",
+    };
+  }
 
   const { data: insertedLeague, error } = await supabase
     .from("leagues")

@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge, type StatusBadgeVariant } from "@/components/ui/status-badge";
 import { TextLink } from "@/components/ui/text-link";
 import type { MatchStatus } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type MatchSummaryProps = {
   leagueSlug: string;
@@ -37,10 +38,7 @@ function formatStatusLabel(status: MatchStatus) {
 }
 
 function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 type BadgeStyle = {

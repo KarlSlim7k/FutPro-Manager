@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { TextLink } from "@/components/ui/text-link";
 import { createClient } from "@/lib/supabase/server";
+import { mexicoDayEndIso, mexicoDayStartIso } from "@/lib/dates/mexico-time";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { AuditLogFilters } from "@/components/audit/audit-log-filters";
 import { AuditRetentionForm } from "@/components/audit/audit-retention-form";
@@ -93,8 +94,9 @@ export default async function AuditPage({ params, searchParams }: AuditPageProps
   const rawTo = getString("to");
   const currentFrom = rawFrom && DATE_REGEX.test(rawFrom) ? rawFrom : undefined;
   const currentTo = rawTo && DATE_REGEX.test(rawTo) ? rawTo : undefined;
-  const filterFrom = currentFrom ? `${currentFrom}T00:00:00Z` : undefined;
-  const filterTo = currentTo ? `${currentTo}T23:59:59Z` : undefined;
+  // Los días del filtro son días de México, no de UTC.
+  const filterFrom = (currentFrom && mexicoDayStartIso(currentFrom)) || undefined;
+  const filterTo = (currentTo && mexicoDayEndIso(currentTo)) || undefined;
 
   let query = supabase
     .from("audit_logs")

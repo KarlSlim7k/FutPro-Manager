@@ -4,6 +4,7 @@ import { StatusBadge, type StatusBadgeVariant } from "@/components/ui/status-bad
 import { TextLink } from "@/components/ui/text-link";
 import { ToolbarActions } from "@/components/ui/toolbar-actions";
 import type { DominantFoot, Player, PlayerStatus } from "@/types/database";
+import { formatCalendarDay } from "@/lib/dates/format-panel-date";
 
 type PlayerCardData = Pick<
   Player,
@@ -39,7 +40,7 @@ function formatBirthDate(date: string | null) {
     return "No definida";
   }
 
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "long" }).format(new Date(`${date}T00:00:00`));
+  return formatCalendarDay(date, { dateStyle: "long" });
 }
 
 export function PlayerCard({ leagueSlug, player, canEdit = true }: PlayerCardProps) {

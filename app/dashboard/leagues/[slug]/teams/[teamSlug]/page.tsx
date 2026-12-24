@@ -11,6 +11,7 @@ import { EntityImagePreview } from "@/components/media/entity-image-preview";
 import { EntityImageUploadForm } from "@/components/media/entity-image-upload-form";
 import { updateTeamLogoAction } from "@/app/dashboard/leagues/[slug]/teams/[teamSlug]/media/actions";
 import type { League, Team } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type TeamDetail = Pick<
@@ -35,10 +36,7 @@ function formatStatus(status: Team["status"]) {
 }
 
 function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function TeamDetailPage({ params }: TeamDetailPageProps) {

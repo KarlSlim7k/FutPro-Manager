@@ -7,6 +7,7 @@ import {
 } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/edit/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { isoToMexicoDateTimeLocal } from "@/lib/dates/mexico-time";
 import type { MatchStatus } from "@/types/database";
 
 type VenueOption = { id: string; name: string };
@@ -27,17 +28,6 @@ const EDITABLE_MATCH_STATUS_LABELS: Record<EditableMatchStatus, string> = {
   cancelled: "Cancelado",
 };
 
-function toDateTimeLocalValue(isoValue: string) {
-  const date = new Date(isoValue);
-
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-
-  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return localDate.toISOString().slice(0, 16);
-}
-
 interface EditMatchFormProps {
   leagueSlug: string;
   matchId: string;
@@ -54,7 +44,7 @@ export function EditMatchForm({ leagueSlug, matchId, currentMatch, venues }: Edi
 
   const initialState: UpdateMatchActionState = {
     values: {
-      scheduled_at: toDateTimeLocalValue(currentMatch.scheduled_at),
+      scheduled_at: isoToMexicoDateTimeLocal(currentMatch.scheduled_at),
       venue_id: currentMatch.venue_id ?? "",
       round_name: currentMatch.round_name ?? "",
       status: initialStatus,
@@ -82,6 +72,7 @@ export function EditMatchForm({ leagueSlug, matchId, currentMatch, venues }: Edi
           disabled={isPending || !isEditableMatch}
           defaultValue={state.values.scheduled_at}
         />
+        <p className="text-xs text-gray-500">Hora de Ciudad de México.</p>
         {state.fieldErrors.scheduled_at ? (
           <p className="text-sm text-red-600">{state.fieldErrors.scheduled_at}</p>
         ) : null}

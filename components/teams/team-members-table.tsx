@@ -3,6 +3,7 @@ import { Eyebrow } from "@/components/ui/eyebrow";
 import { RoleBadge } from "@/components/members/role-badge";
 import { TeamMemberRoleForm } from "./team-member-role-form";
 import type { AppRole } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 export interface TeamMemberData {
   id: string;
@@ -21,9 +22,7 @@ interface TeamMembersTableProps {
 }
 
 function formatDateTime(dateStr: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-  }).format(new Date(dateStr));
+  return formatInstant(dateStr, { dateStyle: "medium" });
 }
 
 export function TeamMembersTable({

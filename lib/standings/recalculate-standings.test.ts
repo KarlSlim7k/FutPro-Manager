@@ -2,57 +2,45 @@ import { describe, it, expect, vi } from "vitest";
 import { recalculateStandingsForSeason } from "./recalculate-standings";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-function createMockSupabaseStandings({
-  teams = [] as { id: string }[],
-  teamsError = null as unknown,
-  matches = [] as { home_team_id: string; away_team_id: string; home_score: number; away_score: number }[],
-  matchesError = null as unknown,
-  upsertError = null as unknown,
-} = {}) {
-  const upsertSpy = vi.fn().mockResolvedValue({ error: upsertError });
+type Row = Record<string, unknown>;
 
-  const client = {
+/** Aplica de verdad los filtros .eq() que pide el código, salvo liga y temporada. */
+function createMockSupabaseStandings({
+  teams = [] as Row[],
+  matches = [] as Row[],
+  baselines = [] as Row[],
+  failing = null as string | null,
+} = {}) {
+  const upsertSpy = vi.fn().mockResolvedValue({ error: null });
+  const tables: Record<string, Row[]> = {
+    teams: teams.map((t) => ({ status: "active", ...t })),
+    matches: matches.map((m) => ({ status: "completed", stage: "regular_season", ...m })),
+    standings_baselines: baselines,
+  };
+
+  return {
     from: vi.fn((table: string) => {
-      if (table === "teams") {
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              neq: vi.fn().mockReturnValue({
-                order: vi.fn().mockResolvedValue({
-                  data: teamsError ? null : teams,
-                  error: teamsError,
-                }),
-              }),
-            }),
-          }),
-        };
-      }
-      if (table === "matches") {
-        return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              eq: vi.fn().mockReturnValue({
-                eq: vi.fn().mockResolvedValue({
-                  data: matchesError ? null : matches,
-                  error: matchesError,
-                }),
-              }),
-            }),
-          }),
-        };
-      }
-      if (table === "standings") {
-        return {
-          upsert: upsertSpy,
-        };
-      }
-      return {};
+      let rows = tables[table] ?? [];
+      const result = () =>
+        table === failing ? { data: null, error: { message: "sin acceso" } } : { data: rows, error: null };
+      const query = {
+        select: () => query,
+        order: () => query,
+        eq: (key: string, value: unknown) => {
+          if (key !== "league_id" && key !== "season_id") rows = rows.filter((r) => r[key] === value);
+          return query;
+        },
+        upsert: upsertSpy,
+        then: (resolve: (value: ReturnType<typeof result>) => unknown) => resolve(result()),
+      };
+      return query;
     }),
     _upsertSpy: upsertSpy,
   } as unknown as SupabaseClient & { _upsertSpy: ReturnType<typeof vi.fn> };
-
-  return client;
 }
+
+const run = (supabase: SupabaseClient) =>
+  recalculateStandingsForSeason({ supabase, leagueId: "l1", seasonId: "s1" });
 
 describe("recalculateStandingsForSeason", () => {
   it("returns an error if no teams are found", async () => {
@@ -152,5 +140,44 @@ describe("recalculateStandingsForSeason", () => {
 
     const teamARow = result.standingsRows.find((r) => r.teamId === "team-a");
     expect(teamARow?.played).toBe(0);
+  });
+
+  describe("seasons imported with accumulated totals", () => {
+    const baselines = [
+      { team_id: "team-a", played: 36, won: 25, drawn: 1, lost: 10, goals_for: 63, goals_against: 12, points: 76 },
+    ];
+    const teams = [{ id: "team-a" }, { id: "team-b" }];
+    const win = { home_team_id: "team-a", away_team_id: "team-b", home_score: 2, away_score: 0 };
+
+    it("adds the loaded matches to the accumulated totals", async () => {
+      const result = await run(createMockSupabaseStandings({ teams, baselines, matches: [win, win] }));
+      expect(result.standingsRows.find((r) => r.teamId === "team-a")).toMatchObject({
+        played: 38, won: 27, drawn: 1, lost: 10, goalsFor: 67, goalsAgainst: 12, goalDifference: 55, points: 82,
+      });
+    });
+
+    it("does not count playoff matches", async () => {
+      const matches = [{ ...win, stage: "quarter_finals" }];
+      const result = await run(createMockSupabaseStandings({ teams, baselines, matches }));
+      expect(result.standingsRows.find((r) => r.teamId === "team-a")).toMatchObject({ played: 36, points: 76 });
+    });
+
+    it("leaves the table alone when the totals cannot be read", async () => {
+      const supabase = createMockSupabaseStandings({ teams, matches: [win], failing: "standings_baselines" });
+      expect((await run(supabase)).success).toBe(false);
+      expect(supabase._upsertSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  it("hides archived teams but keeps the points their rivals won", async () => {
+    const result = await run(
+      createMockSupabaseStandings({
+        teams: [{ id: "team-a" }, { id: "team-b", status: "archived" }],
+        matches: [{ home_team_id: "team-a", away_team_id: "team-b", home_score: 2, away_score: 0 }],
+      })
+    );
+    expect(result.standingsRows).toHaveLength(1);
+    expect(result.standingsRows[0]).toMatchObject({ teamId: "team-a", won: 1, points: 3 });
+    expect(result.skippedMatchesCount).toBe(0);
   });
 });

@@ -7,16 +7,14 @@ import { PrintCedulaButton } from "@/components/matches/print-cedula-button";
 import { MobileCedulaTabs } from "@/components/matches/mobile-cedula-tabs";
 import { CedulaSignaturesSection } from "@/components/matches/cedula-signatures-section";
 import type { League, Match, Season, Team, Venue, Profile, PlayerTeamRegistration, Player, MatchEvent } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 interface MatchCedulaPageProps {
   params: Promise<{ slug: string; matchId: string }>;
 }
 
 function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(date));
+  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) {

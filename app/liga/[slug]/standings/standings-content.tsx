@@ -1,16 +1,17 @@
 import { EmptyState } from "@/components/ui/empty-state";
-import { Eyebrow } from "@/components/ui/eyebrow";
-import { StandingMobileCard } from "@/components/standings/standing-mobile-card";
 import { StandingsTableView } from "@/components/standings/standings-table-view";
 import type { StandingRowViewModel, StandingTeamSummary } from "@/components/standings/types";
 import { TopScorersTable } from "@/components/stats/top-scorers-table";
 import { FairPlayTable } from "@/components/stats/fair-play-table";
+import { StatsPanel } from "@/components/stats/stats-panel";
 import { PlayoffBracket } from "@/components/playoffs/playoff-bracket";
 import type { StatsTabType } from "@/components/stats/season-stats-tabs";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getSeasonStats } from "@/lib/stats/get-season-stats";
 import { getSeasonPlayoffs } from "@/lib/playoffs/get-season-playoffs";
-import type { Standing } from "@/types/database";
+import { SEASON_STATUS_LABELS } from "@/lib/labels/status-labels";
+import { formatCalendarDate } from "@/lib/dates/format-match-date";
+import type { SeasonStatus, Standing } from "@/types/database";
 
 type StandingItem = Pick<
   Standing,
@@ -32,18 +33,10 @@ interface StandingsContentProps {
   leagueSlug: string;
   seasonId: string;
   seasonName: string;
-  seasonStatus: string;
+  seasonStatus: SeasonStatus;
   seasonStart: string;
   seasonEnd: string;
   currentTab: StatsTabType;
-}
-
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, " ");
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(`${value}T00:00:00`));
 }
 
 /**
@@ -175,117 +168,56 @@ export async function StandingsContent({
         }),
   ]);
 
+  const seasonMeta = `${seasonName} · ${SEASON_STATUS_LABELS[seasonStatus]} · ${formatCalendarDate(seasonStart)} – ${formatCalendarDate(seasonEnd)} · ${sortedStandings.length} equipos`;
+
   return (
     <>
-      <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-        <div className="border-b border-white/10 pb-3">
-          <h3 className="text-base font-bold text-white">Resumen</h3>
-        </div>
-        <div className="pt-4">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <Eyebrow className="text-emerald-400">Temporada seleccionada</Eyebrow>
-              <p className="mt-1 text-sm font-semibold text-white">{seasonName}</p>
-            </div>
-            <div>
-              <Eyebrow className="text-emerald-400">Estado de temporada</Eyebrow>
-              <p className="mt-1 text-sm text-gray-200">{formatLabel(seasonStatus)}</p>
-            </div>
-            <div>
-              <Eyebrow className="text-emerald-400">Rango</Eyebrow>
-              <p className="mt-1 text-sm text-gray-200">
-                {formatDate(seasonStart)} - {formatDate(seasonEnd)}
-              </p>
-            </div>
-            <div>
-              <Eyebrow className="text-emerald-400">Equipos en tabla</Eyebrow>
-              <p className="mt-1 text-sm font-semibold text-white">{sortedStandings.length}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
       {currentTab === "standings" && (
         sortedStandings.length === 0 ? (
           <EmptyState
+            tone="inverse"
             title="Sin tabla para la temporada seleccionada"
             description="Aún no hay tabla de posiciones generada para esta temporada. La tabla se actualiza automáticamente cuando se guardan resultados de partidos finalizados."
-            className="border-white/10 bg-slate-900/60 backdrop-blur-xl text-white [&>h3]:text-white [&>div]:text-gray-400"
           />
         ) : (
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-            <div className="border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white">Clasificación General</h3>
-            </div>
-            <div className="pt-4">
-              <div className="space-y-3 md:hidden">
-                {sortedStandings.map((standing, index) => (
-                  <StandingMobileCard
-                    key={`${standing.team_id}-${standing.id}`}
-                    row={standing}
-                    position={index + 1}
-                    leagueSlug={leagueSlug}
-                    basePath="/liga"
-                    theme="dark"
-                  />
-                ))}
-              </div>
-
-              <div className="hidden md:block">
-                <StandingsTableView rows={sortedStandings} leagueSlug={leagueSlug} basePath="/liga" theme="dark" />
-              </div>
-            </div>
-          </div>
+          <StatsPanel id="standings-heading" title="Clasificación general" aside={seasonMeta}>
+            <StandingsTableView rows={sortedStandings} leagueSlug={leagueSlug} basePath="/liga" theme="dark" />
+          </StatsPanel>
         )
       )}
 
       {currentTab === "playoffs" && (
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-3">
-            <h3 className="text-base font-bold text-white">Liguilla y Fases Finales</h3>
-          </div>
-          <div className="pt-4">
-            <PlayoffBracket
-              bracket={playoffsData}
-              leagueSlug={leagueSlug}
-              basePath="/liga"
-              theme="dark"
-            />
-          </div>
-        </div>
+        <StatsPanel id="playoffs-heading" title="Liguilla y fases finales" aside={seasonMeta}>
+          <PlayoffBracket
+            bracket={playoffsData}
+            leagueSlug={leagueSlug}
+            basePath="/liga"
+            theme="dark"
+          />
+        </StatsPanel>
       )}
 
       {currentTab === "scorers" && (
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-3">
-            <h3 className="text-base font-bold text-white">Tabla de Goleo Individual</h3>
-          </div>
-          <div className="pt-4">
-            <TopScorersTable
-              scorers={seasonStats.topScorers}
-              leagueSlug={leagueSlug}
-              basePath="/liga"
-              theme="dark"
-            />
-          </div>
-        </div>
+        <StatsPanel id="scorers-heading" title="Tabla de goleo individual" aside={seasonMeta}>
+          <TopScorersTable
+            scorers={seasonStats.topScorers}
+            leagueSlug={leagueSlug}
+            basePath="/liga"
+            theme="dark"
+          />
+        </StatsPanel>
       )}
 
       {currentTab === "fair-play" && (
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-3">
-            <h3 className="text-base font-bold text-white">Fair Play y Amonestaciones</h3>
-          </div>
-          <div className="pt-4">
-            <FairPlayTable
-              teams={seasonStats.fairPlayTeams}
-              players={seasonStats.fairPlayPlayers}
-              leagueSlug={leagueSlug}
-              basePath="/liga"
-              theme="dark"
-            />
-          </div>
-        </div>
+        <StatsPanel id="fair-play-heading" title="Fair play y amonestaciones" aside={seasonMeta}>
+          <FairPlayTable
+            teams={seasonStats.fairPlayTeams}
+            players={seasonStats.fairPlayPlayers}
+            leagueSlug={leagueSlug}
+            basePath="/liga"
+            theme="dark"
+          />
+        </StatsPanel>
       )}
     </>
   );

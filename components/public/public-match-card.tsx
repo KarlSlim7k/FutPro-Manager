@@ -1,6 +1,10 @@
-import { MatchStatusBadge } from "@/components/matches/match-status-badge";
-import { ArrowRight } from "lucide-react";
+import * as React from "react";
 import Link from "next/link";
+import { ArrowRight, ChevronRight } from "lucide-react";
+import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+import { TeamCrest } from "@/components/public/team-crest";
+import { isMatchScoreVisible } from "@/lib/labels/status-labels";
+import { formatMatchDateTime } from "@/lib/dates/format-match-date";
 import { cn } from "@/lib/utils";
 import type { MatchStatus } from "@/types/database";
 
@@ -16,19 +20,35 @@ type PublicMatchCardProps = {
   detailHref?: string;
   homeTeamLogo?: string | null;
   awayTeamLogo?: string | null;
+  /** Muestra la jornada en la fila. Apágalo cuando la lista ya la agrupa por jornada. */
+  showRound?: boolean;
   className?: string;
 };
 
-function formatDateTime(date: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(date));
+// Solo estos estados necesitan insignia: un partido terminado ya lo dice el
+// marcador y uno programado lo dice la fecha.
+const BADGE_STATUSES: MatchStatus[] = ["in_progress", "postponed", "cancelled"];
+
+/**
+ * Contenedor de filas de partido: una sola tarjeta con filetes entre filas.
+ * Úsalo con <PublicMatchCard>, que se dibuja como <li>.
+ */
+export function PublicMatchList({ className, ...props }: React.ComponentProps<"ul">) {
+  return (
+    <ul
+      className={cn(
+        "divide-y divide-pub-line rounded-xl border border-pub-line bg-pub-card",
+        className
+      )}
+      {...props}
+    />
+  );
 }
 
+/**
+ * Fila de partido. Se adapta al ancho de su contenedor: en columnas angostas
+ * apila equipos y datos; desde 576 px pone fecha, equipos y marcador en una línea.
+ */
 export function PublicMatchCard({
   homeTeamName,
   awayTeamName,
@@ -41,81 +61,84 @@ export function PublicMatchCard({
   detailHref,
   homeTeamLogo,
   awayTeamLogo,
+  showRound = true,
   className,
 }: PublicMatchCardProps) {
-  return (
-    <div
-      className={cn(
-        "rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:p-5 backdrop-blur-md shadow-xl text-white transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-500/30",
-        className
-      )}
-    >
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-            {roundName || "Jornada"}
+  const scoreVisible = isMatchScoreVisible(status);
+  const showBadge = BADGE_STATUSES.includes(status);
+
+  const content = (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 @xl:grid-cols-[12rem_minmax(0,1fr)_auto_minmax(0,1fr)_1.5rem] @xl:gap-y-0">
+      {/* Datos del partido: debajo en columnas angostas, a la izquierda en las anchas. */}
+      <div className="col-span-2 row-start-2 min-w-0 text-xs leading-5 text-pub-soft @xl:col-span-1 @xl:col-start-1 @xl:row-start-1 @xl:space-y-0.5">
+        {showBadge ? (
+          <span className="mr-2 inline-flex align-middle @xl:mb-1 @xl:mr-0 @xl:flex">
+            <MatchStatusBadge tone="inverse" status={status} />
           </span>
-          <MatchStatusBadge status={status} />
-        </div>
-
-        {/* Enfrentamiento con logos */}
-        <div className="flex items-center justify-between gap-2 sm:gap-4 pt-1">
-          <div className="flex items-center gap-2.5 flex-1 min-w-0">
-            {homeTeamLogo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={homeTeamLogo}
-                alt=""
-                className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg border border-white/10 object-contain shrink-0 bg-white/5 p-0.5"
-              />
-            ) : null}
-            <span className="text-xs sm:text-sm font-bold truncate text-white">
-              {homeTeamName}
+        ) : null}
+        {showRound && roundName ? (
+          <span className="font-medium text-pub-ink @xl:block">
+            {roundName}
+            <span aria-hidden="true" className="font-normal text-pub-muted @xl:hidden">
+              {" · "}
             </span>
-          </div>
-
-          <div className="shrink-0 rounded-xl border border-white/15 bg-black/50 px-3 py-1 text-center min-w-[54px] sm:min-w-[62px]">
-            {status === "completed" || status === "in_progress" ? (
-              <span className="text-sm sm:text-base font-mono font-bold tracking-tight text-emerald-400">
-                {homeScore} – {awayScore}
-              </span>
-            ) : (
-              <span className="text-xs font-mono font-semibold text-gray-400">vs</span>
-            )}
-          </div>
-
-          <div className="flex items-center justify-end gap-2.5 flex-1 min-w-0 text-right">
-            <span className="text-xs sm:text-sm font-bold truncate text-white">
-              {awayTeamName}
+          </span>
+        ) : null}
+        <span className="whitespace-nowrap @xl:block">{formatMatchDateTime(scheduledAt)}</span>
+        {venueName ? (
+          <span className="text-pub-muted @xl:block @xl:truncate">
+            <span aria-hidden="true" className="@xl:hidden">
+              {" · "}
             </span>
-            {awayTeamLogo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={awayTeamLogo}
-                alt=""
-                className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg border border-white/10 object-contain shrink-0 bg-white/5 p-0.5"
-              />
-            ) : null}
-          </div>
-        </div>
-
-        <div className="border-t border-white/10 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-300">
-          <p className="truncate">
-            <span className="text-gray-400 font-medium">Fecha:</span> {formatDateTime(scheduledAt)}
-            {venueName ? ` · Sede: ${venueName}` : ""}
-          </p>
-
-          {detailHref ? (
-            <Link
-              href={detailHref}
-              className="inline-flex items-center gap-1 font-semibold text-emerald-400 hover:text-emerald-300 hover:underline"
-            >
-              <span>Ver cédula</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-          ) : null}
-        </div>
+            {venueName}
+          </span>
+        ) : null}
       </div>
+
+      <div className="col-start-1 row-start-1 flex min-w-0 items-center justify-end gap-2 text-right @xl:col-start-2">
+        <span className="min-w-0 break-words text-sm font-medium text-pub-ink">{homeTeamName}</span>
+        {homeTeamLogo ? <TeamCrest name={homeTeamName} logoUrl={homeTeamLogo} size="sm" /> : null}
+      </div>
+
+      <div className="col-start-2 row-start-1 min-w-14 text-center @xl:col-start-3">
+        {scoreVisible ? (
+          <span className="font-display text-xl font-semibold tabular-nums text-pub-ink">
+            {homeScore} – {awayScore}
+          </span>
+        ) : (
+          <span className="text-sm text-pub-muted">vs</span>
+        )}
+      </div>
+
+      <div className="col-start-3 row-start-1 flex min-w-0 items-center gap-2 @xl:col-start-4">
+        {awayTeamLogo ? <TeamCrest name={awayTeamName} logoUrl={awayTeamLogo} size="sm" /> : null}
+        <span className="min-w-0 break-words text-sm font-medium text-pub-ink">{awayTeamName}</span>
+      </div>
+
+      {detailHref ? (
+        <span className="col-start-3 row-start-2 flex items-center justify-self-end text-pub-soft transition-colors duration-150 group-hover:text-pub-ink @xl:col-start-5 @xl:row-start-1">
+          <span className="inline-flex items-center gap-1 text-xs">
+            <span className="@xl:sr-only">Ver cédula</span>
+            <ArrowRight className="h-4 w-4 @xl:hidden" strokeWidth={1.5} aria-hidden />
+            <ChevronRight className="hidden h-5 w-5 @xl:block" strokeWidth={1.5} aria-hidden />
+          </span>
+        </span>
+      ) : null}
     </div>
+  );
+
+  return (
+    <li className={cn("@container first:rounded-t-[11px] last:rounded-b-[11px]", className)}>
+      {detailHref ? (
+        <Link
+          href={detailHref}
+          className="pub-focus group block min-h-11 rounded-[inherit] px-4 py-3 transition-colors duration-150 hover:bg-pub-line"
+        >
+          {content}
+        </Link>
+      ) : (
+        <div className="block rounded-[inherit] px-4 py-3">{content}</div>
+      )}
+    </li>
   );
 }

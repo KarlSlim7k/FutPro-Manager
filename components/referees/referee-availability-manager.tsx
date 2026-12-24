@@ -12,6 +12,8 @@ import {
   REFEREE_AVAILABILITY_STATUS_LABELS,
   type RefereeAvailability,
 } from "@/types/database";
+import { formatCalendarDay } from "@/lib/dates/format-panel-date";
+import { getMexicoToday } from "@/lib/dates/mexico-time";
 
 interface LeagueOption {
   id: string;
@@ -25,11 +27,8 @@ interface RefereeAvailabilityManagerProps {
 
 function formatDate(dateStr: string) {
   try {
-    const [y, m, d] = dateStr.split("-").map(Number);
-    const date = new Date(y, m - 1, d);
-    return new Intl.DateTimeFormat("es-MX", {
-      dateStyle: "full",
-    }).format(date);
+    // La disponibilidad es un día de calendario, no un instante.
+    return formatCalendarDay(dateStr, { dateStyle: "full" });
   } catch {
     return dateStr;
   }
@@ -120,7 +119,7 @@ export function RefereeAvailabilityManager({
                   type="date"
                   name="date"
                   required
-                  min={new Date().toISOString().split("T")[0]}
+                  min={getMexicoToday()}
                   className="w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>

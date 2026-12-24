@@ -6,6 +6,7 @@ import {
   purgeGlobalAuditLogsAction,
   type GlobalPurgeAuditState,
 } from "@/app/dashboard/audit/actions";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 const initialState: GlobalPurgeAuditState = { success: false, message: null };
 
@@ -61,9 +62,7 @@ export function GlobalAuditRetention({ stats }: GlobalAuditRetentionProps) {
             {stats.oldestLogAt ? (
               <p className="col-span-2 text-xs text-gray-400 sm:col-span-4">
                 Registro más antiguo:{" "}
-                {new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(
-                  new Date(stats.oldestLogAt)
-                )}
+                {formatInstant(stats.oldestLogAt, { dateStyle: "medium" })}
               </p>
             ) : null}
           </div>

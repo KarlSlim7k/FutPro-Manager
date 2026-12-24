@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { getMexicoToday, mexicoDayEndIso, mexicoDayStartIso } from "@/lib/dates/mexico-time";
 import { parseAuditAction, parseAuditEntityType } from "@/lib/audit/audit-filters";
 import { filterAuditLogsByQuery } from "@/lib/audit/audit-search";
 
@@ -54,8 +55,11 @@ export async function GET(request: Request) {
   if (entityType) query = query.eq("entity_type", entityType);
   if (actorId && UUID_REGEX.test(actorId)) query = query.eq("actor_id", actorId);
   if (leagueId && UUID_REGEX.test(leagueId)) query = query.eq("league_id", leagueId);
-  if (from && DATE_REGEX.test(from)) query = query.gte("created_at", `${from}T00:00:00Z`);
-  if (to && DATE_REGEX.test(to)) query = query.lte("created_at", `${to}T23:59:59Z`);
+  // Los días del filtro son días de México, no de UTC.
+  const fromIso = from && DATE_REGEX.test(from) ? mexicoDayStartIso(from) : null;
+  const toIso = to && DATE_REGEX.test(to) ? mexicoDayEndIso(to) : null;
+  if (fromIso) query = query.gte("created_at", fromIso);
+  if (toIso) query = query.lte("created_at", toIso);
 
   const { data, error } = await query;
   if (error) {
@@ -89,7 +93,7 @@ export async function GET(request: Request) {
   return new Response(lines.join("\n"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="auditoria-global-${new Date().toISOString().slice(0, 10)}.csv"`,
+      "Content-Disposition": `attachment; filename="auditoria-global-${getMexicoToday()}.csv"`,
     },
   });
 }

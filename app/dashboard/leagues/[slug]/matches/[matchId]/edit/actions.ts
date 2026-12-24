@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAuditLog } from "@/lib/audit/create-audit-log";
+import { mexicoDateTimeToIso } from "@/lib/dates/mexico-time";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { createClient } from "@/lib/supabase/server";
 
@@ -83,8 +84,9 @@ export async function updateMatchAction(
     };
   }
 
-  const scheduledAtDate = new Date(values.scheduled_at);
-  if (Number.isNaN(scheduledAtDate.getTime())) {
+  // El campo datetime-local llega sin zona y siempre es hora de Ciudad de México.
+  const scheduledAtIso = mexicoDateTimeToIso(values.scheduled_at);
+  if (!scheduledAtIso) {
     return {
       values,
       fieldErrors: { scheduled_at: "La fecha y hora no son válidas." },
@@ -175,7 +177,7 @@ export async function updateMatchAction(
   const { data: updatedRows, error: updateError } = await supabase
     .from("matches")
     .update({
-      scheduled_at: scheduledAtDate.toISOString(),
+      scheduled_at: scheduledAtIso,
       venue_id: values.venue_id || null,
       round_name: values.round_name || null,
       status: values.status as EditableMatchStatus,
@@ -209,7 +211,7 @@ export async function updateMatchAction(
     entityId: matchId,
     metadata: {
       league_slug: leagueSlug,
-      scheduled_at: scheduledAtDate.toISOString(),
+      scheduled_at: scheduledAtIso,
       status: values.status,
     },
   });

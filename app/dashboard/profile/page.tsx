@@ -7,6 +7,7 @@ import { ProfileForm } from "@/components/profiles/profile-form";
 import { updateUserAvatarAction, updateUserProfileDetailsAction } from "@/app/dashboard/profile/actions";
 import { createClient } from "@/lib/supabase/server";
 import type { AppRole, Profile } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 const ROLE_LABELS: Record<AppRole, string> = {
   super_admin: "Super Administrador",
@@ -39,7 +40,7 @@ export default async function ProfilePage() {
 
   function formatDate(value: string | undefined) {
     if (!value) return "No disponible";
-    return new Intl.DateTimeFormat("es-MX", { dateStyle: "long" }).format(new Date(value));
+    return formatInstant(value, { dateStyle: "long" });
   }
 
   return (

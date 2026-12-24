@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { PLAN_LIMITS_CATALOG } from "@/lib/billing/plan-limits";
 import { createClient } from "@/lib/supabase/server";
 
 async function requireSuperAdmin() {
@@ -34,6 +35,10 @@ export async function createPlanAction(
 
   if (name.length < 2) return { success: false, message: "El nombre debe tener al menos 2 caracteres." };
   if (!SLUG_PATTERN.test(slug)) return { success: false, message: "Slug inválido (lowercase-kebab-case)." };
+  // Los límites salen de este catálogo: con otro slug la liga pagaría y seguiría con los del plan gratuito.
+  if (!Object.hasOwn(PLAN_LIMITS_CATALOG, slug)) {
+    return { success: false, message: `El slug debe ser uno de: ${Object.keys(PLAN_LIMITS_CATALOG).join(", ")}.` };
+  }
   if (!Number.isFinite(price) || price < 0) return { success: false, message: "Precio mensual inválido." };
 
   const { error: insertError } = await supabase.from("subscription_plans").insert({

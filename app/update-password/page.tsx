@@ -6,9 +6,9 @@ import Link from "next/link";
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import { mapAuthError } from "@/lib/auth/auth-utils";
 import { createClient } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { PublicButton } from "@/components/public/public-button";
+import { PublicShell } from "@/components/public/public-shell";
 import { Input } from "@/components/ui/input";
-import { Eyebrow } from "@/components/ui/eyebrow";
 
 export default function UpdatePasswordPage() {
   const router = useRouter();
@@ -92,49 +92,51 @@ export default function UpdatePasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-emerald-950 px-4 py-8 text-white sm:px-6 lg:px-8">
-      <div className="mx-auto flex min-h-[80vh] w-full max-w-md flex-col justify-center">
-        <div className="mb-6 text-center">
-          <Eyebrow tone="inverse" className="text-sm tracking-[0.16em]">
-            FutPro Manager
-          </Eyebrow>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+    <PublicShell header="brand">
+      <main className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6 sm:py-16">
+        <div className="mb-6">
+          <h1 className="font-display text-3xl font-semibold text-pub-ink">
             Nueva contraseña
           </h1>
-          <p className="mt-1 text-sm text-gray-300">
+          <p className="mt-2 text-base leading-7 text-pub-soft">
             Ingresa y confirma tu nueva contraseña para acceder a tu cuenta.
           </p>
         </div>
 
-        <section className="rounded-2xl border border-white/10 bg-white p-6 text-gray-900 shadow-2xl shadow-black/20 sm:p-8">
+        <section className="[color-scheme:light] rounded-2xl border border-pub-line bg-pub-on-accent p-6 text-stone-900 sm:p-8">
           {isVerifyingSession ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center text-gray-500">
-              <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mb-3" />
-              <p className="text-sm font-medium text-gray-700">Verificando enlace de recuperación...</p>
+            <div
+              role="status"
+              className="flex flex-col items-center justify-center py-8 text-center"
+            >
+              <Loader2
+                className="mb-3 h-8 w-8 animate-spin text-pub-accent-strong"
+                strokeWidth={1.5}
+                aria-hidden
+              />
+              <p className="text-sm font-medium text-stone-700">Verificando enlace de recuperación...</p>
             </div>
           ) : !hasValidSession ? (
-            <div className="space-y-4 py-2 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                <AlertCircle className="h-6 w-6" />
-              </div>
-              <h2 className="text-lg font-semibold text-gray-900">Enlace no válido o expirado</h2>
-              <p className="text-sm text-gray-600">
-                El enlace caducó, ya se usó o se abrió en otro navegador. Solicita uno nuevo y ábrelo en este mismo dispositivo.
+            <div className="space-y-4 py-2">
+              <AlertCircle className="h-6 w-6 text-amber-700" strokeWidth={1.5} aria-hidden />
+              <h2 className="font-display text-xl font-medium text-stone-900">
+                Enlace no válido o expirado
+              </h2>
+              <p className="text-sm leading-6 text-stone-600">
+                El enlace caducó, ya se usó o se abrió en otro navegador. Solicita uno nuevo para continuar.
               </p>
               <div className="pt-2">
-                <Link
-                  href="/login?mode=forgot_password"
-                  className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
-                >
+                <PublicButton href="/login?mode=forgot_password" className="w-full">
                   Solicitar nuevo enlace
-                </Link>
+                </PublicButton>
               </div>
-              <div className="pt-2">
+              <div className="flex justify-center">
                 <Link
                   href="/login"
-                  className="text-xs font-medium text-gray-600 hover:text-gray-900 hover:underline"
+                  className="pub-focus inline-flex min-h-11 items-center gap-2 rounded text-sm font-medium text-stone-600 transition-colors duration-150 hover:text-stone-900 hover:underline"
                 >
-                  <span className="inline-flex items-center gap-1.5"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Volver a inicio de sesión</span>
+                  <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  Volver a inicio de sesión
                 </Link>
               </div>
             </div>
@@ -143,7 +145,7 @@ export default function UpdatePasswordPage() {
               <div className="space-y-2">
                 <label
                   htmlFor="new-password"
-                  className="text-sm font-medium text-gray-700"
+                  className="text-sm font-medium text-stone-700"
                 >
                   Nueva contraseña
                 </label>
@@ -157,13 +159,14 @@ export default function UpdatePasswordPage() {
                   placeholder="Mínimo 6 caracteres"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  className="rounded-lg border-stone-400 placeholder:text-stone-500"
                 />
               </div>
 
               <div className="space-y-2">
                 <label
                   htmlFor="confirm-password"
-                  className="text-sm font-medium text-gray-700"
+                  className="text-sm font-medium text-stone-700"
                 >
                   Confirmar contraseña
                 </label>
@@ -177,37 +180,39 @@ export default function UpdatePasswordPage() {
                   placeholder="Repite tu contraseña"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="rounded-lg border-stone-400 placeholder:text-stone-500"
                 />
               </div>
 
               {error ? (
-                <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
                   {error}
                 </p>
               ) : null}
 
               {success ? (
-                <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+                <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
                   {success}
                 </p>
               ) : null}
 
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <PublicButton type="submit" size="lg" className="w-full" disabled={isLoading}>
                 {isLoading ? "Actualizando..." : "Guardar nueva contraseña"}
-              </Button>
+              </PublicButton>
 
-              <div className="text-center pt-2">
+              <div className="flex justify-center">
                 <Link
                   href="/login"
-                  className="text-xs font-medium text-gray-600 hover:text-gray-900 hover:underline"
+                  className="pub-focus inline-flex min-h-11 items-center gap-2 rounded text-sm font-medium text-stone-600 transition-colors duration-150 hover:text-stone-900 hover:underline"
                 >
-                  <span className="inline-flex items-center gap-1.5"><ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Volver a inicio de sesión</span>
+                  <ArrowLeft className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                  Volver a inicio de sesión
                 </Link>
               </div>
             </form>
           )}
         </section>
-      </div>
-    </main>
+      </main>
+    </PublicShell>
   );
 }

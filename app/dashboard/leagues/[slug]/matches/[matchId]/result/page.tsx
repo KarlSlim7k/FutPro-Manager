@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { canOfficiateMatch } from "@/lib/permissions/match-permissions";
 import type { League, Match, Season, Team, Venue } from "@/types/database";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type MatchSummary = Pick<
@@ -33,10 +34,7 @@ interface MatchResultPageProps {
 }
 
 function formatDateTime(value: string) {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function MatchResultPage({ params }: MatchResultPageProps) {

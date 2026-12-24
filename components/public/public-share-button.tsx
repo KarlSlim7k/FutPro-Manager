@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
+import { publicButtonClass } from "@/components/public/public-button";
 
 export function PublicShareButton({ title }: { title: string }) {
   const [copied, setCopied] = useState(false);
@@ -29,14 +30,14 @@ export function PublicShareButton({ title }: { title: string }) {
     <button
       type="button"
       onClick={handleShare}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-gray-200 shadow-sm backdrop-blur-md transition hover:border-emerald-400/40 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      className={publicButtonClass({ variant: "secondary", size: "sm" })}
     >
       {copied ? (
-        <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+        <Check className="h-4 w-4 text-pub-accent" strokeWidth={1.5} aria-hidden />
       ) : (
-        <Share2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden />
+        <Share2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
       )}
-      <span>{copied ? "¡Enlace copiado!" : "Compartir"}</span>
+      <span aria-live="polite">{copied ? "Enlace copiado" : "Compartir"}</span>
     </button>
   );
 }

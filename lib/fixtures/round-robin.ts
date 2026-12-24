@@ -1,3 +1,5 @@
+import { addCalendarDays, getMexicoToday, mexicoDateTimeToIso } from "@/lib/dates/mexico-time";
+
 export type FixtureTeam = {
   id: string;
   name: string;
@@ -20,8 +22,8 @@ export type RoundRobinConfig = {
   teams: FixtureTeam[];
   venues?: FixtureVenue[];
   twoLegs?: boolean;
-  startDate?: string; // YYYY-MM-DD
-  timeSlots?: string[]; // ["09:00", "11:00", "13:00"]
+  startDate?: string; // YYYY-MM-DD, día de calendario en México
+  timeSlots?: string[]; // ["09:00", "11:00", "13:00"], hora de México
   daysBetweenRounds?: number; // default 7 days (weekly)
 };
 
@@ -31,6 +33,21 @@ export type GeneratedFixture = {
   matches: GeneratedMatch[];
   restingTeamsByRound: Record<number, FixtureTeam>;
 };
+
+/** Día de México + hora y minuto (con acarreo, como `setHours`) → instante ISO. */
+function mexicoSlotToIso(day: string, hours: number, minutes: number): string | undefined {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  // Una hora que no existe en México (cambio de horario) se recorre hasta la siguiente válida.
+  for (const extra of [0, 60, 120]) {
+    const total = hours * 60 + minutes + extra;
+    const shiftedDay = addCalendarDays(day, Math.floor(total / 1440));
+    if (!shiftedDay) return undefined;
+    const rest = total % 1440;
+    const iso = mexicoDateTimeToIso(`${shiftedDay}T${pad(Math.floor(rest / 60))}:${pad(rest % 60)}`);
+    if (iso) return iso;
+  }
+  return undefined;
+}
 
 export function generateRoundRobinFixture(config: RoundRobinConfig): GeneratedFixture {
   const {
@@ -117,8 +134,12 @@ export function generateRoundRobinFixture(config: RoundRobinConfig): GeneratedFi
     });
   }
 
-  // Assign dates and venues if provided
-  let currentDate = startDate ? new Date(`${startDate}T00:00:00`) : new Date();
+  // Assign dates and venues if provided. Las fechas y horas son de México:
+  // se suman días sobre la fecha de calendario y la hora se convierte al final,
+  // así el resultado no depende de la zona del servidor ni del navegador.
+  const firstDay =
+    (startDate && addCalendarDays(startDate, 0)) || getMexicoToday();
+  let currentDay = firstDay;
 
   // Sort matches by round
   matches.sort((a, b) => a.round - b.round);
@@ -130,7 +151,7 @@ export function generateRoundRobinFixture(config: RoundRobinConfig): GeneratedFi
     if (match.round !== currentRound) {
       currentRound = match.round;
       matchIndexInRound = 0;
-      currentDate = new Date(currentDate.getTime() + daysBetweenRounds * 24 * 60 * 60 * 1000);
+      currentDay = addCalendarDays(currentDay, daysBetweenRounds) ?? currentDay;
     }
 
     if (venues.length > 0) {
@@ -140,9 +161,7 @@ export function generateRoundRobinFixture(config: RoundRobinConfig): GeneratedFi
     const timeSlot = timeSlots[matchIndexInRound % timeSlots.length] || "10:00";
     const [hours, minutes] = timeSlot.split(":").map((v) => parseInt(v, 10));
 
-    const matchDate = new Date(currentDate);
-    matchDate.setHours(hours || 10, minutes || 0, 0, 0);
-    match.scheduledTime = matchDate.toISOString();
+    match.scheduledTime = mexicoSlotToIso(currentDay, hours || 10, minutes || 0);
 
     matchIndexInRound++;
   });

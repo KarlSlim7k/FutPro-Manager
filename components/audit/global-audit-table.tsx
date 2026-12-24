@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { AuditActionBadge } from "@/components/audit/audit-action-badge";
 import { AuditMetadataPreview } from "@/components/audit/audit-metadata-preview";
+import { formatInstant } from "@/lib/dates/format-panel-date";
 
 export interface GlobalAuditRow {
   id: string;
@@ -17,10 +18,7 @@ export interface GlobalAuditRow {
 }
 
 function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat("es-MX", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
+  return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function getActorLabel(log: GlobalAuditRow): string {

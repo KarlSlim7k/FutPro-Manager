@@ -1,7 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { Metadata } from "next";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Eyebrow } from "@/components/ui/eyebrow";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
 import { StandingsSeasonSelector } from "@/components/standings/standings-season-selector";
@@ -10,10 +9,13 @@ import { TopScorersTable } from "@/components/stats/top-scorers-table";
 import { TopAssistsTable } from "@/components/stats/top-assists-table";
 import { CleanSheetsTable } from "@/components/stats/clean-sheets-table";
 import { FairPlayTable } from "@/components/stats/fair-play-table";
+import { StatsPanel } from "@/components/stats/stats-panel";
 import { SeasonOverviewCards } from "@/components/stats/season-overview-cards";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
 import { getSeasonStats } from "@/lib/stats/get-season-stats";
+import { SEASON_STATUS_LABELS } from "@/lib/labels/status-labels";
+import { formatCalendarDate } from "@/lib/dates/format-match-date";
 import type { Season } from "@/types/database";
 
 export const revalidate = 60;
@@ -69,16 +71,6 @@ export async function generateMetadata({
   };
 }
 
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, " ");
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(
-    new Date(`${value}T00:00:00`)
-  );
-}
-
 export default async function LeagueStatsPublicPage({
   params,
   searchParams,
@@ -121,6 +113,7 @@ export default async function LeagueStatsPublicPage({
           <PublicLeagueHeader league={league} />
           <PublicNav leagueSlug={league.slug} />
           <EmptyState
+            tone="inverse"
             title="Sin temporadas registradas"
             description="Esta liga aún no tiene temporadas registradas. Las estadísticas estarán disponibles cuando existan temporadas y partidos disputados."
           />
@@ -154,14 +147,18 @@ export default async function LeagueStatsPublicPage({
         <PublicLeagueHeader league={league} />
         <PublicNav leagueSlug={league.slug} />
 
-        {/* Selector de Temporadas */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-4">
+        {/* Título, temporada y selector */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-1">
-            <h2 className="text-2xl font-bold tracking-tight text-white">
-              Estadísticas y Líderes
+            <h2 className="font-display text-2xl font-medium text-pub-ink sm:text-3xl">
+              Estadísticas y líderes
             </h2>
-            <p className="text-xs text-gray-400">
+            <p className="text-sm text-pub-soft">
               Goleadores, asistencias, vallas invictas y juego limpio por temporada.
+            </p>
+            <p className="text-sm tabular-nums text-pub-muted">
+              {selectedSeason.name} · {SEASON_STATUS_LABELS[selectedSeason.status]} ·{" "}
+              {formatCalendarDate(selectedSeason.start_date)} – {formatCalendarDate(selectedSeason.end_date)}
             </p>
           </div>
           {seasons.length > 1 && (
@@ -176,41 +173,10 @@ export default async function LeagueStatsPublicPage({
           )}
         </div>
 
-        {/* Resumen de la Temporada */}
-        <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-          <div className="border-b border-white/10 pb-3">
-            <h3 className="text-base font-bold text-white">Temporada Activa</h3>
-          </div>
-          <div className="pt-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <Eyebrow className="text-emerald-400">Nombre</Eyebrow>
-                <p className="mt-1 text-sm font-semibold text-white">{selectedSeason.name}</p>
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Estado</Eyebrow>
-                <p className="mt-1 text-sm text-gray-200">{formatLabel(selectedSeason.status)}</p>
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Periodo</Eyebrow>
-                <p className="mt-1 text-sm text-gray-200">
-                  {formatDate(selectedSeason.start_date)} - {formatDate(selectedSeason.end_date)}
-                </p>
-              </div>
-              <div>
-                <Eyebrow className="text-emerald-400">Total Partidos</Eyebrow>
-                <p className="mt-1 text-sm font-semibold text-white">
-                  {seasonStats.overview.completedMatches} / {seasonStats.overview.totalMatches} completados
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Cifras de la temporada */}
+        <SeasonOverviewCards overview={seasonStats.overview} />
 
-        {/* Tarjetas de Métricas Globales */}
-        <SeasonOverviewCards overview={seasonStats.overview} theme="dark" />
-
-        {/* Tabs de Estadísticas Específicas */}
+        {/* Tabs de estadísticas específicas */}
         <SeasonStatsTabs
           currentTab={currentTab}
           basePath={`/liga/${league.slug}/stats`}
@@ -219,79 +185,64 @@ export default async function LeagueStatsPublicPage({
           theme="dark"
         />
 
-        {/* Contenido de la Pestaña Activa */}
+        {/* Contenido de la pestaña activa */}
         {currentTab === "scorers" && (
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white">Tabla de Goleo Individual</h3>
-              <span className="text-xs font-normal text-gray-400">
-                {seasonStats.topScorers.length} jugadores con gol
-              </span>
-            </div>
-            <div className="pt-4">
-              <TopScorersTable
-                scorers={seasonStats.topScorers}
-                leagueSlug={league.slug}
-                basePath="/liga"
-                theme="dark"
-              />
-            </div>
-          </div>
+          <StatsPanel
+            id="scorers-heading"
+            headingLevel="h3"
+            title="Tabla de goleo individual"
+            aside={`${seasonStats.topScorers.length} jugadores con gol`}
+          >
+            <TopScorersTable
+              scorers={seasonStats.topScorers}
+              leagueSlug={league.slug}
+              basePath="/liga"
+              theme="dark"
+            />
+          </StatsPanel>
         )}
 
         {currentTab === "assists" && (
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white">Máximos Asistentes</h3>
-              <span className="text-xs font-normal text-gray-400">
-                {seasonStats.topAssists.length} asistentes registrados
-              </span>
-            </div>
-            <div className="pt-4">
-              <TopAssistsTable
-                assists={seasonStats.topAssists}
-                leagueSlug={league.slug}
-                basePath="/liga"
-                theme="dark"
-              />
-            </div>
-          </div>
+          <StatsPanel
+            id="assists-heading"
+            headingLevel="h3"
+            title="Máximos asistentes"
+            aside={`${seasonStats.topAssists.length} asistentes registrados`}
+          >
+            <TopAssistsTable
+              assists={seasonStats.topAssists}
+              leagueSlug={league.slug}
+              basePath="/liga"
+            />
+          </StatsPanel>
         )}
 
         {currentTab === "clean-sheets" && (
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white">Vallas Invictas por Equipo</h3>
-              <span className="text-xs font-normal text-gray-400">
-                Partidos con portería a cero
-              </span>
-            </div>
-            <div className="pt-4">
-              <CleanSheetsTable
-                cleanSheets={seasonStats.cleanSheets}
-                leagueSlug={league.slug}
-                basePath="/liga"
-                theme="dark"
-              />
-            </div>
-          </div>
+          <StatsPanel
+            id="clean-sheets-heading"
+            headingLevel="h3"
+            title="Vallas invictas por equipo"
+            aside="Partidos con portería a cero"
+          >
+            <CleanSheetsTable
+              cleanSheets={seasonStats.cleanSheets}
+              leagueSlug={league.slug}
+              basePath="/liga"
+            />
+          </StatsPanel>
         )}
 
         {currentTab === "fair-play" && (
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 backdrop-blur-xl shadow-xl text-white">
-            <div className="border-b border-white/10 pb-3">
-              <h3 className="text-base font-bold text-white">Fair Play y Amonestaciones</h3>
-            </div>
-            <div className="pt-4">
-              <FairPlayTable
-                teams={seasonStats.fairPlayTeams}
-                players={seasonStats.fairPlayPlayers}
-                leagueSlug={league.slug}
-                basePath="/liga"
-                theme="dark"
-              />
-            </div>
-          </div>
+          <StatsPanel id="fair-play-heading" headingLevel="h3" title="Fair play y amonestaciones">
+            <FairPlayTable
+              teams={seasonStats.fairPlayTeams}
+              players={seasonStats.fairPlayPlayers}
+              leagueSlug={league.slug}
+              basePath="/liga"
+              theme="dark"
+              sectionHeadingLevel="h4"
+            />
+          </StatsPanel>
         )}
       </section>
     </main>
