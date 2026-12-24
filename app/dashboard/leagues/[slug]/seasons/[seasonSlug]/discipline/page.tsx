@@ -115,9 +115,9 @@ export default async function SeasonDisciplinePage({ params }: DisciplinePagePro
         action={
           <Link
             href={`/dashboard/leagues/${slug}/seasons/${seasonSlug}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-500 hover:text-white"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden />
             Volver a la Temporada
           </Link>
         }
@@ -125,52 +125,52 @@ export default async function SeasonDisciplinePage({ params }: DisciplinePagePro
 
       {/* Disciplinary KPI Metrics */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-4 shadow-lg">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-600">
               Tarjetas Amarillas
             </span>
-            <span className="h-3 w-3 rounded-full bg-amber-400" />
+            <span className="h-3 w-3 rounded-full bg-amber-400" aria-hidden />
           </div>
-          <p className="mt-2 text-2xl font-black text-white font-mono">{summary.totalYellowCards}</p>
-          <span className="text-[11px] text-zinc-500">Acumuladas en {season.name}</span>
+          <p className="mt-2 text-2xl font-black text-gray-900 font-mono">{summary.totalYellowCards}</p>
+          <span className="text-xs text-gray-600">Acumuladas en {season.name}</span>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-4 shadow-lg">
+        <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-600">
               Tarjetas Rojas
             </span>
-            <span className="h-3 w-3 rounded-full bg-red-500" />
+            <span className="h-3 w-3 rounded-full bg-red-500" aria-hidden />
           </div>
-          <p className="mt-2 text-2xl font-black text-white font-mono">{summary.totalRedCards}</p>
-          <span className="text-[11px] text-zinc-500">Expulsiones directas</span>
+          <p className="mt-2 text-2xl font-black text-gray-900 font-mono">{summary.totalRedCards}</p>
+          <span className="text-xs text-gray-600">Expulsiones directas</span>
         </div>
 
-        <div className="rounded-xl border border-red-900/40 bg-red-950/20 p-4 shadow-lg">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-red-300">
+            <span className="text-xs font-bold uppercase tracking-wider text-red-800">
               Suspendidos Activos
             </span>
-            <AlertOctagon className="h-4 w-4 text-red-400" />
+            <AlertOctagon className="h-4 w-4 text-red-700" aria-hidden />
           </div>
-          <p className="mt-2 text-2xl font-black text-red-400 font-mono">
+          <p className="mt-2 text-2xl font-black text-red-800 font-mono">
             {summary.currentlySuspendedCount}
           </p>
-          <span className="text-[11px] text-red-300/70">Inhabilitados para próxima jornada</span>
+          <span className="text-xs text-red-800">Inhabilitados para próxima jornada</span>
         </div>
 
-        <div className="rounded-xl border border-amber-900/40 bg-amber-950/20 p-4 shadow-lg">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+            <span className="text-xs font-bold uppercase tracking-wider text-amber-800">
               Al Límite (2 Amarillas)
             </span>
-            <ShieldAlert className="h-4 w-4 text-amber-400" />
+            <ShieldAlert className="h-4 w-4 text-amber-700" aria-hidden />
           </div>
-          <p className="mt-2 text-2xl font-black text-amber-400 font-mono">
+          <p className="mt-2 text-2xl font-black text-amber-800 font-mono">
             {summary.playersAtRiskCount}
           </p>
-          <span className="text-[11px] text-amber-300/70">En riesgo de suspensión</span>
+          <span className="text-xs text-amber-800">En riesgo de suspensión</span>
         </div>
       </div>
 

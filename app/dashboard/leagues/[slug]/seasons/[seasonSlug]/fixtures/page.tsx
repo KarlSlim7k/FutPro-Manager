@@ -75,7 +75,7 @@ export default async function SeasonFixturesPage({ params }: SeasonFixturesPageP
         action={
           <Link
             href={`/dashboard/leagues/${slug}/seasons/${seasonSlug}`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-500 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-900 transition-colors hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
           >
             <ArrowLeft className="h-4 w-4" />
             Volver a la Temporada

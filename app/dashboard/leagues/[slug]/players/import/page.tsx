@@ -70,26 +70,27 @@ export default async function ImportPlayersPage({ params, searchParams }: Import
         action={
           <Link
             href={`/dashboard/leagues/${slug}/players`}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-500 hover:text-white"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" aria-hidden />
             Volver a Jugadores
           </Link>
         }
       />
 
       {seasons && seasons.length > 0 && (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
-          <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">
+        <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
             Vincular automáticamente a una temporada (opcional):
           </label>
           <div className="flex flex-wrap gap-2">
             <Link
               href={`/dashboard/leagues/${slug}/players/import`}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              aria-current={!seasonId ? "true" : undefined}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 !seasonId
-                  ? "bg-emerald-600 text-white"
-                  : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                  ? "border-emerald-700 bg-emerald-700 text-white"
+                  : "border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50"
               }`}
             >
               Solo registrar en catálogo
@@ -98,10 +99,11 @@ export default async function ImportPlayersPage({ params, searchParams }: Import
               <Link
                 key={s.id}
                 href={`/dashboard/leagues/${slug}/players/import?seasonId=${s.id}`}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                aria-current={seasonId === s.id ? "true" : undefined}
+                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                   seasonId === s.id
-                    ? "bg-emerald-600 text-white"
-                    : "bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                    ? "border-emerald-700 bg-emerald-700 text-white"
+                    : "border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50"
                 }`}
               >
                 Inscribir en {s.name} ({s.status})
@@ -109,7 +111,7 @@ export default async function ImportPlayersPage({ params, searchParams }: Import
             ))}
           </div>
           {seasonId && (
-            <p className="mt-2 text-xs text-emerald-400">
+            <p className="mt-2 text-xs text-emerald-800">
               ✓ Si el archivo incluye la columna de equipo, los jugadores se inscribirán automáticamente a su club en esta temporada.
             </p>
           )}

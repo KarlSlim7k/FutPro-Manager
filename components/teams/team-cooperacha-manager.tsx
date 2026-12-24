@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, CheckCircle2, Wallet } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export type CooperachaPlayer = {
   id: string;
@@ -95,26 +96,27 @@ _FutPro Manager · Control de Club_`;
   return (
     <div className="space-y-6">
       {/* Configuration Header Card */}
-      <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-6 shadow-xl backdrop-blur-md">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-800 pb-4 mb-6">
+      <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-200 pb-4 mb-6">
           <div className="flex items-center gap-2.5">
-            <Wallet className="h-6 w-6 text-emerald-400" />
+            <Wallet className="h-6 w-6 text-emerald-700" />
             <div>
-              <h2 className="text-lg font-bold text-white">Cooperacha y Finanzas: {teamName}</h2>
-              <p className="text-xs text-zinc-400">
+              <h2 className="text-lg font-bold text-gray-900">Cooperacha y Finanzas: {teamName}</h2>
+              <p className="text-xs text-gray-600">
                 Control semanal de cobro de arbitraje, hidratación y cuotas de jugadores.
               </p>
             </div>
           </div>
 
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={handleCopyReport}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow transition-colors hover:bg-emerald-500 cursor-pointer"
+            className="gap-2 text-xs font-bold"
           >
             {copied ? (
               <>
-                <Check className="h-4 w-4 text-white" />
+                <Check className="h-4 w-4" />
                 ¡Copiado para WhatsApp!
               </>
             ) : (
@@ -123,61 +125,61 @@ _FutPro Manager · Control de Club_`;
                 Copiar Reporte para WhatsApp
               </>
             )}
-          </button>
+          </Button>
         </div>
 
         {/* Inputs row */}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block mb-1">
+            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider block mb-1">
               Concepto del Gasto:
             </label>
             <input
               type="text"
               value={concept}
               onChange={(e) => setConcept(e.target.value)}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 placeholder:text-gray-500 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block mb-1">
+            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider block mb-1">
               Total a Pagar ($ MXN):
             </label>
             <input
               type="number"
               value={targetAmount}
               onChange={(e) => setTargetAmount(Number(e.target.value))}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 placeholder:text-gray-500 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700"
             />
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider block mb-1">
+            <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider block mb-1">
               Cuota sugerida por jugador ($):
             </label>
             <input
               type="number"
               value={feePerPlayer}
               onChange={(e) => setFeePerPlayer(Number(e.target.value))}
-              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-900 placeholder:text-gray-500 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700"
             />
           </div>
         </div>
 
         {/* Financial Progress Bar */}
-        <div className="mt-6 rounded-xl bg-zinc-900/60 border border-zinc-800 p-4 space-y-2">
+        <div className="mt-6 rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-zinc-300">Progreso de Recaudación:</span>
+            <span className="font-semibold text-gray-700">Progreso de Recaudación:</span>
             <span className="font-mono font-bold text-sm">
-              <span className={difference >= 0 ? "text-emerald-400" : "text-amber-400"}>
+              <span className={difference >= 0 ? "text-emerald-700" : "text-amber-700"}>
                 ${totalCollected}
               </span>{" "}
               / ${targetAmount} MXN
             </span>
           </div>
 
-          <div className="h-3 w-full rounded-full bg-zinc-800 overflow-hidden">
+          <div className="h-3 w-full rounded-full bg-gray-200 overflow-hidden">
             <div
               className={`h-full transition-all duration-500 rounded-full ${
                 difference >= 0 ? "bg-emerald-500" : "bg-gradient-to-r from-amber-500 to-emerald-500"
@@ -188,15 +190,15 @@ _FutPro Manager · Control de Club_`;
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
+          <div className="flex items-center justify-between text-[11px] text-gray-600 pt-1">
             <span>
               ✅ {paidCount} han pagado · ⏳ {pendingCount} pendientes
             </span>
             <span>
               {difference >= 0 ? (
-                <strong className="text-emerald-400">¡Arbitraje cubierto al 100%!</strong>
+                <strong className="text-emerald-700">¡Arbitraje cubierto al 100%!</strong>
               ) : (
-                <strong className="text-amber-400">Faltan ${Math.abs(difference)} MXN</strong>
+                <strong className="text-amber-700">Faltan ${Math.abs(difference)} MXN</strong>
               )}
             </span>
           </div>
@@ -204,9 +206,9 @@ _FutPro Manager · Control de Club_`;
       </div>
 
       {/* Players Collection Table */}
-      <div className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950/80 shadow-xl backdrop-blur-md">
-        <table className="min-w-full divide-y divide-zinc-800 text-left text-xs text-zinc-300">
-          <thead className="bg-zinc-900/80 font-bold uppercase tracking-wider text-zinc-400">
+      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+        <table className="min-w-full divide-y divide-gray-200 text-left text-xs text-gray-700">
+          <thead className="bg-gray-50 font-bold uppercase tracking-wider text-gray-600">
             <tr>
               <th className="px-4 py-3">Jugador</th>
               <th className="px-4 py-3 text-center">Estado</th>
@@ -214,10 +216,10 @@ _FutPro Manager · Control de Club_`;
               <th className="px-4 py-3 text-right">Acción Rápida</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800/60 font-medium">
+          <tbody className="divide-y divide-gray-100 font-medium">
             {playerList.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-zinc-500">
+                <td colSpan={4} className="px-4 py-8 text-center text-gray-500">
                   No hay jugadores registrados en la plantilla del club.
                 </td>
               </tr>
@@ -226,12 +228,12 @@ _FutPro Manager · Control de Club_`;
                 <tr
                   key={player.id}
                   className={`transition-colors ${
-                    player.paid ? "bg-emerald-950/10 hover:bg-emerald-950/20" : "hover:bg-zinc-900/40"
+                    player.paid ? "bg-emerald-50 hover:bg-emerald-100/60" : "hover:bg-gray-50"
                   }`}
                 >
-                  <td className="px-4 py-3 font-bold text-white flex items-center gap-2">
+                  <td className="px-4 py-3 font-bold text-gray-900 flex items-center gap-2">
                     {player.jerseyNumber && (
-                      <span className="text-zinc-500 font-mono text-[10px]">
+                      <span className="text-gray-500 font-mono text-[10px]">
                         #{player.jerseyNumber}
                       </span>
                     )}
@@ -240,12 +242,12 @@ _FutPro Manager · Control de Club_`;
 
                   <td className="px-4 py-3 text-center">
                     {player.paid ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-bold text-emerald-400 border border-emerald-500/30">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 border border-emerald-200">
                         <CheckCircle2 className="h-3 w-3" />
                         PAGADO
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold text-amber-400 border border-amber-500/30">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 border border-amber-200">
                         PENDIENTE
                       </span>
                     )}
@@ -256,7 +258,7 @@ _FutPro Manager · Control de Club_`;
                       type="number"
                       value={player.amountPaid}
                       onChange={(e) => updateAmount(player.id, Number(e.target.value))}
-                      className="w-20 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-right text-xs text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none"
+                      className="w-20 rounded border border-gray-300 bg-white px-2 py-1 text-right text-xs text-gray-900 font-mono focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700"
                     />
                   </td>
 
@@ -266,8 +268,8 @@ _FutPro Manager · Control de Club_`;
                       onClick={() => togglePaid(player.id)}
                       className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
                         player.paid
-                          ? "bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-                          : "bg-emerald-600 text-white hover:bg-emerald-500 shadow"
+                          ? "border border-gray-300 bg-white text-gray-900 hover:bg-gray-50"
+                          : "bg-emerald-700 text-white hover:bg-emerald-600"
                       }`}
                     >
                       {player.paid ? "Desmarcar" : "Marcar Pagado"}

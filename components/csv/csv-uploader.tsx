@@ -82,32 +82,32 @@ export function CsvUploader({
   };
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-6 text-zinc-100 shadow-xl backdrop-blur-md">
+    <div className="rounded-xl border border-gray-200 bg-white p-6 text-gray-900 shadow-sm">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-white flex items-center gap-2">
-            <Upload className="h-5 w-5 text-emerald-400" />
+          <h2 className="text-xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
+            <Upload className="h-5 w-5 text-emerald-700" aria-hidden />
             {title}
           </h2>
-          <p className="text-sm text-zinc-400">{description}</p>
+          <p className="text-sm text-gray-600">{description}</p>
         </div>
         <button
           type="button"
           onClick={handleDownloadTemplate}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition-colors hover:border-zinc-500 hover:text-white"
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
         >
-          <Download className="h-4 w-4 text-zinc-400" />
+          <Download className="h-4 w-4 text-gray-600" aria-hidden />
           Descargar plantilla (.csv)
         </button>
       </div>
 
       <div className="mt-6">
-        <label className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-zinc-700 bg-zinc-900/50 p-6 text-center cursor-pointer transition-colors hover:border-emerald-500/60 hover:bg-zinc-900">
-          <FileText className="h-10 w-10 text-zinc-500 mb-2" />
-          <span className="text-sm font-medium text-zinc-300">
+        <label className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-6 text-center cursor-pointer transition-colors hover:border-emerald-700 hover:bg-white">
+          <FileText className="mb-2 h-10 w-10 text-gray-500" aria-hidden />
+          <span className="text-sm font-medium text-gray-900">
             {file ? file.name : "Haz clic para seleccionar o arrastra tu archivo CSV"}
           </span>
-          <span className="text-xs text-zinc-500 mt-1">Formato admitido: CSV separado por comas</span>
+          <span className="text-xs text-gray-600 mt-1">Formato admitido: CSV separado por comas</span>
           <input
             type="file"
             accept=".csv,text/csv"
@@ -118,11 +118,11 @@ export function CsvUploader({
       </div>
 
       {previewLines.length > 0 && (
-        <div className="mt-4 rounded-lg bg-zinc-900 border border-zinc-800 p-4">
-          <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">
+        <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <p className="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
             Vista previa de encabezado y primeras filas ({previewLines.length} filas detectadas):
           </p>
-          <pre className="text-xs font-mono text-zinc-300 overflow-x-auto whitespace-pre-wrap p-2 rounded bg-black/40">
+          <pre className="text-xs font-mono text-gray-800 overflow-x-auto whitespace-pre-wrap p-2 rounded border border-gray-200 bg-white">
             {previewLines.join("\n")}
           </pre>
         </div>
@@ -130,17 +130,18 @@ export function CsvUploader({
 
       {importResult && (
         <div
+          role={importResult.success ? "status" : "alert"}
           className={`mt-4 rounded-lg p-4 border ${
             importResult.success
-              ? "bg-emerald-950/40 border-emerald-800 text-emerald-300"
-              : "bg-red-950/40 border-red-800 text-red-300"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+              : "border-red-200 bg-red-50 text-red-800"
           }`}
         >
           <div className="flex items-center gap-2">
             {importResult.success ? (
-              <CheckCircle2 className="h-5 w-5 text-emerald-400 flex-shrink-0" />
+              <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-emerald-700" aria-hidden />
             ) : (
-              <AlertCircle className="h-5 w-5 text-red-400 flex-shrink-0" />
+              <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-700" aria-hidden />
             )}
             <p className="text-sm font-medium">
               {importResult.success
@@ -149,7 +150,7 @@ export function CsvUploader({
             </p>
           </div>
           {importResult.errors.length > 0 && (
-            <ul className="mt-2 text-xs list-disc list-inside space-y-1 text-red-300/90 max-h-40 overflow-y-auto">
+            <ul className="mt-2 text-xs list-disc list-inside space-y-1 text-red-800 max-h-40 overflow-y-auto">
               {importResult.errors.map((err, i) => (
                 <li key={i}>{err}</li>
               ))}
@@ -163,16 +164,16 @@ export function CsvUploader({
           type="button"
           disabled={!file || isProcessing}
           onClick={handleExecuteImport}
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-medium text-white shadow transition-colors hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
         >
           {isProcessing ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
               Procesando archivo...
             </>
           ) : (
             <>
-              <Upload className="h-4 w-4" />
+              <Upload className="h-4 w-4" aria-hidden />
               Procesar e importar
             </>
           )}

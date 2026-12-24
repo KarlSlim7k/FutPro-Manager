@@ -140,21 +140,21 @@ export function OfflineStatusBanner({
 
   return (
     <div
-      className={`rounded-lg p-3 text-xs font-medium transition-all shadow-md flex items-center justify-between gap-3 ${
+      className={`rounded-lg p-3 text-xs font-medium transition-all shadow-sm flex items-center justify-between gap-3 ${
         !isOnline
-          ? "bg-amber-950/80 border border-amber-800 text-amber-200"
+          ? "bg-amber-50 border border-amber-200 text-amber-800"
           : totalPending > 0
-          ? "bg-blue-950/80 border border-blue-800 text-blue-200"
-          : "bg-emerald-950/80 border border-emerald-800 text-emerald-200"
+          ? "bg-blue-50 border border-blue-200 text-blue-800"
+          : "bg-emerald-50 border border-emerald-200 text-emerald-800"
       }`}
     >
       <div className="flex items-center gap-2">
         {!isOnline ? (
-          <WifiOff className="h-4 w-4 text-amber-400 flex-shrink-0 animate-pulse" />
+          <WifiOff className="h-4 w-4 text-amber-700 flex-shrink-0 animate-pulse" />
         ) : totalPending > 0 ? (
-          <RefreshCw className="h-4 w-4 text-blue-400 flex-shrink-0" />
+          <RefreshCw className="h-4 w-4 text-blue-700 flex-shrink-0" />
         ) : (
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 flex-shrink-0" />
+          <CheckCircle2 className="h-4 w-4 text-emerald-700 flex-shrink-0" />
         )}
 
         <span>
@@ -171,7 +171,7 @@ export function OfflineStatusBanner({
           type="button"
           disabled={isSyncing}
           onClick={handleSync}
-          className="inline-flex items-center gap-1 rounded bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-500 disabled:opacity-50 cursor-pointer"
+          className="inline-flex items-center gap-1 rounded bg-blue-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-800 disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={`h-3 w-3 ${isSyncing ? "animate-spin" : ""}`} />
           {isSyncing ? "Subiendo..." : "Sincronizar"}
