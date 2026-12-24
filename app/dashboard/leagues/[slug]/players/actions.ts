@@ -36,7 +36,7 @@ type CreatePlayerActionState = {
 
 function mapInsertErrorMessage(code?: string, message?: string) {
   if (code === "42501") {
-    return "RLS bloqueó la creación: no tienes permisos para crear jugadores en esta liga.";
+    return "No tienes permisos para crear jugadores en esta liga.";
   }
 
   if (code === "22P02" || code === "23514") {

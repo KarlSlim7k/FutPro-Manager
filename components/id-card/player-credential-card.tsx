@@ -60,7 +60,7 @@ export function PlayerCredentialCard({
               <p className="text-xs">{seasonName} · Credencial oficial</p>
             </div>
           </div>
-          {jerseyNumber ? (
+          {jerseyNumber != null ? (
             <div
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-pub-deep font-display text-xl font-semibold tabular-nums text-pub-ink"
               aria-label={`Número ${jerseyNumber}`}

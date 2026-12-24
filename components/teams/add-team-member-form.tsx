@@ -87,7 +87,7 @@ export function AddTeamMemberForm({
       ) : null}
 
       {state.message ? (
-        <p className={`text-sm ${state.success ? "text-emerald-600" : "text-red-600"}`}>
+        <p className={`text-sm ${state.success ? "text-emerald-700" : "text-red-600"}`}>
           {state.message}
         </p>
       ) : null}

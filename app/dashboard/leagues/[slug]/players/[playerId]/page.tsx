@@ -1,22 +1,23 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { SectionLinkList } from "@/components/teams/section-link-list";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { ExternalTextLink } from "@/components/ui/external-text-link";
 import { PageHeader } from "@/components/ui/page-header";
-import { TextLink } from "@/components/ui/text-link";
-import { ToolbarActions } from "@/components/ui/toolbar-actions";
 import { createClient } from "@/lib/supabase/server";
 import { getLeaguePermissions } from "@/lib/permissions/league-permissions";
 import { EntityImagePreview } from "@/components/media/entity-image-preview";
 import { EntityImageUploadForm } from "@/components/media/entity-image-upload-form";
 import { updatePlayerPhotoAction } from "@/app/dashboard/leagues/[slug]/players/[playerId]/media/actions";
-import type { DominantFoot, League, Player, PlayerStatus } from "@/types/database";
-import { formatCalendarDay, formatInstant } from "@/lib/dates/format-panel-date";
+import type { DominantFoot, League, Player } from "@/types/database";
+import { formatCalendarDay } from "@/lib/dates/format-panel-date";
+import { PLAYER_STATUS_LABELS } from "@/lib/labels/status-labels";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type PlayerDetail = Pick<
   Player,
-  "id" | "full_name" | "status" | "birth_date" | "photo_url" | "preferred_position" | "dominant_foot" | "created_at"
+  "id" | "full_name" | "status" | "birth_date" | "photo_url" | "preferred_position" | "dominant_foot"
 >;
 
 interface PlayerDetailPageProps {
@@ -29,20 +30,12 @@ const dominantFootLabels: Record<DominantFoot, string> = {
   both: "Ambos",
 };
 
-function formatStatus(status: PlayerStatus) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
 function formatBirthDate(date: string | null) {
   if (!date) {
     return "No definida";
   }
 
   return formatCalendarDay(date, { dateStyle: "long" });
-}
-
-function formatDateTime(date: string) {
-  return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 
 export default async function PlayerDetailPage({ params }: PlayerDetailPageProps) {
@@ -74,7 +67,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
 
   const { data: playerData, error: playerError } = await supabase
     .from("players")
-    .select("id, full_name, status, birth_date, photo_url, preferred_position, dominant_foot, created_at")
+    .select("id, full_name, status, birth_date, photo_url, preferred_position, dominant_foot")
     .eq("league_id", league.id)
     .eq("id", playerId)
     .maybeSingle();
@@ -103,13 +96,30 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
         }
         action={
           permissions.canManagePlayers ? (
-            <ToolbarActions>
-              <TextLink href={`/dashboard/leagues/${league.slug}/players/${player.id}/edit`}>
-                Editar jugador
-              </TextLink>
-            </ToolbarActions>
+            <Link
+              href={`/dashboard/leagues/${league.slug}/players/${player.id}/edit`}
+              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition-colors duration-150 sm:h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+            >
+              Editar jugador
+            </Link>
           ) : null
         }
+      />
+
+      <SectionLinkList
+        label="Secciones del jugador"
+        links={[
+          {
+            href: `/dashboard/leagues/${league.slug}/players/${player.id}/registrations`,
+            label: "Registros en equipos y temporadas",
+            description: "Movimientos del jugador",
+          },
+          {
+            href: `/dashboard/leagues/${league.slug}/teams`,
+            label: "Plantillas por equipo",
+            description: "Equipos de la liga y sus plantillas",
+          },
+        ]}
       />
 
       <Card>
@@ -123,7 +133,7 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           </div>
           <div>
             <Eyebrow>Estado</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatStatus(player.status)}</p>
+            <p className="mt-1 text-sm text-gray-900">{PLAYER_STATUS_LABELS[player.status]}</p>
           </div>
           <div>
             <Eyebrow>Fecha de nacimiento</Eyebrow>
@@ -139,25 +149,16 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
               {player.dominant_foot ? dominantFootLabels[player.dominant_foot] : "No definido"}
             </p>
           </div>
-          <div>
-            <Eyebrow>Foto</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">
-              {player.photo_url ? (
-                <ExternalTextLink
-                  href={player.photo_url}
-                  className="font-medium"
-                >
+          {player.photo_url ? (
+            <div>
+              <Eyebrow>Foto</Eyebrow>
+              <p className="mt-1 text-sm text-gray-900">
+                <ExternalTextLink href={player.photo_url} className="font-medium">
                   Ver foto
                 </ExternalTextLink>
-              ) : (
-                "No definida"
-              )}
-            </p>
-          </div>
-          <div className="sm:col-span-2">
-            <Eyebrow>Fecha de creación</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatDateTime(player.created_at)}</p>
-          </div>
+              </p>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
@@ -172,58 +173,6 @@ export default async function PlayerDetailPage({ params }: PlayerDetailPageProps
           />
         ) : null}
       </CardContent></Card>
-
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardTitle>Registros en equipos / temporadas</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Consulta y administra los movimientos del jugador por equipo y temporada.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/players/${player.id}/registrations`}
-            >
-              Ver registros del jugador
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Plantillas por equipo</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-gray-600">
-              Navega a equipos para revisar sus plantillas por temporada.
-            </p>
-            <TextLink
-              href={`/dashboard/leagues/${league.slug}/teams`}
-            >
-              Ver equipos de la liga
-            </TextLink>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Estadísticas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-gray-600">Módulo en preparación.</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Eventos de partido</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-gray-600">Módulo en preparación.</p>
-          </CardContent>
-        </Card>
-      </div>
     </section>
   );
 }

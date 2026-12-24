@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { PageHeader } from "@/components/ui/page-header";
 import { createClient } from "@/lib/supabase/server";
+import { PLAYER_STATUS_LABELS } from "@/lib/labels/status-labels";
 import type {
   League,
   Player,
@@ -24,10 +25,6 @@ type SeasonItem = Pick<Season, "id" | "name" | "slug" | "status">;
 
 interface PlayerRegistrationsPageProps {
   params: Promise<{ slug: string; playerId: string }>;
-}
-
-function formatStatus(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 export default async function PlayerRegistrationsPage({ params }: PlayerRegistrationsPageProps) {
@@ -156,8 +153,8 @@ export default async function PlayerRegistrationsPage({ params }: PlayerRegistra
             <p className="mt-1 text-sm text-gray-900">{player.full_name}</p>
           </div>
           <div>
-            <Eyebrow>Estatus</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatStatus(player.status)}</p>
+            <Eyebrow>Estado</Eyebrow>
+            <p className="mt-1 text-sm text-gray-900">{PLAYER_STATUS_LABELS[player.status]}</p>
           </div>
           <div className="sm:col-span-2">
             <Eyebrow>Posición preferida</Eyebrow>

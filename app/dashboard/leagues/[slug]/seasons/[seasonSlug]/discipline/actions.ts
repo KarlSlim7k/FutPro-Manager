@@ -51,17 +51,22 @@ export async function togglePlayerSuspensionAction(
   const newStatus = currentStatus === "suspended" ? "active" : "suspended";
 
   // Update player status in players table
-  const { error: updateError } = await supabase
+  const { data: updatedRows, error: updateError } = await supabase
     .from("players")
     .update({
       status: newStatus,
       updated_at: new Date().toISOString(),
     })
     .eq("id", playerId)
-    .eq("league_id", league.id);
+    .eq("league_id", league.id)
+    .select("id");
 
-  if (updateError) {
-    return { success: false, error: `Error al actualizar: ${updateError.message}` };
+  if (updateError || !updatedRows?.length) {
+    console.error("Control disciplinario: no se pudo actualizar el estado del jugador", {
+      code: updateError?.code,
+      message: updateError?.message ?? "sin filas actualizadas",
+    });
+    return { success: false, error: "No se guardó el cambio. Inténtalo de nuevo." };
   }
 
   await createAuditLog({

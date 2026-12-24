@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 import type { AppRole } from "@/types/database";
 
 const ASSIGNABLE_ROLES: { value: AppRole; label: string }[] = [
-  { value: "league_admin", label: "League admin" },
-  { value: "team_admin", label: "Team admin" },
-  { value: "coach", label: "Coach" },
-  { value: "referee", label: "Referee" },
-  { value: "viewer", label: "Viewer" },
+  { value: "league_admin", label: "Administrador de liga" },
+  { value: "team_admin", label: "Administrador de equipo" },
+  { value: "coach", label: "Cuerpo técnico" },
+  { value: "referee", label: "Árbitro" },
+  { value: "viewer", label: "Solo consulta" },
 ];
 
 interface LeagueMemberRoleFormProps {
@@ -43,7 +43,7 @@ export function LeagueMemberRoleForm({
         name="newRole"
         defaultValue={currentRole}
         disabled={isPending}
-        className="rounded-md border border-gray-300 px-2 py-1 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
+        className="min-h-11 rounded-lg border border-gray-300 px-2 py-1 text-sm md:min-h-9 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500"
       >
         {ASSIGNABLE_ROLES.map((option) => (
           <option key={option.value} value={option.value}>
@@ -51,11 +51,11 @@ export function LeagueMemberRoleForm({
           </option>
         ))}
       </select>
-      <Button type="submit" size="sm" disabled={isPending}>
+      <Button type="submit" size="sm" disabled={isPending} className="h-11 md:h-9">
         {isPending ? "Guardando..." : "Cambiar"}
       </Button>
       {state.message ? (
-        <p className={`text-xs ${state.success ? "text-emerald-600" : "text-red-600"}`}>
+        <p className={`text-xs ${state.success ? "text-emerald-700" : "text-red-600"}`}>
           {state.message}
         </p>
       ) : null}

@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { updateTeamAction, type UpdateTeamActionState } from "@/app/dashboard/leagues/[slug]/teams/[teamSlug]/edit/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TEAM_STATUS_LABELS } from "@/lib/labels/status-labels";
 import { TEAM_STATUS_VALUES, type Team } from "@/types/database";
 
 type EditableTeam = Pick<
@@ -16,10 +17,6 @@ const MAX_FOUNDED_YEAR = new Date().getFullYear() + 1;
 interface EditTeamFormProps {
   leagueSlug: string;
   currentTeam: EditableTeam;
-}
-
-function formatStatusLabel(status: string) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
 export function EditTeamForm({ leagueSlug, currentTeam }: EditTeamFormProps) {
@@ -62,7 +59,7 @@ export function EditTeamForm({ leagueSlug, currentTeam }: EditTeamFormProps) {
 
       <div className="space-y-2">
         <label htmlFor="team-slug" className="text-sm font-medium text-gray-700">
-          Slug
+          Dirección en la web
         </label>
         <Input
           id="team-slug"
@@ -72,7 +69,7 @@ export function EditTeamForm({ leagueSlug, currentTeam }: EditTeamFormProps) {
           placeholder="club-perote-fc"
           defaultValue={state.values.slug}
         />
-        <p className="text-xs text-gray-500">El slug se usa en la URL del equipo.</p>
+        <p className="text-xs text-gray-500">Es la última parte de la dirección pública del equipo</p>
         {state.fieldErrors.slug ? <p className="text-sm text-red-600">{state.fieldErrors.slug}</p> : null}
       </div>
 
@@ -94,15 +91,19 @@ export function EditTeamForm({ leagueSlug, currentTeam }: EditTeamFormProps) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <label htmlFor="team-primary-color" className="text-sm font-medium text-gray-700">
-            Color primario (hex)
+            Color principal
           </label>
           <Input
             id="team-primary-color"
             name="primary_color"
+            aria-describedby="team-primary-color-help"
             disabled={isPending}
             placeholder="#047857"
             defaultValue={state.values.primary_color}
           />
+          <p id="team-primary-color-help" className="text-xs text-gray-600">
+            Ejemplo: #047857
+          </p>
           {state.fieldErrors.primary_color ? (
             <p className="text-sm text-red-600">{state.fieldErrors.primary_color}</p>
           ) : null}
@@ -110,15 +111,19 @@ export function EditTeamForm({ leagueSlug, currentTeam }: EditTeamFormProps) {
 
         <div className="space-y-2">
           <label htmlFor="team-secondary-color" className="text-sm font-medium text-gray-700">
-            Color secundario (hex)
+            Color secundario
           </label>
           <Input
             id="team-secondary-color"
             name="secondary_color"
+            aria-describedby="team-secondary-color-help"
             disabled={isPending}
             placeholder="#111827"
             defaultValue={state.values.secondary_color}
           />
+          <p id="team-secondary-color-help" className="text-xs text-gray-600">
+            Ejemplo: #111827
+          </p>
           {state.fieldErrors.secondary_color ? (
             <p className="text-sm text-red-600">{state.fieldErrors.secondary_color}</p>
           ) : null}
@@ -158,7 +163,7 @@ export function EditTeamForm({ leagueSlug, currentTeam }: EditTeamFormProps) {
           >
             {TEAM_STATUS_VALUES.map((status) => (
               <option key={status} value={status}>
-                {formatStatusLabel(status)}
+                {TEAM_STATUS_LABELS[status]}
               </option>
             ))}
           </select>

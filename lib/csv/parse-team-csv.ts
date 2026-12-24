@@ -82,7 +82,7 @@ export function parseTeamCsv(csvText: string): CsvParseResult<ParsedTeamRow> {
       errors.push({
         row: rowNumber,
         field: "slug",
-        message: `El slug '${slug}' está duplicado en el archivo.`,
+        message: `La dirección en la web '${slug}' está duplicada en el archivo.`,
       });
       return;
     }

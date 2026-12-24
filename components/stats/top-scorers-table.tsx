@@ -138,10 +138,10 @@ export function TopScorersTable({
         {scorers.map((scorer, index) => (
           <div
             key={scorer.playerId}
-            className="flex items-center justify-between rounded-xl border p-3 shadow-sm border-gray-200 bg-white shadow-xs"
+            className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-3 shadow-sm"
           >
             <div className="flex items-center gap-3">
-              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium tabular-nums ${
                 index === 0
                   ? "bg-amber-100 text-amber-800"
                   : index === 1
@@ -161,7 +161,7 @@ export function TopScorersTable({
                     className="object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-gray-500">
+                  <div className="flex h-full w-full items-center justify-center text-xs font-medium text-gray-600">
                     {scorer.playerName.charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -173,7 +173,7 @@ export function TopScorersTable({
                 >
                   {scorer.playerName}
                 </TextLink>
-                <div className="flex items-center gap-1.5 text-xs truncate text-gray-500">
+                <div className="flex items-center gap-1 truncate text-xs text-gray-500">
                   {scorer.teamSlug ? (
                     <TextLink
                       href={`${basePath}/${leagueSlug}/teams/${scorer.teamSlug}`}
@@ -185,16 +185,16 @@ export function TopScorersTable({
                     <span>{scorer.teamName}</span>
                   )}
                   {scorer.penaltyGoals > 0 && (
-                    <span className="text-gray-400">({scorer.penaltyGoals} pen.)</span>
+                    <span className="tabular-nums text-gray-600">({scorer.penaltyGoals} de penal)</span>
                   )}
                 </div>
               </div>
             </div>
             <div className="text-right pl-2">
-              <span className="text-lg font-black text-emerald-600">
+              <span className="font-display text-2xl font-semibold tabular-nums text-gray-900">
                 {scorer.totalGoals}
               </span>
-              <span className="block text-[10px] uppercase tracking-wider text-gray-400">
+              <span className="block text-xs font-medium text-gray-600">
                 Goles
               </span>
             </div>
@@ -205,7 +205,7 @@ export function TopScorersTable({
       {/* Vista Desktop Table */}
       <div className="hidden overflow-x-auto rounded-xl border md:block border-gray-200">
         <table className="min-w-full divide-y text-sm divide-gray-200 bg-white">
-          <thead className="bg-gray-50 text-gray-500">
+          <thead className="bg-gray-50 text-gray-600">
             <tr className="text-left">
               <th scope="col" className="px-4 py-3 w-12 text-center">
                 <Eyebrow as="span">#</Eyebrow>
@@ -223,15 +223,15 @@ export function TopScorersTable({
                 <Eyebrow as="span">Penal</Eyebrow>
               </th>
               <th scope="col" className="px-4 py-3 text-center" title="Total de goles">
-                <Eyebrow as="span" className="font-bold text-gray-900">Total Goles</Eyebrow>
+                <Eyebrow as="span" className="text-gray-900">Total de goles</Eyebrow>
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100 text-gray-700">
             {scorers.map((scorer, index) => (
-              <tr key={scorer.playerId} className="transition hover:bg-gray-50">
+              <tr key={scorer.playerId} className="transition-colors duration-150 hover:bg-gray-50">
                 <td className="px-4 py-3 text-center font-medium">
-                  <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
+                  <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium tabular-nums ${
                     index === 0
                       ? "bg-amber-100 text-amber-800"
                       : index === 1
@@ -254,7 +254,7 @@ export function TopScorersTable({
                           className="object-cover"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-gray-500">
+                        <div className="flex h-full w-full items-center justify-center text-xs font-medium text-gray-600">
                           {scorer.playerName.charAt(0).toUpperCase()}
                         </div>
                       )}
@@ -273,9 +273,9 @@ export function TopScorersTable({
                     scorer.teamName
                   )}
                 </td>
-                <td className="px-4 py-3 text-center text-gray-500">{scorer.goals}</td>
-                <td className="px-4 py-3 text-center text-gray-500">{scorer.penaltyGoals}</td>
-                <td className="px-4 py-3 text-center font-extrabold text-base text-emerald-600">
+                <td className="px-4 py-3 text-center tabular-nums text-gray-600">{scorer.goals}</td>
+                <td className="px-4 py-3 text-center tabular-nums text-gray-600">{scorer.penaltyGoals}</td>
+                <td className="px-4 py-3 text-center font-display text-base font-semibold tabular-nums text-gray-900">
                   {scorer.totalGoals}
                 </td>
               </tr>

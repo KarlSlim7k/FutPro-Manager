@@ -44,7 +44,7 @@ export function LeagueMembersTable({
           <Card key={member.id}>
             <CardContent className="space-y-2 p-4 text-sm text-gray-700">
               <div className="flex items-start justify-between gap-3">
-                <p className="font-semibold text-gray-900">
+                <p className="font-medium text-gray-900">
                   {getMemberDisplayName(member)}
                 </p>
                 <RoleBadge role={member.role} />

@@ -240,7 +240,7 @@ export function FairPlayTable({
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
           <div>
-            <h3 className="text-base font-bold text-gray-900">Juego Limpio por Equipos</h3>
+            <h3 className="text-base font-semibold text-gray-900">Juego limpio por equipos</h3>
             <p className="text-xs text-gray-500">
               El equipo con menor puntuación encabeza la tabla (Amarilla: 1 pt, Roja: 3 pts).
             </p>
@@ -248,8 +248,8 @@ export function FairPlayTable({
         </div>
 
         <div className="overflow-x-auto rounded-xl border border-gray-200">
-          <table className="min-w-full divide-y text-sm divide-gray-200 bg-white">
-            <thead className="bg-gray-50 text-gray-500">
+          <table className="min-w-full divide-y text-sm divide-gray-200 bg-white tabular-nums">
+            <thead className="bg-gray-50 text-gray-600">
               <tr className="text-left">
                 <th scope="col" className="px-4 py-3 w-12 text-center">
                   <Eyebrow as="span">#</Eyebrow>
@@ -270,13 +270,13 @@ export function FairPlayTable({
                   </span>
                 </th>
                 <th scope="col" className="px-4 py-3 text-center" title="Puntos de penalización">
-                  <Eyebrow as="span" className="font-bold text-gray-900">Puntos</Eyebrow>
+                  <Eyebrow as="span" className="text-gray-900">Puntos</Eyebrow>
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-gray-700">
               {teams.map((team, index) => (
-                <tr key={team.teamId} className="transition hover:bg-gray-50">
+                <tr key={team.teamId} className="transition-colors duration-150 hover:bg-gray-50">
                   <td className="px-4 py-3 text-center font-medium">
                     <span className="text-gray-500">{index + 1}</span>
                   </td>
@@ -289,13 +289,13 @@ export function FairPlayTable({
                       team.teamName
                     )}
                   </td>
-                  <td className="px-4 py-3 text-center font-medium text-amber-700">
+                  <td className={`px-4 py-3 text-center font-medium ${team.yellowCards > 0 ? "text-amber-700" : "text-gray-900"}`}>
                     {team.yellowCards}
                   </td>
-                  <td className="px-4 py-3 text-center font-medium text-rose-700">
+                  <td className={`px-4 py-3 text-center font-medium ${team.redCards > 0 ? "text-rose-700" : "text-gray-900"}`}>
                     {team.redCards}
                   </td>
-                  <td className="px-4 py-3 text-center font-bold text-gray-900">
+                  <td className="px-4 py-3 text-center font-display font-semibold text-gray-900">
                     {team.points}
                   </td>
                 </tr>
@@ -309,15 +309,15 @@ export function FairPlayTable({
       {players.length > 0 && (
         <div className="space-y-3">
           <div>
-            <h3 className="text-base font-bold text-gray-900">Jugadores con Amonestaciones</h3>
+            <h3 className="text-base font-semibold text-gray-900">Jugadores con amonestaciones</h3>
             <p className="text-xs text-gray-500">
               Acumulación individual de tarjetas en la temporada.
             </p>
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-gray-200">
-            <table className="min-w-full divide-y text-sm divide-gray-200 bg-white">
-              <thead className="bg-gray-50 text-gray-500">
+            <table className="min-w-full divide-y text-sm divide-gray-200 bg-white tabular-nums">
+              <thead className="bg-gray-50 text-gray-600">
                 <tr className="text-left">
                   <th scope="col" className="px-4 py-3 w-12 text-center">
                     <Eyebrow as="span">#</Eyebrow>
@@ -341,13 +341,13 @@ export function FairPlayTable({
                     </span>
                   </th>
                   <th scope="col" className="px-4 py-3 text-center" title="Puntos de sanción">
-                    <Eyebrow as="span" className="font-bold text-gray-900">Puntos</Eyebrow>
+                    <Eyebrow as="span" className="text-gray-900">Puntos</Eyebrow>
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-gray-700">
                 {players.slice(0, 20).map((player, index) => (
-                  <tr key={player.playerId} className="transition hover:bg-gray-50">
+                  <tr key={player.playerId} className="transition-colors duration-150 hover:bg-gray-50">
                     <td className="px-4 py-3 text-center font-medium">
                       <span className="text-gray-500">{index + 1}</span>
                     </td>
@@ -359,13 +359,13 @@ export function FairPlayTable({
                     <td className="px-4 py-3 text-gray-600">
                       {player.teamName}
                     </td>
-                    <td className="px-4 py-3 text-center font-semibold text-amber-700">
+                    <td className={`px-4 py-3 text-center font-medium ${player.yellowCards > 0 ? "text-amber-700" : "text-gray-900"}`}>
                       {player.yellowCards}
                     </td>
-                    <td className="px-4 py-3 text-center font-semibold text-rose-700">
+                    <td className={`px-4 py-3 text-center font-medium ${player.redCards > 0 ? "text-rose-700" : "text-gray-900"}`}>
                       {player.redCards}
                     </td>
-                    <td className="px-4 py-3 text-center font-bold text-gray-900">
+                    <td className="px-4 py-3 text-center font-display font-semibold text-gray-900">
                       {player.points}
                     </td>
                   </tr>

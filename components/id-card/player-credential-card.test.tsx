@@ -27,6 +27,13 @@ describe("PlayerCredentialCard", () => {
     expect(html).toContain("<svg");
   });
 
+  it("pinta el dorsal 0 y no inventa número cuando falta", () => {
+    const withZero = renderToString(<PlayerCredentialCard {...base} status="active" jerseyNumber={0} />);
+    expect(withZero).toContain('aria-label="Número 0"');
+    const without = renderToString(<PlayerCredentialCard {...base} status="active" jerseyNumber={null} />);
+    expect(without).not.toContain('aria-label="Número');
+  });
+
   it("translates other statuses instead of printing the raw enum", () => {
     const html = renderToString(<PlayerCredentialCard {...base} status="released" />);
     expect(html).toContain("Liberado");

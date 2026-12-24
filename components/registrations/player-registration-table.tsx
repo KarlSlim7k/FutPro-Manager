@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { PLAYER_REGISTRATION_STATUS_LABELS } from "@/lib/labels/status-labels";
 
 interface PlayerRegistrationTableProps {
   leagueSlug: string;
@@ -12,10 +13,6 @@ interface PlayerRegistrationTableProps {
   showPositionColumn?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
-}
-
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function formatDateTime(value: string) {
@@ -78,7 +75,7 @@ export function PlayerRegistrationTable({
                 <Eyebrow as="span">Número</Eyebrow>
               </th>
               <th className="px-4 py-3">
-                <Eyebrow as="span">Estatus</Eyebrow>
+                <Eyebrow as="span">Estado</Eyebrow>
               </th>
               <th className="px-4 py-3">
                 <Eyebrow as="span">Registrado</Eyebrow>
@@ -129,7 +126,7 @@ export function PlayerRegistrationTable({
                   <td className="px-4 py-3">{registration.player?.preferred_position || "No definida"}</td>
                 ) : null}
                 <td className="px-4 py-3">{registration.jersey_number ?? "Sin número"}</td>
-                <td className="px-4 py-3">{formatLabel(registration.status)}</td>
+                <td className="px-4 py-3">{PLAYER_REGISTRATION_STATUS_LABELS[registration.status]}</td>
                 <td className="px-4 py-3">{formatDateTime(registration.registered_at)}</td>
               </tr>
             ))}

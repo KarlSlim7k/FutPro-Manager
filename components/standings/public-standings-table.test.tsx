@@ -67,13 +67,22 @@ describe("PublicStandingsTable", () => {
 });
 
 describe("StandingsTableView theme", () => {
-  it("keeps the light dashboard layout (cards + gray table) untouched", () => {
+  it("dashboard: light compact list on mobile and gray table on desktop, without losing data", () => {
     const html = renderToString(
       <StandingsTableView rows={rows} leagueSlug="liga" basePath="/dashboard/leagues" />
     );
     expect(html).toContain("divide-gray-200");
-    expect(html).not.toContain("<details");
     expect(html).not.toContain("pub-");
+    expect(html).not.toMatch(/font-(bold|black|extrabold)|font-mono|uppercase/);
+    // Una fila desplegable por equipo, con los puntos una sola vez en móvil
+    expect(html.match(/<details/g)).toHaveLength(rows.length);
+    expect(html.match(/>82</g)).toHaveLength(2); // lista móvil + tabla de escritorio
+    for (const stat of ["Ganados", "Empatados", "Perdidos", "Goles a favor", "Goles en contra"]) {
+      expect(html).toContain(`<abbr title="${stat}"`);
+    }
+    expect(html).toContain("Racha");
+    // Enlace al equipo en la lista móvil y en la tabla
+    expect(html.match(/href="\/dashboard\/leagues\/liga\/teams\/everton"/g)).toHaveLength(2);
   });
 
   it("uses the public table for /liga", () => {

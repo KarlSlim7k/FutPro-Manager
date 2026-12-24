@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { QrCode } from "lucide-react";
+import { ChevronDown, QrCode } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -22,6 +22,11 @@ import type {
   Team,
 } from "@/types/database";
 import { formatCalendarDay, formatInstant } from "@/lib/dates/format-panel-date";
+import { formatCount } from "@/lib/labels/plural";
+import {
+  PLAYER_REGISTRATION_STATUS_LABELS,
+  PLAYER_STATUS_LABELS,
+} from "@/lib/labels/status-labels";
 
 type LeagueSummary = Pick<League, "id" | "name" | "slug">;
 type TeamSummary = Pick<Team, "id" | "name" | "slug" | "status">;
@@ -63,16 +68,12 @@ const playerStatusStyles: Record<Player["status"], BadgeStyle> = {
   retired: { variant: "neutral", className: "bg-slate-200 text-slate-700" },
 };
 
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
 function formatDate(value: string) {
   return formatCalendarDay(value, { dateStyle: "medium" });
 }
 
-function formatDateTime(value: string) {
-  return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
+function formatRegistrationDate(value: string) {
+  return formatInstant(value, { dateStyle: "medium" });
 }
 
 export default async function TeamRosterPage({ params, searchParams }: TeamRosterPageProps) {
@@ -146,6 +147,12 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
     null;
 
   const rosterBasePath = `/dashboard/leagues/${league.slug}/teams/${team.slug}/roster`;
+  const headerDescription = (
+    <>
+      Jugadores registrados de <span className="font-medium text-gray-900">{team.name}</span> en{" "}
+      {league.name}, por temporada.
+    </>
+  );
 
   if (!selectedSeason) {
     return (
@@ -154,29 +161,8 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
           backHref={`/dashboard/leagues/${league.slug}/teams/${team.slug}`}
           backLabel="Volver al detalle del equipo"
           title="Plantilla"
-          description={
-            <>
-              Consulta los jugadores registrados de{" "}
-              <span className="font-medium text-gray-900">{team.name}</span> por temporada.
-            </>
-          }
+          description={headerDescription}
         />
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Contexto</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Eyebrow>Liga</Eyebrow>
-              <p className="mt-1 text-sm text-gray-900">{league.name}</p>
-            </div>
-            <div>
-              <Eyebrow>Equipo</Eyebrow>
-              <p className="mt-1 text-sm text-gray-900">{team.name}</p>
-            </div>
-          </CardContent>
-        </Card>
 
         <EmptyState
           title="Sin temporadas registradas"
@@ -246,62 +232,85 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
     player: playersById.get(registration.player_id) ?? null,
   }));
 
+  // Piezas que comparten la lista móvil y la tabla
+  const jersey = (registration: RosterRegistration) =>
+    registration.jersey_number != null ? (
+      <span className="shrink-0 tabular-nums text-gray-600">#{registration.jersey_number}</span>
+    ) : null;
+
+  const playerName = (registration: RosterRegistration) =>
+    registration.player ? (
+      <TextLink
+        href={`/dashboard/leagues/${league.slug}/players/${registration.player.id}`}
+        className="min-h-11 md:min-h-0"
+      >
+        {registration.player.full_name}
+      </TextLink>
+    ) : (
+      <span>Jugador no disponible</span>
+    );
+
+  const registrationBadge = (registration: RosterRegistration) => (
+    <StatusBadge
+      variant={registrationStatusStyles[registration.status].variant}
+      className={`shrink-0 whitespace-nowrap px-2.5 py-1 ${registrationStatusStyles[registration.status].className ?? ""}`}
+    >
+      {PLAYER_REGISTRATION_STATUS_LABELS[registration.status]}
+    </StatusBadge>
+  );
+
+  const inactivePlayerBadge = ({ player }: RosterRegistration) =>
+    player && player.status !== "active" ? (
+      <p>
+        <StatusBadge
+          variant={playerStatusStyles[player.status].variant}
+          className={`px-2.5 py-1 ${playerStatusStyles[player.status].className ?? ""}`}
+        >
+          Jugador: {PLAYER_STATUS_LABELS[player.status]}
+        </StatusBadge>
+      </p>
+    ) : null;
+
+  const credentialLink = (registration: RosterRegistration, label: string) => (
+    <Link
+      href={`/credencial/${registration.id}`}
+      target="_blank"
+      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition-colors duration-150 sm:h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+    >
+      <QrCode className="h-4 w-4 text-gray-500" aria-hidden />
+      {label}
+    </Link>
+  );
+
+  const rosterActions = (registration: RosterRegistration) => (
+    <RosterItemActions
+      leagueSlug={league.slug}
+      teamSlug={team.slug}
+      registrationId={registration.id}
+      currentStatus={registration.status}
+      currentJerseyNumber={registration.jersey_number}
+    />
+  );
+
   return (
     <section className="space-y-6">
       <PageHeader
         backHref={`/dashboard/leagues/${league.slug}/teams/${team.slug}`}
         backLabel="Volver al detalle del equipo"
         title="Plantilla"
-        description={
-          <>
-            Consulta los jugadores registrados de{" "}
-            <span className="font-medium text-gray-900">{team.name}</span> por temporada.
-          </>
-        }
+        description={headerDescription}
         action={
-          <TextLink href="/dashboard/ayuda/equipo-gestionar-roster" className="text-xs">
+          <TextLink href="/dashboard/ayuda/equipo-gestionar-roster" className="min-h-11 text-xs sm:min-h-0">
             Guía de plantilla
           </TextLink>
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Contexto de plantilla</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <Eyebrow>Liga</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{league.name}</p>
-          </div>
-          <div>
-            <Eyebrow>Equipo</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{team.name}</p>
-          </div>
-          <div>
-            <Eyebrow>Temporada seleccionada</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{selectedSeason.name}</p>
-          </div>
-          <div>
-            <Eyebrow>Estado de temporada</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">{formatLabel(selectedSeason.status)}</p>
-          </div>
-          <div>
-            <Eyebrow>Rango</Eyebrow>
-            <p className="mt-1 text-sm text-gray-900">
-              {formatDate(selectedSeason.start_date)} - {formatDate(selectedSeason.end_date)}
-            </p>
-          </div>
-          <div>
-            <Eyebrow>seasonId activo</Eyebrow>
-            <p className="mt-1 break-all text-sm text-gray-900">{selectedSeason.id}</p>
-          </div>
-          <div>
-            <Eyebrow>Jugadores registrados</Eyebrow>
-            <p className="mt-1 text-sm font-medium text-gray-900">{rosterRegistrations.length}</p>
-          </div>
-        </CardContent>
-      </Card>
+      <p className="text-sm tabular-nums text-gray-600">
+        {selectedSeason.name} · {formatDate(selectedSeason.start_date)} –{" "}
+        {formatDate(selectedSeason.end_date)} ·{" "}
+        {formatCount(rosterRegistrations.length, "jugador", "jugadores")}
+      </p>
 
       <Card>
         <CardHeader>
@@ -317,7 +326,7 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
                 <Link
                   key={seasonItem.id}
                   href={`${rosterBasePath}?seasonId=${seasonItem.id}`}
-                  className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 ${
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1 text-sm font-medium transition-colors duration-150 sm:min-h-9 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 ${
                     isActiveSeason
                       ? "border-emerald-700 bg-emerald-700 text-white"
                       : "border-gray-300 bg-white text-gray-700 hover:border-emerald-600 hover:text-emerald-700"
@@ -371,103 +380,69 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
           }
         />
       ) : (
-        <Card>
+        <Card className="border-0 bg-transparent p-0 shadow-none sm:p-0 md:border md:bg-white md:p-5 md:shadow-sm">
           <CardHeader>
-            <CardTitle>{rosterRegistrations.length} jugadores registrados</CardTitle>
+            <CardTitle>Jugadores registrados</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3 md:hidden">
+            <ul className="space-y-3 md:hidden">
               {rosterRegistrations.map((registration) => (
-                <Card key={registration.id}>
-                  <CardContent className="space-y-2 p-4 text-sm text-gray-700">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="font-semibold text-gray-900">
-                        {registration.player ? (
-                          <TextLink
-                            href={`/dashboard/leagues/${league.slug}/players/${registration.player.id}`}
-                          >
-                            {registration.player.full_name}
-                          </TextLink>
-                        ) : (
-                          "Jugador no disponible"
-                        )}
-                      </p>
-                      <StatusBadge
-                        variant={registrationStatusStyles[registration.status].variant}
-                        className={`px-2.5 py-1 ${registrationStatusStyles[registration.status].className ?? ""}`}
-                      >
-                        {formatLabel(registration.status)}
-                      </StatusBadge>
-                    </div>
-                    <p>Número: {registration.jersey_number ?? "Sin número"}</p>
-                    <p>Posición: {registration.player?.preferred_position || "No definida"}</p>
-                    <p>
-                      Estado del jugador:{" "}
-                      {registration.player ? (
-                        <StatusBadge
-                          variant={playerStatusStyles[registration.player.status].variant}
-                          className={`px-2.5 py-1 ${playerStatusStyles[registration.player.status].className ?? ""}`}
-                        >
-                          {formatLabel(registration.player.status)}
-                        </StatusBadge>
-                      ) : (
-                        "No disponible"
-                      )}
+                <li
+                  key={registration.id}
+                  className="space-y-1 rounded-xl border border-gray-200 bg-white p-4 text-sm text-gray-600"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="flex min-w-0 items-center gap-2 font-medium text-gray-900">
+                      {jersey(registration)}
+                      {playerName(registration)}
                     </p>
-                    <p>Fecha de registro: {formatDateTime(registration.registered_at)}</p>
-                    <div className="pt-1">
-                      <Link
-                        href={`/credencial/${registration.id}`}
-                        target="_blank"
-                        className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
-                      >
-                        <QrCode className="h-3.5 w-3.5 text-emerald-700" aria-hidden />
-                        Credencial QR
-                      </Link>
-                    </div>
-                    {canManageRoster ? (
-                      <div className="border-t border-gray-100 pt-3">
-                        <RosterItemActions
-                          leagueSlug={league.slug}
-                          teamSlug={team.slug}
-                          registrationId={registration.id}
-                          currentStatus={registration.status}
-                          currentJerseyNumber={registration.jersey_number}
-                        />
+                    {registrationBadge(registration)}
+                  </div>
+                  <p className="text-xs">
+                    {[
+                      registration.player?.preferred_position,
+                      formatRegistrationDate(registration.registered_at),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {inactivePlayerBadge(registration)}
+                  {canManageRoster ? (
+                    <details className="group">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-medium text-emerald-700 [&::-webkit-details-marker]:hidden">
+                        Editar registro
+                        <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden />
+                      </summary>
+                      <div className="space-y-3 border-t border-gray-100 pt-3">
+                        {rosterActions(registration)}
+                        {credentialLink(registration, "Credencial QR")}
                       </div>
-                    ) : null}
-                  </CardContent>
-                </Card>
+                    </details>
+                  ) : (
+                    <div className="pt-2">{credentialLink(registration, "Credencial QR")}</div>
+                  )}
+                </li>
               ))}
-            </div>
+            </ul>
 
             <div className="hidden overflow-x-auto rounded-lg border border-gray-200 md:block">
               <table className="min-w-full divide-y divide-gray-200 bg-white text-sm">
                 <thead className="bg-gray-50">
-                  <tr className="text-left text-gray-500">
-                    <th className="px-4 py-3">
+                  <tr className="text-left text-gray-600">
+                    <th className="px-3 py-3">
                       <Eyebrow as="span">Jugador</Eyebrow>
                     </th>
-                    <th className="px-4 py-3">
-                      <Eyebrow as="span">Número</Eyebrow>
+                    <th className="px-3 py-3">
+                      <Eyebrow as="span">Estado del registro</Eyebrow>
                     </th>
-                    <th className="px-4 py-3">
-                      <Eyebrow as="span">Estado registro</Eyebrow>
+                    <th className="px-3 py-3">
+                      <Eyebrow as="span">Fecha de registro</Eyebrow>
                     </th>
-                    <th className="px-4 py-3">
-                      <Eyebrow as="span">Fecha registro</Eyebrow>
-                    </th>
-                    <th className="px-4 py-3">
-                      <Eyebrow as="span">Posición</Eyebrow>
-                    </th>
-                    <th className="px-4 py-3">
-                      <Eyebrow as="span">Estado jugador</Eyebrow>
-                    </th>
-                    <th className="px-4 py-3">
+                    <th className="px-3 py-3">
                       <Eyebrow as="span">Credencial</Eyebrow>
                     </th>
                     {canManageRoster ? (
-                      <th className="px-4 py-3">
+                      <th className="px-3 py-3">
                         <Eyebrow as="span">Acciones</Eyebrow>
                       </th>
                     ) : null}
@@ -476,61 +451,24 @@ export default async function TeamRosterPage({ params, searchParams }: TeamRoste
                 <tbody className="divide-y divide-gray-100 text-gray-700">
                   {rosterRegistrations.map((registration) => (
                     <tr key={registration.id}>
-                      <td className="px-4 py-3">
-                        {registration.player ? (
-                          <TextLink
-                            href={`/dashboard/leagues/${league.slug}/players/${registration.player.id}`}
-                          >
-                            {registration.player.full_name}
-                          </TextLink>
-                        ) : (
-                          "No disponible"
-                        )}
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          {jersey(registration)}
+                          {playerName(registration)}
+                        </div>
+                        {registration.player?.preferred_position ? (
+                          <p className="text-xs text-gray-600">{registration.player.preferred_position}</p>
+                        ) : null}
                       </td>
-                      <td className="px-4 py-3">{registration.jersey_number ?? "Sin número"}</td>
-                      <td className="px-4 py-3">
-                        <StatusBadge
-                          variant={registrationStatusStyles[registration.status].variant}
-                          className={`px-2.5 py-1 ${registrationStatusStyles[registration.status].className ?? ""}`}
-                        >
-                          {formatLabel(registration.status)}
-                        </StatusBadge>
+                      <td className="space-y-1 px-3 py-3">
+                        {registrationBadge(registration)}
+                        {inactivePlayerBadge(registration)}
                       </td>
-                      <td className="px-4 py-3">{formatDateTime(registration.registered_at)}</td>
-                      <td className="px-4 py-3">{registration.player?.preferred_position || "No definida"}</td>
-                      <td className="px-4 py-3">
-                        {registration.player ? (
-                          <StatusBadge
-                            variant={playerStatusStyles[registration.player.status].variant}
-                            className={`px-2.5 py-1 ${playerStatusStyles[registration.player.status].className ?? ""}`}
-                          >
-                            {formatLabel(registration.player.status)}
-                          </StatusBadge>
-                        ) : (
-                          "No disponible"
-                        )}
+                      <td className="whitespace-nowrap px-3 py-3">
+                        {formatRegistrationDate(registration.registered_at)}
                       </td>
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/credencial/${registration.id}`}
-                          target="_blank"
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
-                        >
-                          <QrCode className="h-3.5 w-3.5 text-emerald-700" aria-hidden />
-                          QR
-                        </Link>
-                      </td>
-                      {canManageRoster ? (
-                        <td className="px-4 py-3">
-                          <RosterItemActions
-                            leagueSlug={league.slug}
-                            teamSlug={team.slug}
-                            registrationId={registration.id}
-                            currentStatus={registration.status}
-                            currentJerseyNumber={registration.jersey_number}
-                          />
-                        </td>
-                      ) : null}
+                      <td className="px-3 py-3">{credentialLink(registration, "QR")}</td>
+                      {canManageRoster ? <td className="px-3 py-3">{rosterActions(registration)}</td> : null}
                     </tr>
                   ))}
                 </tbody>

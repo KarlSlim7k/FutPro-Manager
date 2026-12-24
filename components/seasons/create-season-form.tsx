@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createSeasonAction } from "@/app/dashboard/leagues/[slug]/seasons/actions";
+import { SEASON_STATUS_LABELS } from "@/lib/labels/status-labels";
 import { SEASON_STATUS_VALUES } from "@/types/database";
 
 type CreateSeasonFormState = {
@@ -36,10 +37,6 @@ interface CreateSeasonFormProps {
   leagueSlug: string;
 }
 
-function formatStatusLabel(status: string) {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
-
 export function CreateSeasonForm({ leagueSlug }: CreateSeasonFormProps) {
   const action = createSeasonAction.bind(null, leagueSlug);
   const [state, formAction, isPending] = useActionState(action, INITIAL_STATE);
@@ -65,7 +62,7 @@ export function CreateSeasonForm({ leagueSlug }: CreateSeasonFormProps) {
 
       <div className="space-y-2">
         <label htmlFor="season-slug" className="text-sm font-medium text-gray-700">
-          Slug
+          Dirección en la web
         </label>
         <Input
           id="season-slug"
@@ -129,7 +126,7 @@ export function CreateSeasonForm({ leagueSlug }: CreateSeasonFormProps) {
         >
           {SEASON_STATUS_VALUES.map((status) => (
             <option key={status} value={status}>
-              {formatStatusLabel(status)}
+              {SEASON_STATUS_LABELS[status]}
             </option>
           ))}
         </select>

@@ -37,9 +37,9 @@ export function RecalculateStandingsForm({
     <form action={formAction} className="space-y-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-gray-600">
-          La tabla se calcula usando partidos con estado <span className="font-medium text-gray-900">completed</span>.
+          La tabla se calcula usando solo partidos <span className="font-medium text-gray-900">finalizados</span>.
         </p>
-        <Button type="submit" disabled={isPending} variant="primary" size="sm" className="w-full sm:w-auto">
+        <Button type="submit" disabled={isPending} variant="primary" size="sm" className="h-11 w-full sm:h-9 sm:w-auto">
           {isPending ? "Recalculando..." : "Recalcular tabla"}
         </Button>
       </div>

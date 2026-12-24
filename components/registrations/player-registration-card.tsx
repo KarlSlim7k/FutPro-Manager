@@ -8,6 +8,7 @@ import type {
   TeamStatus,
 } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
+import { PLAYER_REGISTRATION_STATUS_LABELS } from "@/lib/labels/status-labels";
 
 export type PlayerRegistrationRow = {
   id: string;
@@ -54,10 +55,6 @@ const registrationStatusStyles: Record<PlayerRegistrationStatus, BadgeStyle> = {
   transferred: { variant: "info", className: "text-blue-700" },
 };
 
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
 function formatDateTime(value: string) {
   return formatInstant(value, { dateStyle: "medium", timeStyle: "short" });
 }
@@ -84,7 +81,7 @@ export function PlayerRegistrationCard({
             variant={registrationStatusStyles[registration.status].variant}
             className={`px-3 py-1 ${registrationStatusStyles[registration.status].className ?? ""}`}
           >
-            {formatLabel(registration.status)}
+            {PLAYER_REGISTRATION_STATUS_LABELS[registration.status]}
           </StatusBadge>
         </div>
       </CardHeader>

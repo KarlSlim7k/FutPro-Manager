@@ -37,7 +37,7 @@ function TeamRow({
   return (
     <div
       className={`flex items-center justify-between px-3 py-2 transition-colors ${
-        isWinner ? "bg-emerald-50/80 font-bold text-gray-900" : "text-gray-700 hover:bg-gray-50"
+        isWinner ? "bg-emerald-50/80 font-medium text-gray-900" : "text-gray-700 hover:bg-gray-50"
       }`}
     >
       <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -51,24 +51,24 @@ function TeamRow({
         <TextLink
           href={`${basePath}/${leagueSlug}/teams/${team.slug}`}
           className={`truncate text-xs sm:text-sm ${
-            isWinner ? "text-emerald-950 font-semibold" : "text-gray-800"
+            isWinner ? "text-emerald-950 font-medium" : "text-gray-800"
           }`}
         >
           {team.name}
         </TextLink>
         {isWinner && (
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" aria-label="Ganador" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-label="Ganador" />
         )}
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0 text-right">
         {penalties !== null && (
-          <span className="rounded-xs px-1 py-0.5 text-[10px] font-normal bg-gray-100 text-gray-500" title="Penales">
+          <span className="rounded bg-gray-100 px-1 py-0.5 text-xs font-normal tabular-nums text-gray-600" title="Penales">
             ({penalties}p)
           </span>
         )}
-        <span className={`min-w-6 text-center text-sm ${
-          isWinner ? "font-black text-emerald-700" : "font-semibold text-gray-600"
+        <span className={`min-w-6 text-center font-display text-base font-semibold tabular-nums ${
+          isWinner ? "text-gray-900" : "text-gray-600"
         }`}>
           {score ?? "-"}
         </span>
@@ -89,7 +89,7 @@ function MatchSeriesCard({
   isFinal?: boolean;
 }) {
   const cardBorder = isFinal
-    ? "border-amber-400/60 ring-2 ring-amber-400/20"
+    ? "border-amber-300"
     : "border-gray-200";
 
   // Mientras ningún partido de la serie esté en juego o terminado, el 0 de la base no es un marcador real.
@@ -97,19 +97,19 @@ function MatchSeriesCard({
 
   const headerBg = isFinal
     ? "bg-amber-50 text-amber-800 border-amber-200"
-    : "bg-gray-50 text-gray-500 border-gray-100";
+    : "bg-gray-50 text-gray-600 border-gray-100";
 
   return (
     <div
-      className={`rounded-xl border shadow-sm overflow-hidden transition hover:shadow-md bg-white ${cardBorder}`}
+      className={`overflow-hidden rounded-xl border bg-white shadow-sm ${cardBorder}`}
     >
-      <div className={`px-3 py-1.5 text-[11px] font-medium border-b flex items-center justify-between ${headerBg}`}>
-        <span className="flex items-center gap-1 font-semibold uppercase tracking-wider">
-          {isFinal && <Trophy className="h-3.5 w-3.5 text-amber-400" />}
-          {isFinal ? "Gran Final" : MATCH_STAGE_LABELS[series.stage]}
+      <div className={`flex items-center justify-between gap-2 border-b px-3 py-2 text-xs font-medium ${headerBg}`}>
+        <span className="flex items-center gap-1">
+          {isFinal && <Trophy className="h-4 w-4" aria-hidden />}
+          {isFinal ? "Gran final" : MATCH_STAGE_LABELS[series.stage]}
         </span>
-        <span className="text-[10px] text-gray-400">
-          {series.format === "two_legged" ? "Ida y Vuelta (Global)" : "Partido Único"}
+        <span className="font-normal">
+          {series.format === "two_legged" ? "Ida y vuelta (global)" : "Partido único"}
         </span>
       </div>
 
@@ -134,19 +134,19 @@ function MatchSeriesCard({
 
       {/* Partidos individuales de la serie */}
       {series.matches.length > 0 && (
-        <div className="px-3 py-1.5 border-t text-[11px] flex flex-wrap gap-2 justify-between bg-gray-50/70 border-gray-100 text-gray-500">
+        <div className="flex flex-wrap justify-between gap-2 border-t border-gray-100 bg-gray-50 px-3 text-xs text-gray-600">
           {series.matches.map((m, idx) => (
             <TextLink
               key={m.id}
               href={`${basePath}/${leagueSlug}/matches/${m.id}`}
-              className="text-gray-500 hover:text-emerald-700"
+              className="min-h-11 text-xs text-gray-600 hover:text-emerald-700 sm:min-h-9"
             >
               {series.format === "two_legged" ? (idx === 0 ? "Ida: " : "Vuelta: ") : "Detalle: "}
-              <span className="font-semibold text-gray-700">
-                {isMatchScoreVisible(m.status) ? `${m.home_score} - ${m.away_score}` : MATCH_STATUS_LABELS[m.status]}
+              <span className="font-medium tabular-nums text-gray-900">
+                {isMatchScoreVisible(m.status) ? `${m.home_score} – ${m.away_score}` : MATCH_STATUS_LABELS[m.status]}
               </span>
               {m.status === "in_progress" && (
-                <span className="text-amber-400 ml-1">({MATCH_STATUS_LABELS[m.status]})</span>
+                <span className="ml-1 text-amber-700">({MATCH_STATUS_LABELS[m.status]})</span>
               )}
             </TextLink>
           ))}
@@ -173,7 +173,7 @@ function LightBracket({
           {bracket.quarterFinals.length > 0 ? (
             <div className="space-y-4">
               <div className="text-center pb-1 border-b border-gray-200">
-                <Eyebrow as="div">Cuartos de Final</Eyebrow>
+                <Eyebrow as="div">Cuartos de final</Eyebrow>
               </div>
               <div className="space-y-4">
                 {bracket.quarterFinals.map((series) => (
@@ -212,8 +212,8 @@ function LightBracket({
             {bracket.final && (
               <div className="space-y-2">
                 <div className="text-center pb-1 border-b border-amber-300">
-                  <Eyebrow as="div" className="inline-flex items-center gap-1.5 font-bold text-amber-800">
-                    <Trophy className="h-3.5 w-3.5" aria-hidden /> Gran Final
+                  <Eyebrow as="div" className="inline-flex items-center gap-1.5 text-amber-800">
+                    <Trophy className="h-4 w-4" aria-hidden /> Gran final
                   </Eyebrow>
                 </div>
                 <MatchSeriesCard
@@ -228,7 +228,7 @@ function LightBracket({
             {bracket.thirdPlace && (
               <div className="space-y-2 pt-2">
                 <div className="text-center pb-1 border-b border-gray-200">
-                  <Eyebrow as="div">Tercer Lugar</Eyebrow>
+                  <Eyebrow as="div">Tercer lugar</Eyebrow>
                 </div>
                 <MatchSeriesCard
                   series={bracket.thirdPlace}

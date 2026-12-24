@@ -21,7 +21,7 @@ describe("SeasonStatsTabs", () => {
       <SeasonStatsTabs currentTab="standings" basePath="/dashboard/leagues/x/standings" />
     );
     expect(html).toContain("<svg");
-    expect(html).toContain("Clasificación General");
+    expect(html).toContain("Clasificación general");
   });
 });
 

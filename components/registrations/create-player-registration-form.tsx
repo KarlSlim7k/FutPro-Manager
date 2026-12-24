@@ -5,6 +5,11 @@ import { createPlayerRegistrationAction } from "@/app/dashboard/leagues/[slug]/t
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  PLAYER_REGISTRATION_STATUS_LABELS,
+  PLAYER_STATUS_LABELS,
+  SEASON_STATUS_LABELS,
+} from "@/lib/labels/status-labels";
+import {
   PLAYER_REGISTRATION_STATUS_VALUES,
   type PlayerStatus,
   type SeasonStatus,
@@ -52,10 +57,6 @@ interface CreatePlayerRegistrationFormProps {
   players: RegistrationPlayerOption[];
 }
 
-function formatLabel(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
 export function CreatePlayerRegistrationForm({
   leagueSlug,
   teamSlug,
@@ -84,7 +85,7 @@ export function CreatePlayerRegistrationForm({
             <option value="">Selecciona una temporada</option>
             {seasons.map((season) => (
               <option key={season.id} value={season.id}>
-                {season.name} ({formatLabel(season.status)})
+                {season.name} ({SEASON_STATUS_LABELS[season.status]})
               </option>
             ))}
           </select>
@@ -108,7 +109,7 @@ export function CreatePlayerRegistrationForm({
             <option value="">Selecciona un jugador</option>
             {players.map((player) => (
               <option key={player.id} value={player.id}>
-                {player.full_name} ({formatLabel(player.status)})
+                {player.full_name} ({PLAYER_STATUS_LABELS[player.status]})
               </option>
             ))}
           </select>
@@ -151,7 +152,7 @@ export function CreatePlayerRegistrationForm({
           >
             {PLAYER_REGISTRATION_STATUS_VALUES.map((status) => (
               <option key={status} value={status}>
-                {formatLabel(status)}
+                {PLAYER_REGISTRATION_STATUS_LABELS[status]}
               </option>
             ))}
           </select>

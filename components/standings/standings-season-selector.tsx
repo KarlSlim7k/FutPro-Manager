@@ -61,7 +61,7 @@ export function StandingsSeasonSelector({
           <Link
             key={season.id}
             href={`${basePath}/${leagueSlug}/${subPath}?seasonId=${season.id}${tabQuery}`}
-            className={`inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 ${
+            className={`inline-flex min-h-11 items-center rounded-lg border px-3 py-1 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 sm:min-h-9 ${
               isActive ? activeClass : inactiveClass
             }`}
           >

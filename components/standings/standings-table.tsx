@@ -1,6 +1,6 @@
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
-import { StandingMobileCard } from "@/components/standings/standing-mobile-card";
+import { StandingMobileList } from "@/components/standings/standing-mobile-card";
 import type { Standing } from "@/types/database";
 
 type StandingsTableProps = {
@@ -21,28 +21,21 @@ export function StandingsTable({ standings, teamMap, leagueSlug }: StandingsTabl
 
   return (
     <>
-      {/* Mobile card layout (< md) */}
-      <div className="space-y-3 md:hidden">
-        {sorted.map((row, index) => {
+      {/* Vista compacta móvil (< md) */}
+      <StandingMobileList
+        leagueSlug={leagueSlug}
+        rows={sorted.map((row) => {
           const team = teamMap.get(row.team_id);
-          return (
-            <StandingMobileCard
-              key={row.team_id}
-              position={index + 1}
-              leagueSlug={leagueSlug}
-              basePath="/dashboard/leagues"
-              row={{
-                ...row,
-                team: team ? { id: row.team_id, name: team.name, slug: team.slug } : null,
-              }}
-            />
-          );
+          return {
+            ...row,
+            team: team ? { id: row.team_id, name: team.name, slug: team.slug } : null,
+          };
         })}
-      </div>
+      />
 
       {/* Desktop table layout (md+) */}
-      <div className="hidden overflow-x-auto rounded-lg border border-gray-200 md:block">
-        <table className="min-w-full text-sm">
+      <div className="hidden overflow-x-auto rounded-xl border border-gray-200 md:block">
+        <table className="min-w-full text-sm tabular-nums">
           <thead>
             <tr className="border-b border-gray-200 text-left text-gray-500">
               <th className="px-3 py-3">
@@ -70,10 +63,10 @@ export function StandingsTable({ standings, teamMap, leagueSlug }: StandingsTabl
                 <Eyebrow as="span">GC</Eyebrow>
               </th>
               <th className="px-3 py-3 text-center">
-                <Eyebrow as="span">DIF</Eyebrow>
+                <Eyebrow as="span">DG</Eyebrow>
               </th>
               <th className="px-3 py-3 text-center">
-                <Eyebrow as="span" className="font-bold text-gray-900">PTS</Eyebrow>
+                <Eyebrow as="span" className="text-gray-900">Pts</Eyebrow>
               </th>
             </tr>
           </thead>
@@ -83,7 +76,7 @@ export function StandingsTable({ standings, teamMap, leagueSlug }: StandingsTabl
             return (
               <tr
                 key={row.team_id}
-                className="transition hover:bg-gray-50"
+                className="transition-colors duration-150 hover:bg-gray-50"
               >
                 <td className="px-3 py-3 text-gray-600">{index + 1}</td>
                 <td className="px-3 py-3 font-medium text-gray-900">
@@ -104,7 +97,7 @@ export function StandingsTable({ standings, teamMap, leagueSlug }: StandingsTabl
                 <td className="px-3 py-3 text-center text-gray-600">{row.goals_for}</td>
                 <td className="px-3 py-3 text-center text-gray-600">{row.goals_against}</td>
                 <td className="px-3 py-3 text-center text-gray-600">{row.goal_difference}</td>
-                <td className="px-3 py-3 text-center font-bold text-gray-900">{row.points}</td>
+                <td className="px-3 py-3 text-center font-display font-semibold text-gray-900">{row.points}</td>
               </tr>
             );
           })}

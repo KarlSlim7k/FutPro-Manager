@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Upload, Download, AlertCircle, CheckCircle2, FileText, Loader2 } from "lucide-react";
+import { formatCount } from "@/lib/labels/plural";
 
 type CsvUploaderProps = {
   title: string;
@@ -82,11 +83,11 @@ export function CsvUploader({
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-6 text-gray-900 shadow-sm">
+    <div className="rounded-xl border border-gray-200 bg-white p-4 text-gray-900 shadow-sm sm:p-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
-            <Upload className="h-5 w-5 text-emerald-700" aria-hidden />
+          <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-gray-900">
+            <Upload className="h-4 w-4 text-gray-500" aria-hidden />
             {title}
           </h2>
           <p className="text-sm text-gray-600">{description}</p>
@@ -94,7 +95,7 @@ export function CsvUploader({
         <button
           type="button"
           onClick={handleDownloadTemplate}
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium text-gray-900 transition-colors duration-150 sm:h-9 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
         >
           <Download className="h-4 w-4 text-gray-600" aria-hidden />
           Descargar plantilla (.csv)
@@ -103,7 +104,7 @@ export function CsvUploader({
 
       <div className="mt-6">
         <label className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 p-6 text-center cursor-pointer transition-colors hover:border-emerald-700 hover:bg-white">
-          <FileText className="mb-2 h-10 w-10 text-gray-500" aria-hidden />
+          <FileText className="mb-2 h-5 w-5 text-gray-500" aria-hidden />
           <span className="text-sm font-medium text-gray-900">
             {file ? file.name : "Haz clic para seleccionar o arrastra tu archivo CSV"}
           </span>
@@ -119,8 +120,8 @@ export function CsvUploader({
 
       {previewLines.length > 0 && (
         <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <p className="text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2">
-            Vista previa de encabezado y primeras filas ({previewLines.length} filas detectadas):
+          <p className="mb-2 text-xs font-medium text-gray-600">
+            Vista previa del encabezado y las primeras filas ({formatCount(previewLines.length, "fila", "filas")})
           </p>
           <pre className="text-xs font-mono text-gray-800 overflow-x-auto whitespace-pre-wrap p-2 rounded border border-gray-200 bg-white">
             {previewLines.join("\n")}
@@ -139,13 +140,13 @@ export function CsvUploader({
         >
           <div className="flex items-center gap-2">
             {importResult.success ? (
-              <CheckCircle2 className="h-5 w-5 flex-shrink-0 text-emerald-700" aria-hidden />
+              <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-700" aria-hidden />
             ) : (
-              <AlertCircle className="h-5 w-5 flex-shrink-0 text-red-700" aria-hidden />
+              <AlertCircle className="h-4 w-4 flex-shrink-0 text-red-700" aria-hidden />
             )}
             <p className="text-sm font-medium">
               {importResult.success
-                ? `¡Importación completada! Se registraron ${importResult.importedCount} elementos exitosamente.`
+                ? `Importación completada: ${formatCount(importResult.importedCount, "elemento registrado", "elementos registrados")}.`
                 : "Hubo inconsistencias en el archivo CSV:"}
             </p>
           </div>
@@ -164,7 +165,7 @@ export function CsvUploader({
           type="button"
           disabled={!file || isProcessing}
           onClick={handleExecuteImport}
-          className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
         >
           {isProcessing ? (
             <>

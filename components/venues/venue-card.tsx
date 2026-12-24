@@ -14,7 +14,7 @@ function getLocation(venue: VenueCardData) {
 }
 
 export function VenueCard({ leagueSlug, venue }: VenueCardProps) {
-  const hasCoordinates = venue.latitude !== null && venue.longitude !== null;
+  const hasCoordinates = venue.latitude != null && venue.longitude != null;
 
   return (
     <Card className="flex h-full flex-col justify-between">
@@ -26,15 +26,18 @@ export function VenueCard({ leagueSlug, venue }: VenueCardProps) {
         <CardContent className="space-y-2">
           <p className="text-sm text-gray-600">Dirección: {venue.address || "No definida"}</p>
           <p className="text-sm text-gray-600">Ubicación: {getLocation(venue) || "No definida"}</p>
-          <p className="text-sm text-gray-600">
-            Coordenadas: {hasCoordinates ? `${venue.latitude}, ${venue.longitude}` : "No definidas"}
-          </p>
+          {hasCoordinates ? (
+            <p className="text-sm tabular-nums text-gray-600">
+              Coordenadas: {venue.latitude}, {venue.longitude}
+            </p>
+          ) : null}
         </CardContent>
       </div>
 
       <CardContent className="pt-2">
         <TextLink
           href={`/dashboard/leagues/${leagueSlug}/venues/${venue.id}`}
+          className="min-h-11 sm:min-h-0"
         >
           Ver detalle
         </TextLink>

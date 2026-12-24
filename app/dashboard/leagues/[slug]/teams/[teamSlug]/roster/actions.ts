@@ -27,7 +27,7 @@ function mapInsertErrorMessage(code?: string, message?: string | null, details?:
   const normalizedErrorText = `${message ?? ""} ${details ?? ""}`.toLowerCase();
 
   if (code === "42501") {
-    return "RLS bloqueó el registro: no tienes permisos para registrar jugadores en este equipo.";
+    return "No tienes permisos para registrar jugadores en este equipo.";
   }
 
   if (code === "23505") {
@@ -338,7 +338,7 @@ export async function updatePlayerRegistrationStatusAction(
       return { success: false, message: "El número de camiseta ya está en uso en este equipo para esta temporada." };
     }
     if (updateError.code === "42501" || updateError.message?.toLowerCase().includes("row-level security")) {
-      return { success: false, message: "RLS bloqueó la actualización de la plantilla." };
+      return { success: false, message: "No tienes permisos para actualizar la plantilla." };
     }
     return { success: false, message: "No se pudo actualizar el registro del jugador." };
   }
@@ -422,7 +422,7 @@ export async function deletePlayerRegistrationAction(
 
   if (deleteError) {
     if (deleteError.code === "42501" || deleteError.message?.toLowerCase().includes("row-level security")) {
-      return { success: false, message: "RLS bloqueó la remoción del jugador de la plantilla." };
+      return { success: false, message: "No tienes permisos para quitar al jugador de la plantilla." };
     }
     return { success: false, message: "No se pudo remover al jugador de la plantilla." };
   }
