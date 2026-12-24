@@ -3,15 +3,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getPublicStats } from "./get-public-stats";
 
 function mockClient(rpcResult: object, counts = [2, 8, 24], countError: object | null = null) {
-  const queries: Array<{ select: ReturnType<typeof vi.fn>; eq: ReturnType<typeof vi.fn> }> = [];
+  const queries: Array<Record<"select" | "eq" | "neq", ReturnType<typeof vi.fn>>> = [];
   const client = {
     rpc: vi.fn().mockResolvedValue(rpcResult),
     from: vi.fn((_table: string) => {
       void _table;
       const result = Promise.resolve({ count: counts[queries.length], error: countError });
-      const query = Object.assign(result, { select: vi.fn(), eq: vi.fn() });
+      const query = Object.assign(result, { select: vi.fn(), eq: vi.fn(), neq: vi.fn() });
       query.select.mockReturnValue(query);
       query.eq.mockReturnValue(query);
+      query.neq.mockReturnValue(query);
       queries.push(query);
       return query;
     }),
@@ -38,6 +39,7 @@ describe("public home stats", () => {
       expect(query.eq).toHaveBeenCalledWith("leagues.is_public", true);
       expect(query.eq).toHaveBeenCalledWith("leagues.status", "active");
     }
+    expect(queries[1].neq).toHaveBeenCalledWith("status", "archived");
     expect(queries[2].eq).toHaveBeenCalledWith("status", "completed");
   });
 

@@ -113,7 +113,8 @@ export default async function LeaguePublicPage({
     supabase
       .from("teams")
       .select("id", { count: "exact", head: true })
-      .eq("league_id", league.id),
+      .eq("league_id", league.id)
+      .neq("status", "archived"),
     supabase
       .from("matches")
       .select("id, status, scheduled_at", { count: "exact", head: true })

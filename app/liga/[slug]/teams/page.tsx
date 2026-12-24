@@ -59,6 +59,7 @@ export default async function PublicTeamsPage({ params }: Props) {
     .from("teams")
     .select("id, name, slug, status, logo_url")
     .eq("league_id", league.id)
+    .neq("status", "archived")
     .order("name", { ascending: true });
 
   const teams = (teamsData ?? []) as TeamItem[];
