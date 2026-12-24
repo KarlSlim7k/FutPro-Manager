@@ -63,9 +63,8 @@ export async function recalculateStandingsForSeason({
 }: RecalculateStandingsForSeasonParams): Promise<RecalculateStandingsForSeasonResult> {
   const { data: teamsData, error: teamsError } = await supabase
     .from("teams")
-    .select("id")
+    .select("id, status")
     .eq("league_id", leagueId)
-    .neq("status", "archived")
     .order("id", { ascending: true });
 
   if (teamsError) {
@@ -80,7 +79,9 @@ export async function recalculateStandingsForSeason({
     };
   }
 
-  const teams = teamsData ?? [];
+  // Los archivados no salen en la tabla, pero sus partidos sí cuentan para el rival.
+  const allTeams = teamsData ?? [];
+  const teams = allTeams.filter((team) => team.status !== "archived");
 
   if (teams.length === 0) {
     return {
@@ -102,7 +103,8 @@ export async function recalculateStandingsForSeason({
     .select("home_team_id, away_team_id, home_score, away_score")
     .eq("league_id", leagueId)
     .eq("season_id", seasonId)
-    .eq("status", "completed");
+    .eq("status", "completed")
+    .eq("stage", "regular_season");
 
   if (matchesError) {
     return {
@@ -116,10 +118,29 @@ export async function recalculateStandingsForSeason({
     };
   }
 
+  // Lo acumulado en jornadas que se importaron ya sumadas, sin sus partidos.
+  const { data: baselinesData, error: baselinesError } = await supabase
+    .from("standings_baselines")
+    .select("team_id, played, won, drawn, lost, goals_for, goals_against, points")
+    .eq("season_id", seasonId);
+
+  // Sin el saldo se sobrescribiría la tabla con datos incompletos: mejor no tocarla.
+  if (baselinesError) {
+    return {
+      success: false,
+      teamsCount: teams.length,
+      matchesCount: 0,
+      rowsCount: 0,
+      skippedMatchesCount: 0,
+      standingsRows: [],
+      error: toControlledError(baselinesError),
+    };
+  }
+
   const matches = matchesData ?? [];
   const stats = new Map<string, RecalculateStats>();
 
-  for (const team of teams) {
+  for (const team of allTeams) {
     stats.set(team.id, {
       played: 0,
       won: 0,
@@ -129,6 +150,10 @@ export async function recalculateStandingsForSeason({
       goals_against: 0,
       points: 0,
     });
+  }
+
+  for (const { team_id, ...baseline } of baselinesData ?? []) {
+    if (stats.has(team_id)) stats.set(team_id, { ...baseline });
   }
 
   let skippedMatchesCount = 0;
