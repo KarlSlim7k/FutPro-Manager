@@ -12,7 +12,12 @@ import { RefereeAvailabilityManager } from "@/components/referees/referee-availa
 import { RefereePayoutSummary } from "@/components/referees/referee-payout-summary";
 import { calculateRefereeEarnings } from "@/lib/referees/referee-fees";
 import { createClient } from "@/lib/supabase/server";
-import type { League, MatchStatus, RefereeAvailability } from "@/types/database";
+import type {
+  League,
+  MatchOfficialRole,
+  MatchStatus,
+  RefereeAvailability,
+} from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
 
 type LeagueItem = Pick<League, "id" | "name" | "slug" | "status">;
@@ -30,6 +35,8 @@ interface AssignedMatchItem {
   homeScore: number;
   awayScore: number;
   roundName: string | null;
+  /** Función del usuario en el partido (match_officials; referee_id equivale a central). */
+  role: MatchOfficialRole;
 }
 
 function formatDateTime(value: string) {
@@ -57,6 +64,9 @@ export default async function MatchesHubPage() {
       .eq("profile_id", user.id),
   ]);
 
+  const roleByMatch = new Map<string, MatchOfficialRole>(
+    (matchesAsOfficial ?? []).map((o) => [o.match_id, o.role as MatchOfficialRole])
+  );
   const officialMatchIds = (matchesAsOfficial ?? []).map((o) => o.match_id);
   let additionalMatches: typeof matchesAsHead = [];
   if (officialMatchIds.length > 0) {
@@ -122,6 +132,9 @@ export default async function MatchesHubPage() {
         homeScore: m.home_score,
         awayScore: m.away_score,
         roundName: m.round_name,
+        // matches.referee_id se mantiene sincronizado con el árbitro central
+        // (trigger de match_officials), así que sin fila de oficial es central.
+        role: roleByMatch.get(m.id) ?? "head_referee",
       };
     });
   }
@@ -166,10 +179,9 @@ export default async function MatchesHubPage() {
       roundName: m.roundName,
       scheduledAt: m.scheduledAt,
       status: m.status,
-      role: "head_referee",
+      role: m.role,
       homeTeamName: m.homeTeamName,
       awayTeamName: m.awayTeamName,
-      isPaid: m.status === "completed",
     })),
   });
 
