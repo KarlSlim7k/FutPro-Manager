@@ -43,7 +43,7 @@ export function UserRoleControls({ targetUserId, currentRole, isSelf }: RoleCont
 
   if (currentRole === "super_admin") {
     return (
-      <span className="text-[11px] text-gray-400">
+      <span className="text-[11px] text-gray-500">
         Gestionado por SQL administrativo
       </span>
     );
@@ -51,13 +51,13 @@ export function UserRoleControls({ targetUserId, currentRole, isSelf }: RoleCont
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <form action={formAction} className="flex items-center gap-1.5">
+      <form action={formAction} className="flex flex-wrap items-center gap-1.5">
         <input type="hidden" name="targetUserId" value={targetUserId} />
         <select
           name="newRole"
           defaultValue={currentRole}
           disabled={isPending}
-          className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 disabled:opacity-50"
+          className="min-h-11 md:min-h-0 min-w-0 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-700 disabled:opacity-50"
         >
           {ROLE_OPTIONS.map((r) => (
             <option key={r.value} value={r.value}>
@@ -68,7 +68,7 @@ export function UserRoleControls({ targetUserId, currentRole, isSelf }: RoleCont
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+          className="min-h-11 md:min-h-0 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
         >
           {isPending ? "..." : "Aplicar"}
         </button>
@@ -85,21 +85,21 @@ export function UserRoleControls({ targetUserId, currentRole, isSelf }: RoleCont
             <input
               name="confirmPhrase"
               autoComplete="off"
-              className="rounded border border-red-200 px-2 py-1 text-xs"
+              className="min-h-11 md:min-h-0 rounded border border-red-200 px-2 py-1 text-xs"
               placeholder="ASIGNAR SUPER_ADMIN"
             />
             <div className="flex gap-1.5">
               <button
                 type="submit"
                 disabled={superPending}
-                className="rounded bg-red-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-50"
+                className="min-h-11 md:min-h-0 rounded bg-red-700 px-3 py-1 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-50"
               >
                 {superPending ? "..." : "Confirmar"}
               </button>
               <button
                 type="button"
                 onClick={() => setShowSuperForm(false)}
-                className="rounded border border-gray-200 bg-white px-2.5 py-1 text-xs text-gray-600"
+                className="min-h-11 md:min-h-0 rounded border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600"
               >
                 Cancelar
               </button>
@@ -110,7 +110,7 @@ export function UserRoleControls({ targetUserId, currentRole, isSelf }: RoleCont
           <button
             type="button"
             onClick={() => setShowSuperForm(true)}
-            className="text-[11px] font-medium text-red-700 hover:underline"
+            className="inline-flex min-h-11 md:min-h-0 items-center text-[11px] font-medium text-red-700 hover:underline"
           >
             Asignar super_admin…
           </button>
@@ -149,7 +149,7 @@ export function UserSuspensionControls({ targetUserId, isSuspended }: Suspension
         type="button"
         onClick={toggle}
         disabled={isPending}
-        className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition disabled:opacity-50 ${
+        className={`min-h-11 rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 md:min-h-0 ${
           isSuspended
             ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
             : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"
