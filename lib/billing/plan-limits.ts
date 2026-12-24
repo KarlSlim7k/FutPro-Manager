@@ -29,7 +29,7 @@ export const PLAN_LIMITS_CATALOG: Record<string, PlanLimits> = {
   },
   pro: {
     name: "Plan Pro",
-    maxTeams: 32,
+    maxTeams: 100,
     maxActiveSeasons: 5,
     hasRealtime: true,
     hasDigitalQr: true,

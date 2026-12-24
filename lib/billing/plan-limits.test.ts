@@ -85,7 +85,7 @@ describe("verifyTeamCreationLimit", () => {
 
   it("uses the limit of the paid plan", async () => {
     const db = fakeDb({ teams: teams(20), league_subscriptions: [plan("pro")] });
-    expect(await verifyTeamCreationLimit(db, "l1")).toMatchObject({ allowed: true, maxAllowed: 32 });
+    expect(await verifyTeamCreationLimit(db, "l1")).toMatchObject({ allowed: true, maxAllowed: 100 });
   });
 });
 
