@@ -18,7 +18,7 @@ export function TutorialCard({ tutorial }: TutorialCardProps) {
             <StatusBadge
               key={role}
               variant={role === "viewer" ? "neutral" : "info"}
-              className="text-[11px] py-0.5 px-2"
+              className="text-xs py-0.5 px-2"
             >
               {APP_ROLE_LABELS[role] ?? role}
             </StatusBadge>
@@ -26,7 +26,7 @@ export function TutorialCard({ tutorial }: TutorialCardProps) {
           {tutorial.tags.slice(0, 2).map((tag) => (
             <span
               key={tag}
-              className="inline-flex rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600"
+              className="inline-flex rounded-md bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
             >
               #{tag}
             </span>
@@ -37,7 +37,7 @@ export function TutorialCard({ tutorial }: TutorialCardProps) {
           <CardTitle className="text-lg">
             <Link
               href={`/dashboard/ayuda/${tutorial.slug}`}
-              className="rounded outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:text-blue-600 transition-colors"
+              className="rounded outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 hover:text-emerald-700 transition-colors"
             >
               {tutorial.title}
             </Link>
@@ -50,17 +50,17 @@ export function TutorialCard({ tutorial }: TutorialCardProps) {
 
       <CardContent className="mt-4 flex items-center justify-between border-t border-gray-100 p-0 pt-3 text-xs text-gray-500">
         <div className="flex items-center gap-1.5">
-          <Clock className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+          <Clock className="h-4 w-4 text-gray-500" aria-hidden="true" />
           <span>{tutorial.estimated_minutes} min lectura</span>
         </div>
 
         <Link
           href={`/dashboard/ayuda/${tutorial.slug}`}
-          className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-800 rounded outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="inline-flex min-h-11 items-center gap-1 font-medium text-emerald-700 transition-colors duration-150 hover:text-emerald-800 sm:min-h-0 rounded outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
         >
-          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+          <BookOpen className="h-4 w-4" aria-hidden="true" />
           <span>Ver guía</span>
-          <ArrowRight className="h-3 w-3 ml-0.5" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </CardContent>
     </Card>

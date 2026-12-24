@@ -19,7 +19,7 @@ export default async function NewLeaguePage() {
         title="Nueva liga"
         description="Crea una nueva liga para gestionar equipos, jugadores y partidos."
         backHref="/dashboard/leagues"
-        backLabel="Volver a Ligas"
+        backLabel="Volver a ligas"
       />
       {planLimit.allowed ? (
         <FormSectionCard title="Datos de la liga">

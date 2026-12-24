@@ -58,14 +58,14 @@ export function GlobalSearchTrigger({
     <button
       type="button"
       onClick={handleClick}
-      className={`inline-flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-gray-400 hover:border-emerald-400/40 hover:bg-white/10 hover:text-gray-200 transition shadow-sm ${className}`}
+      className={`inline-flex h-11 min-w-11 items-center justify-center gap-4 rounded-lg border border-gray-300 bg-white text-sm text-gray-600 transition-colors duration-150 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 md:h-10 md:justify-between md:px-3 ${className}`.trim()}
       title="Buscador global (⌘K)"
     >
-      <div className="flex items-center gap-2">
-        <Search className="h-3.5 w-3.5 text-emerald-400" />
-        <span>Buscar ligas, equipos...</span>
-      </div>
-      <kbd className="rounded border border-white/20 bg-white/5 px-1.5 py-0.5 text-[10px] font-mono text-gray-300">
+      <span className="flex items-center gap-2">
+        <Search className="h-4 w-4" aria-hidden />
+        <span className="sr-only md:not-sr-only">Buscar</span>
+      </span>
+      <kbd className="hidden rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 text-xs text-gray-600 md:inline-block">
         ⌘K
       </kbd>
     </button>

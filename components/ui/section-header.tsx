@@ -24,6 +24,9 @@ export function SectionHeader({
   descriptionClassName,
 }: SectionHeaderProps) {
   const TitleTag = titleAs;
+  // Si `titleClassName` fija su propio tamaño, no se añade el de `sm:`:
+  // si no, pisaría el tamaño pedido a partir de ese ancho.
+  const keepsDefaultSize = cn("text-2xl", titleClassName).split(" ").includes("text-2xl");
 
   return (
     <div
@@ -42,7 +45,8 @@ export function SectionHeader({
         ) : null}
         <TitleTag
           className={cn(
-            "text-3xl font-bold tracking-tight text-gray-900 break-words",
+            "font-display text-2xl font-semibold text-gray-900 break-words",
+            keepsDefaultSize && "sm:text-3xl",
             titleClassName
           )}
         >

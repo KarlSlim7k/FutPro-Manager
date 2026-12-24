@@ -41,8 +41,8 @@ export default async function AyudaPage({ searchParams }: AyudaPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Soporte y Capacitación"
-        title="Centro de Ayuda y Tutoriales"
+        eyebrow="Soporte y capacitación"
+        title="Centro de ayuda y tutoriales"
         description="Guías paso a paso, flujos de trabajo y respuestas a preguntas frecuentes según tu rol en la plataforma."
       />
 

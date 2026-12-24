@@ -34,7 +34,7 @@ export function ProfileForm({
           name="displayName"
           defaultValue={initialDisplayName || ""}
           placeholder="Ej. Coach Carlos"
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="mt-1 block min-h-11 w-full rounded-lg border sm:min-h-0 border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         />
         <p className="mt-1 text-xs text-gray-500">
           Este nombre se mostrará en los encabezados y asignaciones.
@@ -51,7 +51,7 @@ export function ProfileForm({
           name="fullName"
           defaultValue={initialFullName || ""}
           placeholder="Ej. Carlos Martínez López"
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="mt-1 block min-h-11 w-full rounded-lg border sm:min-h-0 border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         />
       </div>
 
@@ -65,12 +65,12 @@ export function ProfileForm({
           name="phone"
           defaultValue={initialPhone || ""}
           placeholder="Ej. +52 55 1234 5678"
-          className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+          className="mt-1 block min-h-11 w-full rounded-lg border sm:min-h-0 border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         />
       </div>
 
       <div className="flex items-center gap-3 pt-2">
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size="sm" disabled={pending} className="h-11 sm:h-9">
           {pending ? "Guardando..." : "Guardar información"}
         </Button>
       </div>

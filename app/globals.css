@@ -135,3 +135,14 @@ textarea {
     bottom: var(--dashboard-mobile-nav-h);
   }
 }
+
+
+/*
+ * Trazo de iconos del dashboard. Va en `base` para que las utilidades
+ * `stroke-*` (por ejemplo, el icono activo de la barra móvil) sigan ganando.
+ */
+@layer base {
+  [data-dashboard] svg.lucide {
+    stroke-width: 1.5;
+  }
+}

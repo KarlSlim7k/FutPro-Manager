@@ -43,15 +43,15 @@ export default async function TutorialDetailPage({ params }: TutorialDetailPageP
       {/* Encabezado con navegación de regreso */}
       <PageHeader
         backHref="/dashboard/ayuda"
-        backLabel="Volver a Tutoriales"
-        eyebrow="Guía de Procedimiento"
+        backLabel="Volver a tutoriales"
+        eyebrow="Guía de procedimiento"
         title={tutorial.title}
         description={tutorial.summary}
         action={
           isDirectRoute && tutorial.related_route ? (
             <Link
               href={tutorial.related_route}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors duration-150 hover:bg-emerald-800 sm:min-h-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2"
             >
               <span>Ir al flujo</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -68,7 +68,7 @@ export default async function TutorialDetailPage({ params }: TutorialDetailPageP
             <StatusBadge
               key={role}
               variant={role === "viewer" ? "neutral" : "info"}
-              className="py-0.5 px-2 text-[11px]"
+              className="py-0.5 px-2 text-xs"
             >
               {APP_ROLE_LABELS[role] ?? role}
             </StatusBadge>
@@ -77,7 +77,7 @@ export default async function TutorialDetailPage({ params }: TutorialDetailPageP
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+            <Clock className="h-4 w-4 text-gray-500" aria-hidden="true" />
             <span>{tutorial.estimated_minutes} min lectura aprox.</span>
           </div>
 
@@ -97,9 +97,9 @@ export default async function TutorialDetailPage({ params }: TutorialDetailPageP
 
         {tutorial.related_route && (
           <div className="w-full border-t border-gray-100 pt-2 text-gray-500 flex items-center gap-1.5">
-            <ExternalLink className="h-3.5 w-3.5 text-gray-400" aria-hidden="true" />
+            <ExternalLink className="h-4 w-4 text-gray-500" aria-hidden="true" />
             <span>Ruta del sistema:</span>
-            <code className="rounded bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] text-gray-800">
+            <code className="break-all rounded bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-800">
               {tutorial.related_route}
             </code>
           </div>
@@ -108,12 +108,12 @@ export default async function TutorialDetailPage({ params }: TutorialDetailPageP
 
       {/* Lista ordenada de pasos */}
       <section className="space-y-6">
-        <h2 className="text-xl font-bold tracking-tight text-gray-900">
+        <h2 className="text-xl font-semibold text-gray-900">
           Pasos a seguir ({tutorial.steps.length})
         </h2>
 
         {tutorial.steps.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-500">
+          <div className="rounded-xl border border-dashed border-gray-300 p-8 text-center text-gray-600">
             Esta guía no tiene pasos registrados por el momento.
           </div>
         ) : (

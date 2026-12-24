@@ -25,9 +25,9 @@ export function TutorialFaq({ faq }: TutorialFaqProps) {
   return (
     <div className="rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm">
       <div className="flex items-center gap-2 border-b border-gray-100 pb-3 mb-4">
-        <HelpCircle className="h-5 w-5 text-blue-600" aria-hidden="true" />
-        <h2 className="text-lg font-semibold tracking-tight text-gray-900">
-          Preguntas Frecuentes (FAQ)
+        <HelpCircle className="h-4 w-4 text-gray-500" aria-hidden="true" />
+        <h2 className="text-lg font-semibold text-gray-900">
+          Preguntas frecuentes
         </h2>
       </div>
 
@@ -45,13 +45,13 @@ export function TutorialFaq({ faq }: TutorialFaqProps) {
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => toggleItem(index)}
-                className="flex w-full items-center justify-between text-left font-medium text-gray-900 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded p-1 transition-colors"
+                className="flex min-h-11 w-full items-center justify-between text-left font-medium sm:min-h-0 text-gray-900 hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 rounded p-1 transition-colors"
               >
                 <span className="text-sm sm:text-base pr-4">{item.q}</span>
                 <ChevronDown
                   className={cn(
-                    "h-4 w-4 shrink-0 text-gray-400 transition-transform duration-200",
-                    isOpen && "rotate-180 text-blue-600"
+                    "h-4 w-4 shrink-0 text-gray-500 transition-transform duration-200",
+                    isOpen && "rotate-180 text-emerald-700"
                   )}
                   aria-hidden="true"
                 />
