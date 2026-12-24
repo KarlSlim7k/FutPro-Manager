@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
 
 export interface RoundTrendItem {
   roundName: string;
@@ -23,6 +24,10 @@ export interface DashboardTrendsProps {
   totalYellowCards: number;
   totalRedCards: number;
   roundTrends: RoundTrendItem[];
+  /** La consulta de partidos falló: no se muestran cifras de partidos ni goles. */
+  matchesUnavailable?: boolean;
+  /** La consulta de tarjetas falló: no se muestran cifras de tarjetas. */
+  cardsUnavailable?: boolean;
 }
 
 export function DashboardTrendsChart({
@@ -33,6 +38,8 @@ export function DashboardTrendsChart({
   totalYellowCards,
   totalRedCards,
   roundTrends,
+  matchesUnavailable = false,
+  cardsUnavailable = false,
 }: DashboardTrendsProps) {
   const [activeMetric, setActiveMetric] = useState<"goals" | "matches">("goals");
 
@@ -40,6 +47,8 @@ export function DashboardTrendsChart({
   const inProgress = statusCounts.in_progress || 0;
   const scheduled = statusCounts.scheduled || 0;
   const other = (statusCounts.cancelled || 0) + (statusCounts.postponed || 0);
+
+  const yellowUnavailable = cardsUnavailable || matchesUnavailable;
 
   const completionRate = totalMatches > 0 ? Math.round((completed / totalMatches) * 100) : 0;
   const completedPct = totalMatches > 0 ? (completed / totalMatches) * 100 : 0;
@@ -101,47 +110,78 @@ export function DashboardTrendsChart({
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
             <span className="text-xs font-medium text-gray-500">Goles anotados</span>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-gray-900">{totalGoals}</span>
-              <span className="text-xs font-medium text-emerald-600">
-                {averageGoalsPerMatch.toFixed(1)} / juego
+              <span className="text-2xl font-bold text-gray-900">
+                {matchesUnavailable ? "—" : totalGoals}
               </span>
+              {matchesUnavailable ? null : (
+                <span className="text-xs font-medium text-emerald-600">
+                  {averageGoalsPerMatch.toFixed(1)} / juego
+                </span>
+              )}
             </div>
-            <span className="text-[11px] text-gray-500">En partidos completados</span>
+            <span className="text-[11px] text-gray-500">
+              {matchesUnavailable ? "No se pudo cargar" : "En partidos completados"}
+            </span>
           </div>
 
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
             <span className="text-xs font-medium text-gray-500">Avance de calendario</span>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-gray-900">{completionRate}%</span>
-              <span className="text-xs font-medium text-gray-600">{completed}/{totalMatches}</span>
+              <span className="text-2xl font-bold text-gray-900">
+                {matchesUnavailable ? "—" : `${completionRate}%`}
+              </span>
+              {matchesUnavailable ? null : (
+                <span className="text-xs font-medium text-gray-600">{completed}/{totalMatches}</span>
+              )}
             </div>
-            <span className="text-[11px] text-gray-500">Partidos finalizados</span>
+            <span className="text-[11px] text-gray-500">
+              {matchesUnavailable ? "No se pudo cargar" : "Partidos finalizados"}
+            </span>
           </div>
 
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
             <span className="text-xs font-medium text-gray-500">Tarjetas amarillas</span>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-amber-600">{totalYellowCards}</span>
-              <span className="text-xs font-medium text-gray-600">
-                {completed > 0 ? (totalYellowCards / completed).toFixed(1) : "0"} / juego
+              <span className="text-2xl font-bold text-amber-600">
+                {cardsUnavailable ? "—" : totalYellowCards}
               </span>
+              {yellowUnavailable ? null : (
+                <span className="text-xs font-medium text-gray-600">
+                  {completed > 0 ? (totalYellowCards / completed).toFixed(1) : "0"} / juego
+                </span>
+              )}
             </div>
-            <span className="text-[11px] text-gray-500">Amonestaciones totales</span>
+            <span className="text-[11px] text-gray-500">
+              {cardsUnavailable ? "No se pudo cargar" : "Amonestaciones totales"}
+            </span>
           </div>
 
           <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
             <span className="text-xs font-medium text-gray-500">Tarjetas rojas</span>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-red-600">{totalRedCards}</span>
-              <span className="text-xs font-medium text-gray-600">
-                {completed > 0 ? (totalRedCards / completed).toFixed(2) : "0"} / juego
+              <span className="text-2xl font-bold text-red-600">
+                {cardsUnavailable ? "—" : totalRedCards}
               </span>
+              {yellowUnavailable ? null : (
+                <span className="text-xs font-medium text-gray-600">
+                  {completed > 0 ? (totalRedCards / completed).toFixed(2) : "0"} / juego
+                </span>
+              )}
             </div>
-            <span className="text-[11px] text-gray-500">Expulsiones totales</span>
+            <span className="text-[11px] text-gray-500">
+              {cardsUnavailable ? "No se pudo cargar" : "Expulsiones totales"}
+            </span>
           </div>
         </div>
 
         {/* Barra de distribución del estado de partidos */}
+        {matchesUnavailable ? (
+          <LoadErrorNotice
+            title="No se pudo cargar la distribución de partidos"
+            description="Recarga la página para intentarlo de nuevo."
+            className="p-4"
+          />
+        ) : (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-gray-700">
             <span>Distribución de partidos ({totalMatches} totales)</span>
@@ -201,7 +241,16 @@ export function DashboardTrendsChart({
           </div>
         </div>
 
+        )}
+
         {/* Gráfica de barras SVG por jornada */}
+        {matchesUnavailable ? (
+          <LoadErrorNotice
+            title="No se pudo cargar la tendencia por jornada"
+            description="Recarga la página para intentarlo de nuevo."
+            className="p-4"
+          />
+        ) : (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs font-medium text-gray-700">
             <span>
@@ -316,6 +365,7 @@ export function DashboardTrendsChart({
             </div>
           )}
         </div>
+        )}
       </CardContent>
     </Card>
   );

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { LeagueStatusControl } from "@/components/leagues/league-status-control";
+import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
 import { createClient } from "@/lib/supabase/server";
 import type { League } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
@@ -67,7 +68,11 @@ export default async function LeaguesAdminPage() {
     .select("id, name, slug, region, city, state, country, status, is_public, created_at")
     .order("created_at", { ascending: false });
 
+  // Un error de carga no es "sin ligas": los contadores quedan en "—" y se avisa.
+  if (error) console.error("[leagues-admin] ligas", { code: error.code, message: error.message });
+  const loadFailed = Boolean(error);
   const leagues = (error ? [] : (data ?? [])) as AdminLeague[];
+  const show = (value: number) => (loadFailed ? "—" : value);
 
   const counts = {
     active: leagues.filter((l) => l.status === "active").length,
@@ -87,26 +92,28 @@ export default async function LeaguesAdminPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-          <span className="block text-2xl font-black text-gray-900">{leagues.length}</span>
+          <span className="block text-2xl font-black text-gray-900">{show(leagues.length)}</span>
           <span className="text-xs text-gray-500">Total de ligas</span>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-          <span className="block text-2xl font-black text-emerald-700">{counts.active}</span>
+          <span className="block text-2xl font-black text-emerald-700">{show(counts.active)}</span>
           <span className="text-xs text-gray-500">Activas</span>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
-          <span className="block text-2xl font-black text-amber-700">{counts.draft}</span>
+          <span className="block text-2xl font-black text-amber-700">{show(counts.draft)}</span>
           <span className="text-xs text-gray-500">Borrador</span>
         </div>
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-xs">
           <span className="block text-2xl font-black text-gray-500">
-            {counts.inactive + counts.archived}
+            {show(counts.inactive + counts.archived)}
           </span>
           <span className="text-xs text-gray-500">Inactivas / Archivadas</span>
         </div>
       </div>
 
-      {leagues.length === 0 ? (
+      {loadFailed ? (
+        <LoadErrorNotice title="No se pudieron cargar las ligas" />
+      ) : leagues.length === 0 ? (
         <EmptyState
           title="Sin ligas"
           description="Aún no hay ligas registradas en la plataforma."

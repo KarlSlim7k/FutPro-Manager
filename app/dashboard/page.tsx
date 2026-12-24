@@ -7,37 +7,58 @@ import { TextLink } from "@/components/ui/text-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { DashboardTrendsChart } from "@/components/dashboard/dashboard-trends-chart";
-import { PlatformMetricsCard } from "@/components/dashboard/platform-metrics-card";
+import {
+  PlatformMetricsCard,
+  type PlatformMetrics,
+} from "@/components/dashboard/platform-metrics-card";
 import { createClient } from "@/lib/supabase/server";
 import type { MatchStatus } from "@/types/database";
 import { formatInstant } from "@/lib/dates/format-panel-date";
 
+const LOAD_FAILED_HINT = "No se pudo cargar este dato. Recarga la página.";
+
+type QueryError = { code?: string; message?: string } | null;
+
+// Registra solo el contexto y el código/mensaje del error; nunca datos de usuarios.
+function logLoadError(scope: string, error: QueryError) {
+  if (!error) return;
+  console.error(`[dashboard] ${scope}`, { code: error.code, message: error.message });
+}
+
+// Un conteo que falló es desconocido (null), no cero.
+function toCount(count: number | null, error: QueryError): number | null {
+  return error || count === null ? null : count;
+}
+
 function buildCards(
-  leaguesCount: number,
-  teamsCount: number,
-  playersCount: number,
-  upcomingMatchesCount: number
+  leaguesCount: number | null,
+  teamsCount: number | null,
+  playersCount: number | null,
+  upcomingMatchesCount: number | null
 ): MetricCardProps[] {
+  const show = (value: number | null) => (value === null ? "—" : String(value));
+  const describe = (value: number | null, description: string) =>
+    value === null ? LOAD_FAILED_HINT : description;
   return [
     {
       label: "Ligas activas",
-      value: String(leaguesCount),
-      description: "Organiza torneos, jornadas y estado competitivo.",
+      value: show(leaguesCount),
+      description: describe(leaguesCount, "Organiza torneos, jornadas y estado competitivo."),
     },
     {
       label: "Equipos registrados",
-      value: String(teamsCount),
-      description: "Controla plantillas y cuerpo técnico por equipo.",
+      value: show(teamsCount),
+      description: describe(teamsCount, "Controla plantillas y cuerpo técnico por equipo."),
     },
     {
       label: "Jugadores",
-      value: String(playersCount),
-      description: "Consolida fichas, dorsales y estatus de jugadores.",
+      value: show(playersCount),
+      description: describe(playersCount, "Consolida fichas, dorsales y estatus de jugadores."),
     },
     {
       label: "Partidos próximos",
-      value: String(upcomingMatchesCount),
-      description: "Visualiza programación y próximos encuentros.",
+      value: show(upcomingMatchesCount),
+      description: describe(upcomingMatchesCount, "Visualiza programación y próximos encuentros."),
     },
   ];
 }
@@ -60,7 +81,7 @@ export default async function DashboardPage() {
     { count: playersCount, error: playersError },
     { count: upcomingMatchesCount, error: matchesError },
   ] = await Promise.all([
-    supabase.from("leagues").select("id", { count: "exact", head: true }),
+    supabase.from("leagues").select("id", { count: "exact", head: true }).eq("status", "active"),
     supabase.from("teams").select("id", { count: "exact", head: true }),
     supabase.from("players").select("id", { count: "exact", head: true }),
     supabase
@@ -82,15 +103,19 @@ export default async function DashboardPage() {
     throw playersError;
   }
 
-  // Fallback a cero si el conteo de próximos falla
-  const safeUpcomingMatchesCount = matchesError ? 0 : (upcomingMatchesCount ?? 0);
-
-  const cards = buildCards(leaguesCount ?? 0, teamsCount ?? 0, playersCount ?? 0, safeUpcomingMatchesCount);
+  // Si el conteo de próximos falla, se muestra "—": un error no es cero.
+  logLoadError("conteo de partidos próximos", matchesError);
+  const cards = buildCards(
+    toCount(leaguesCount, leaguesError),
+    toCount(teamsCount, teamsError),
+    toCount(playersCount, playersError),
+    toCount(upcomingMatchesCount, matchesError)
+  );
 
   // Consultas de tendencias y métricas de competición
   const [
-    { data: allMatchesData },
-    { data: matchEventsData },
+    { data: allMatchesData, error: allMatchesError },
+    { data: matchEventsData, error: matchEventsError },
   ] = await Promise.all([
     supabase
       .from("matches")
@@ -104,6 +129,8 @@ export default async function DashboardPage() {
       .limit(500),
   ]);
 
+  logLoadError("partidos para tendencias", allMatchesError);
+  logLoadError("tarjetas para tendencias", matchEventsError);
   const allMatches = allMatchesData ?? [];
   const statusCounts = {
     completed: 0,
@@ -150,7 +177,7 @@ export default async function DashboardPage() {
     }));
 
   // Widgets operativos: próximos partidos y actividad reciente (best-effort, RLS mediante)
-  const { data: upcomingMatches } = await supabase
+  const { data: upcomingMatches, error: upcomingError } = await supabase
     .from("matches")
     .select("id, league_id, scheduled_at, status, home_team_id, away_team_id")
     .eq("status", "scheduled")
@@ -158,32 +185,37 @@ export default async function DashboardPage() {
     .order("scheduled_at", { ascending: true })
     .limit(5);
 
+  logLoadError("próximos partidos", upcomingError);
   const upcoming = upcomingMatches ?? [];
   const upcomingLeagueIds = [...new Set(upcoming.map((m) => m.league_id))];
   const upcomingTeamIds = [...new Set(upcoming.flatMap((m) => [m.home_team_id, m.away_team_id]))];
 
   let leagueNames = new Map<string, string>();
   let teamNames = new Map<string, string>();
+  let upcomingNamesError = false;
   if (upcomingLeagueIds.length > 0) {
-    const { data: leagueRows } = await supabase.from("leagues").select("id, name").in("id", upcomingLeagueIds);
+    const { data: leagueRows, error: leagueRowsError } = await supabase.from("leagues").select("id, name").in("id", upcomingLeagueIds);
     if (leagueRows) leagueNames = new Map(leagueRows.map((l) => [l.id, l.name]));
+    if (leagueRowsError) {
+      logLoadError("nombres de ligas de próximos partidos", leagueRowsError);
+      upcomingNamesError = true;
+    }
   }
   if (upcomingTeamIds.length > 0) {
-    const { data: teamRows } = await supabase.from("teams").select("id, name").in("id", upcomingTeamIds);
+    const { data: teamRows, error: teamRowsError } = await supabase.from("teams").select("id, name").in("id", upcomingTeamIds);
     if (teamRows) teamNames = new Map(teamRows.map((t) => [t.id, t.name]));
+    if (teamRowsError) {
+      logLoadError("nombres de equipos de próximos partidos", teamRowsError);
+      upcomingNamesError = true;
+    }
   }
 
   let recentActivity: Array<{ id: string; action: string; created_at: string; leagueName: string | null }> = [];
+  let recentActivityError = false;
+  let userTeamsError = false;
+  let userAssignedMatchesError = false;
   let isSuperAdmin = false;
-  let platformMetrics: {
-    totalUsers: number;
-    totalLeagues: number;
-    activeLeagues: number;
-    totalTeams: number;
-    totalPlayers: number;
-    matchesLast7Days: number;
-    matchesCompletedLast7Days: number;
-  } | null = null;
+  let platformMetrics: PlatformMetrics | null = null;
   let userTeams: Array<{ id: string; name: string; slug: string; role: string; leagueSlug: string }> = [];
   let userAssignedMatches: Array<{
     id: string;
@@ -196,7 +228,12 @@ export default async function DashboardPage() {
     roundName: string | null;
   }> = [];
   if (user) {
-    const [{ data: profile }, { data: auditRows }, { data: userTeamMembers }, { data: userAssignedMatchesData }] = await Promise.all([
+    const [
+      { data: profile, error: profileError },
+      { data: auditRows, error: auditError },
+      { data: userTeamMembers, error: userTeamMembersError },
+      { data: userAssignedMatchesData, error: assignedMatchesQueryError },
+    ] = await Promise.all([
       supabase.from("profiles").select("global_role").eq("id", user.id).maybeSingle(),
       supabase
         .from("audit_logs")
@@ -214,6 +251,13 @@ export default async function DashboardPage() {
         .order("scheduled_at", { ascending: true })
         .limit(6),
     ]);
+    logLoadError("perfil del usuario", profileError);
+    logLoadError("actividad reciente", auditError);
+    logLoadError("equipos del usuario", userTeamMembersError);
+    logLoadError("partidos asignados al usuario", assignedMatchesQueryError);
+    recentActivityError = Boolean(auditError);
+    userTeamsError = Boolean(userTeamMembersError);
+    userAssignedMatchesError = Boolean(assignedMatchesQueryError);
     isSuperAdmin = profile?.global_role === "super_admin";
     if (userTeamMembers && userTeamMembers.length > 0) {
       userTeams = userTeamMembers.map((m) => {
@@ -236,7 +280,8 @@ export default async function DashboardPage() {
         ),
       ];
       if (extraTeamIds.length > 0) {
-        const { data: extraTeams } = await supabase.from("teams").select("id, name").in("id", extraTeamIds);
+        const { data: extraTeams, error: extraTeamsError } = await supabase.from("teams").select("id, name").in("id", extraTeamIds);
+        logLoadError("nombres de equipos de partidos asignados", extraTeamsError);
         if (extraTeams) {
           for (const t of extraTeams) {
             teamNames.set(t.id, t.name);
@@ -261,7 +306,8 @@ export default async function DashboardPage() {
     const auditLeagueIds = [...new Set(audits.map((a) => a.league_id).filter((id): id is string => id !== null))];
     let auditLeagueNames = new Map<string, string>();
     if (auditLeagueIds.length > 0) {
-      const { data: auditLeagues } = await supabase.from("leagues").select("id, name").in("id", auditLeagueIds);
+      const { data: auditLeagues, error: auditLeaguesError } = await supabase.from("leagues").select("id, name").in("id", auditLeagueIds);
+      logLoadError("ligas de la actividad reciente", auditLeaguesError);
       if (auditLeagues) auditLeagueNames = new Map(auditLeagues.map((l) => [l.id, l.name]));
     }
     recentActivity = audits.map((a) => ({
@@ -275,13 +321,13 @@ export default async function DashboardPage() {
     if (isSuperAdmin) {
       const sevenDaysAgo = getPastDateIso(7);
       const [
-        { count: totalUsers },
-        { count: totalLeagues },
-        { count: activeLeagues },
-        { count: totalTeams },
-        { count: totalPlayers },
-        { count: matchesLast7Days },
-        { count: matchesCompletedLast7Days },
+        { count: totalUsers, error: totalUsersError },
+        { count: totalLeagues, error: totalLeaguesError },
+        { count: activeLeagues, error: activeLeaguesError },
+        { count: totalTeams, error: totalTeamsError },
+        { count: totalPlayers, error: totalPlayersError },
+        { count: matchesLast7Days, error: matchesLast7DaysError },
+        { count: matchesCompletedLast7Days, error: matchesCompletedLast7DaysError },
       ] = await Promise.all([
         supabase.from("profiles").select("id", { count: "exact", head: true }),
         supabase.from("leagues").select("id", { count: "exact", head: true }),
@@ -295,14 +341,22 @@ export default async function DashboardPage() {
           .eq("status", "completed")
           .gte("created_at", sevenDaysAgo),
       ]);
+      logLoadError("métricas de plataforma: usuarios", totalUsersError);
+      logLoadError("métricas de plataforma: ligas", totalLeaguesError);
+      logLoadError("métricas de plataforma: ligas activas", activeLeaguesError);
+      logLoadError("métricas de plataforma: equipos", totalTeamsError);
+      logLoadError("métricas de plataforma: jugadores", totalPlayersError);
+      logLoadError("métricas de plataforma: partidos de 7 días", matchesLast7DaysError);
+      logLoadError("métricas de plataforma: finalizados de 7 días", matchesCompletedLast7DaysError);
+      // Un conteo que falló queda en null ("—"), no en 0.
       platformMetrics = {
-        totalUsers: totalUsers ?? 0,
-        totalLeagues: totalLeagues ?? 0,
-        activeLeagues: activeLeagues ?? 0,
-        totalTeams: totalTeams ?? 0,
-        totalPlayers: totalPlayers ?? 0,
-        matchesLast7Days: matchesLast7Days ?? 0,
-        matchesCompletedLast7Days: matchesCompletedLast7Days ?? 0,
+        totalUsers: toCount(totalUsers, totalUsersError),
+        totalLeagues: toCount(totalLeagues, totalLeaguesError),
+        activeLeagues: toCount(activeLeagues, activeLeaguesError),
+        totalTeams: toCount(totalTeams, totalTeamsError),
+        totalPlayers: toCount(totalPlayers, totalPlayersError),
+        matchesLast7Days: toCount(matchesLast7Days, matchesLast7DaysError),
+        matchesCompletedLast7Days: toCount(matchesCompletedLast7Days, matchesCompletedLast7DaysError),
       };
     }
   }
@@ -332,6 +386,8 @@ export default async function DashboardPage() {
         totalYellowCards={totalYellowCards}
         totalRedCards={totalRedCards}
         roundTrends={roundTrends}
+        matchesUnavailable={Boolean(allMatchesError)}
+        cardsUnavailable={Boolean(matchEventsError)}
       />
 
       {platformMetrics ? <PlatformMetricsCard metrics={platformMetrics} /> : null}
@@ -342,7 +398,11 @@ export default async function DashboardPage() {
             <CardTitle>Próximos partidos</CardTitle>
           </CardHeader>
           <CardContent>
-            {upcoming.length === 0 ? (
+            {upcomingError ? (
+              <p className="text-sm text-gray-700">
+                No se pudieron cargar los próximos partidos. Recarga la página para intentarlo de nuevo.
+              </p>
+            ) : upcoming.length === 0 ? (
               <p className="text-sm text-gray-500">No hay partidos programados próximamente.</p>
             ) : (
               <ul className="space-y-2 text-sm">
@@ -357,6 +417,11 @@ export default async function DashboardPage() {
                 ))}
               </ul>
             )}
+            {!upcomingError && upcomingNamesError ? (
+              <p className="mt-3 text-xs text-gray-600">
+                No se pudieron cargar algunos nombres de equipos o ligas.
+              </p>
+            ) : null}
           </CardContent>
         </Card>
 
@@ -365,7 +430,11 @@ export default async function DashboardPage() {
             <CardTitle>Actividad reciente</CardTitle>
           </CardHeader>
           <CardContent>
-            {recentActivity.length === 0 ? (
+            {recentActivityError ? (
+              <p className="text-sm text-gray-700">
+                No se pudo cargar la actividad reciente. Recarga la página para intentarlo de nuevo.
+              </p>
+            ) : recentActivity.length === 0 ? (
               <p className="text-sm text-gray-500">Sin actividad registrada visible para tu usuario.</p>
             ) : (
               <ul className="space-y-2 text-sm">
@@ -387,13 +456,18 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
 
-        {userTeams.length > 0 ? (
+        {userTeams.length > 0 || userTeamsError ? (
           <Card className="lg:col-span-2">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Mis equipos</CardTitle>
               <TextLink href="/dashboard/teams">Ver módulo de equipos</TextLink>
             </CardHeader>
             <CardContent>
+              {userTeamsError ? (
+                <p className="text-sm text-gray-700">
+                  No se pudieron cargar tus equipos. Recarga la página para intentarlo de nuevo.
+                </p>
+              ) : (
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {userTeams.map((t) => (
                   <li
@@ -424,11 +498,12 @@ export default async function DashboardPage() {
                   </li>
                 ))}
               </ul>
+              )}
             </CardContent>
           </Card>
         ) : null}
 
-        {userAssignedMatches.length > 0 ? (
+        {userAssignedMatches.length > 0 || userAssignedMatchesError ? (
           <Card className="lg:col-span-2">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -440,6 +515,11 @@ export default async function DashboardPage() {
               <TextLink href="/dashboard/matches">Ver módulo de partidos</TextLink>
             </CardHeader>
             <CardContent>
+              {userAssignedMatchesError ? (
+                <p className="text-sm text-gray-700">
+                  No se pudieron cargar tus partidos asignados. Recarga la página para intentarlo de nuevo.
+                </p>
+              ) : (
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {userAssignedMatches.map((m) => (
                   <li
@@ -484,6 +564,7 @@ export default async function DashboardPage() {
                   </li>
                 ))}
               </ul>
+              )}
             </CardContent>
           </Card>
         ) : null}

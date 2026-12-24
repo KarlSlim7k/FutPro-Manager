@@ -1,21 +1,24 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+/** `null` = no se pudo cargar ese conteo (distinto de 0). */
+export interface PlatformMetrics {
+  totalUsers: number | null;
+  totalLeagues: number | null;
+  activeLeagues: number | null;
+  totalTeams: number | null;
+  totalPlayers: number | null;
+  matchesLast7Days: number | null;
+  matchesCompletedLast7Days: number | null;
+}
+
 interface PlatformMetricsCardProps {
-  metrics: {
-    totalUsers: number;
-    totalLeagues: number;
-    activeLeagues: number;
-    totalTeams: number;
-    totalPlayers: number;
-    matchesLast7Days: number;
-    matchesCompletedLast7Days: number;
-  };
+  metrics: PlatformMetrics;
 }
 
 interface MetricItem {
   label: string;
-  value: number;
+  value: number | null;
   href: string;
   accent?: boolean;
 }
@@ -62,9 +65,12 @@ export function PlatformMetricsCard({ metrics }: PlatformMetricsCardProps) {
                   item.accent ? "text-emerald-700" : "text-gray-900"
                 }`}
               >
-                {item.value.toLocaleString("es-MX")}
+                {item.value === null ? "—" : item.value.toLocaleString("es-MX")}
               </span>
               <span className="text-xs text-gray-500 group-hover:text-gray-700">{item.label}</span>
+              {item.value === null ? (
+                <span className="block text-[11px] text-gray-600">No se pudo cargar</span>
+              ) : null}
             </Link>
           ))}
         </div>
