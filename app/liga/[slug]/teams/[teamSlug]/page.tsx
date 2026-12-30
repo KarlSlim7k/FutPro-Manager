@@ -472,8 +472,8 @@ async function PublicTeamSeasonContent({
         {rosterRegistrations.length === 0 ? (
           <EmptyState
             tone="inverse"
-            title="Sin jugadores registrados"
-            description="Este equipo aún no tiene jugadores registrados en la temporada seleccionada."
+            title="Plantilla no disponible"
+            description="Aún no se cuenta con el registro de jugadores de este equipo en la temporada seleccionada."
           />
         ) : (
           <>

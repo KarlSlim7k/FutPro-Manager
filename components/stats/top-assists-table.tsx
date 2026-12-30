@@ -24,8 +24,8 @@ export function TopAssistsTable({
       <EmptyState
         tone="inverse"
         className="border-0 bg-transparent p-0 sm:p-0"
-        title="Sin asistencias registradas"
-        description="Aún no se han registrado pases de gol o asistencias en los partidos de esta temporada."
+        title="Asistencias no disponibles"
+        description="Aún no se cuenta con el registro de asistencias para esta temporada."
       />
     );
   }

@@ -58,8 +58,8 @@ export function PublicLiveMatchHeader({
   awayTeam,
 }: PublicLiveMatchHeaderProps) {
   const [matchStatus, setMatchStatus] = useState<MatchStatus>(initialMatch.status);
-  const [homeScore, setHomeScore] = useState<number>(initialMatch.home_score);
-  const [awayScore, setAwayScore] = useState<number>(initialMatch.away_score);
+  const [homeScore, setHomeScore] = useState<number | null>(initialMatch.home_score);
+  const [awayScore, setAwayScore] = useState<number | null>(initialMatch.away_score);
   const [isLiveConnected, setIsLiveConnected] = useState<boolean>(false);
   const [hasScoreFlash, setHasScoreFlash] = useState<boolean>(false);
 
@@ -146,20 +146,26 @@ export function PublicLiveMatchHeader({
 
         <div className="text-center">
           {showScore ? (
-            <p
-              className="flex items-center justify-center gap-2 font-display text-5xl font-semibold leading-none tabular-nums sm:gap-4 sm:text-7xl lg:text-8xl"
-              aria-label={`Marcador: ${homeTeam.name} ${homeScore}, ${awayTeam.name} ${awayScore}`}
-            >
-              <span aria-hidden="true" className={cn("transition-colors duration-150", scoreColor)}>
-                {homeScore}
-              </span>
-              <span aria-hidden="true" className="text-3xl font-normal text-pub-muted sm:text-5xl">
-                –
-              </span>
-              <span aria-hidden="true" className={cn("transition-colors duration-150", scoreColor)}>
-                {awayScore}
-              </span>
-            </p>
+            homeScore !== null && awayScore !== null ? (
+              <p
+                className="flex items-center justify-center gap-2 font-display text-5xl font-semibold leading-none tabular-nums sm:gap-4 sm:text-7xl lg:text-8xl"
+                aria-label={`Marcador: ${homeTeam.name} ${homeScore}, ${awayTeam.name} ${awayScore}`}
+              >
+                <span aria-hidden="true" className={cn("transition-colors duration-150", scoreColor)}>
+                  {homeScore}
+                </span>
+                <span aria-hidden="true" className="text-3xl font-normal text-pub-muted sm:text-5xl">
+                  –
+                </span>
+                <span aria-hidden="true" className={cn("transition-colors duration-150", scoreColor)}>
+                  {awayScore}
+                </span>
+              </p>
+            ) : (
+              <p className="text-sm font-medium text-pub-muted sm:text-base">
+                Marcador no disponible
+              </p>
+            )
           ) : (
             <p className="font-display text-4xl font-medium leading-none text-pub-muted sm:text-6xl">vs</p>
           )}

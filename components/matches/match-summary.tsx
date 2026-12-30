@@ -20,15 +20,16 @@ type MatchSummaryProps = {
   awayTeamSlug: string;
   venueId: string | null;
   venueName: string | null;
-  scheduledAt: string;
+  scheduledAt: string | null;
   status: MatchStatus;
-  homeScore: number;
-  awayScore: number;
+  homeScore: number | null;
+  awayScore: number | null;
   roundName: string | null;
   createdAt: string;
 };
 
-function formatDateTime(date: string) {
+function formatDateTime(date: string | null) {
+  if (!date) return "Fecha y hora no disponibles";
   return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 

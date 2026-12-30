@@ -51,7 +51,7 @@ interface MatchDetailPageProps {
   params: Promise<{ slug: string; matchId: string }>;
 }
 
-function formatDateTime(value: string) {
+function formatDateTime(value: string | null) {
   return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 
@@ -256,19 +256,25 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
     if (refereeMembers.length > 0) {
       const refereeProfileIds = refereeMembers.map((m) => m.profile_id);
       // La disponibilidad se guarda por día de México, no por día UTC.
-      const matchDate = getMexicoDay(match.scheduled_at) ?? match.scheduled_at.slice(0, 10);
+      const matchDate = match.scheduled_at
+        ? (getMexicoDay(match.scheduled_at) ?? match.scheduled_at.slice(0, 10))
+        : null;
 
       const [{ data: refereeProfiles }, { data: availabilitiesData }] = await Promise.all([
         supabase
           .from("profiles")
           .select("id, full_name, display_name")
           .in("id", refereeProfileIds),
-        supabase
-          .from("referee_availabilities")
-          .select("profile_id, status, notes")
-          .eq("league_id", league.id)
-          .eq("date", matchDate)
-          .in("status", ["unavailable", "tentative"]),
+        matchDate
+          ? supabase
+              .from("referee_availabilities")
+              .select("profile_id, status, notes")
+              .eq("league_id", league.id)
+              .eq("date", matchDate)
+              .in("status", ["unavailable", "tentative"])
+          : Promise.resolve({
+              data: [] as { profile_id: string; status: string; notes: string | null }[],
+            }),
       ]);
 
       const unavailMap = new Map((availabilitiesData ?? []).map((a) => [a.profile_id, a]));
@@ -605,8 +611,8 @@ export default async function MatchDetailPage({ params }: MatchDetailPageProps) 
             <UpdateMatchResultForm
               leagueSlug={league.slug}
               matchId={match.id}
-              initialHomeScore={match.home_score}
-              initialAwayScore={match.away_score}
+              initialHomeScore={match.home_score ?? 0}
+              initialAwayScore={match.away_score ?? 0}
               initialStatus={match.status}
             />
           </CardContent>

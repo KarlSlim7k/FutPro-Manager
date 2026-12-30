@@ -13,8 +13,8 @@ interface MatchShareCardProps {
   roundName?: string | null;
   homeTeamName: string;
   awayTeamName: string;
-  homeScore: number;
-  awayScore: number;
+  homeScore: number | null;
+  awayScore: number | null;
   matchStatus: string;
   matchDate: string;
   matchUrl?: string;
@@ -37,10 +37,13 @@ export function MatchShareCard({
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Un 0 - 0 de la base no es un marcador real si el partido no ha empezado.
-  const scoreText = isMatchScoreVisible(matchStatus as MatchStatus)
-    ? `${homeScore} - ${awayScore}`
-    : "vs";
+  // Un 0 - 0 de la base no es un marcador real si el partido no ha empezado o el marcador no está disponible.
+  const scoreText =
+    isMatchScoreVisible(matchStatus as MatchStatus) && homeScore !== null && awayScore !== null
+      ? `${homeScore} - ${awayScore}`
+      : isMatchScoreVisible(matchStatus as MatchStatus)
+        ? "No disponible"
+        : "vs";
 
   const getShareText = () => {
     const statusText = matchStatus === "completed" ? "Resultado Final" : "Partido";

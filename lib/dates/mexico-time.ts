@@ -124,7 +124,8 @@ export function mexicoDateTimeToIso(value: string): string | null {
 }
 
 /** Instante ISO → valor `YYYY-MM-DDTHH:mm` en hora de México para `datetime-local` ("" si no es válido). */
-export function isoToMexicoDateTimeLocal(value: string): string {
+export function isoToMexicoDateTimeLocal(value: string | null): string {
+  if (!value) return "";
   const millis = new Date(value).getTime();
   if (Number.isNaN(millis)) return "";
   const wall = wallClockInMexico(millis);

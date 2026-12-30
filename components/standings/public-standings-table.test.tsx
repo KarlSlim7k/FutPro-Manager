@@ -64,6 +64,26 @@ describe("PublicStandingsTable", () => {
     // posición + puntos del líder, en tabla de escritorio y en móvil
     expect(accentCount).toBe(4);
   });
+
+  it("shows unavailable markers and official-table footnote when breakdown fields are null", () => {
+    const summaryRows = [
+      row({
+        team_id: "sj",
+        name: "Sor Juana",
+        played: 15,
+        won: null,
+        drawn: null,
+        lost: null,
+        goals_for: null,
+        goals_against: null,
+        goal_difference: 32,
+        points: 38,
+      }),
+    ];
+    const summaryHtml = renderToString(<PublicStandingsTable rows={summaryRows} leagueSlug="pfe" />);
+    expect(summaryHtml).toContain("—");
+    expect(summaryHtml).toContain("no están disponibles en la tabla oficial");
+  });
 });
 
 describe("StandingsTableView theme", () => {

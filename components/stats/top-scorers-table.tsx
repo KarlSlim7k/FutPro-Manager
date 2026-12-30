@@ -121,8 +121,8 @@ export function TopScorersTable({
       <EmptyState
         tone={isDark ? "inverse" : "default"}
         className={isDark ? "border-0 bg-transparent p-0 sm:p-0" : undefined}
-        title="Sin goles registrados"
-        description="Aún no se han registrado goles en los partidos de esta temporada."
+        title="Goleo individual no disponible"
+        description="Aún no se cuenta con el registro de anotadores por partido para esta temporada."
       />
     );
   }

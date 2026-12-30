@@ -12,7 +12,7 @@ export interface PendingResultMatch {
   leagueName: string;
   leagueSlug: string;
   roundName: string | null;
-  scheduledAt: string;
+  scheduledAt: string | null;
 }
 
 const VISIBLE_ROWS = 5;

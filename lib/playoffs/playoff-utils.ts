@@ -95,7 +95,9 @@ export function buildPlayoffBracket(matches: PlayoffMatch[]): PlayoffBracketData
     seriesMatches.sort((a, b) => {
       if (a.leg === "first_leg") return -1;
       if (b.leg === "first_leg") return 1;
-      return new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime();
+      const aTime = a.scheduled_at ? new Date(a.scheduled_at).getTime() : Number.MAX_SAFE_INTEGER;
+      const bTime = b.scheduled_at ? new Date(b.scheduled_at).getTime() : Number.MAX_SAFE_INTEGER;
+      return aTime - bTime;
     });
 
     const firstMatch = seriesMatches[0];
@@ -117,16 +119,18 @@ export function buildPlayoffBracket(matches: PlayoffMatch[]): PlayoffBracketData
         isCompleted = false;
       }
 
+      const homeGoals = m.home_score ?? 0;
+      const awayGoals = m.away_score ?? 0;
       if (m.home_team_id === teamA.id) {
-        teamAScore += m.home_score;
-        teamBScore += m.away_score;
+        teamAScore += homeGoals;
+        teamBScore += awayGoals;
         if (m.home_penalty_score !== undefined && m.home_penalty_score !== null) {
           teamAPenalties = m.home_penalty_score;
           teamBPenalties = m.away_penalty_score ?? 0;
         }
       } else {
-        teamAScore += m.away_score;
-        teamBScore += m.home_score;
+        teamAScore += awayGoals;
+        teamBScore += homeGoals;
         if (m.away_penalty_score !== undefined && m.away_penalty_score !== null) {
           teamAPenalties = m.away_penalty_score;
           teamBPenalties = m.home_penalty_score ?? 0;

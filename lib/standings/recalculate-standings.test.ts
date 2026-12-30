@@ -167,6 +167,50 @@ describe("recalculateStandingsForSeason", () => {
       expect((await run(supabase)).success).toBe(false);
       expect(supabase._upsertSpy).not.toHaveBeenCalled();
     });
+
+    it("preserves null breakdown columns for summary-only official baselines and skips unscored matches", async () => {
+      const summaryBaselines = [
+        {
+          team_id: "team-a",
+          played: 1,
+          won: null,
+          drawn: null,
+          lost: null,
+          goals_for: null,
+          goals_against: null,
+          goal_difference: 2,
+          points: 3,
+        },
+        {
+          team_id: "team-b",
+          played: 1,
+          won: null,
+          drawn: null,
+          lost: null,
+          goals_for: null,
+          goals_against: null,
+          goal_difference: -2,
+          points: 0,
+        },
+      ];
+      const matches = [
+        win,
+        { home_team_id: "team-a", away_team_id: "team-b", home_score: null, away_score: null },
+      ];
+      const result = await run(createMockSupabaseStandings({ teams, baselines: summaryBaselines, matches }));
+      expect(result.success).toBe(true);
+      expect(result.standingsRows.find((r) => r.teamId === "team-a")).toEqual({
+        teamId: "team-a",
+        played: 2,
+        won: null,
+        drawn: null,
+        lost: null,
+        goalsFor: null,
+        goalsAgainst: null,
+        goalDifference: 4,
+        points: 6,
+      });
+    });
   });
 
   it("hides archived teams but keeps the points their rivals won", async () => {

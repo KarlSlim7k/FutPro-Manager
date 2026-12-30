@@ -12,10 +12,10 @@ type PublicMatchCardProps = {
   homeTeamName: string;
   awayTeamName: string;
   venueName: string | null;
-  scheduledAt: string;
+  scheduledAt: string | null;
   status: MatchStatus;
-  homeScore: number;
-  awayScore: number;
+  homeScore: number | null;
+  awayScore: number | null;
   roundName: string | null;
   detailHref?: string;
   homeTeamLogo?: string | null;
@@ -65,6 +65,7 @@ export function PublicMatchCard({
   className,
 }: PublicMatchCardProps) {
   const scoreVisible = isMatchScoreVisible(status);
+  const hasNumericScore = homeScore !== null && awayScore !== null;
   const showBadge = BADGE_STATUSES.includes(status);
 
   const content = (
@@ -102,9 +103,15 @@ export function PublicMatchCard({
 
       <div className="col-start-2 row-start-1 min-w-14 text-center @xl:col-start-3">
         {scoreVisible ? (
-          <span className="font-display text-xl font-semibold tabular-nums text-pub-ink">
-            {homeScore} – {awayScore}
-          </span>
+          hasNumericScore ? (
+            <span className="font-display text-xl font-semibold tabular-nums text-pub-ink">
+              {homeScore} – {awayScore}
+            </span>
+          ) : (
+            <span className="text-xs text-pub-muted" title="Marcador no disponible">
+              No disponible
+            </span>
+          )
         ) : (
           <span className="text-sm text-pub-muted">vs</span>
         )}

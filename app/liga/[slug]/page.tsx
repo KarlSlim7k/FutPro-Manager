@@ -173,7 +173,7 @@ export default async function LeaguePublicPage({
         .eq("league_id", league.id)
         .eq("season_id", latestSeason.id)
         .eq("status", "completed")
-        .order("scheduled_at", { ascending: false })
+        .order("scheduled_at", { ascending: false, nullsFirst: false })
         .limit(4),
       supabase
         .from("standings")
@@ -184,7 +184,7 @@ export default async function LeaguePublicPage({
         .eq("season_id", latestSeason.id)
         .order("points", { ascending: false })
         .order("goal_difference", { ascending: false })
-        .order("goals_for", { ascending: false })
+        .order("goals_for", { ascending: false, nullsFirst: false })
         .limit(4),
       getSeasonTopScorer({
         supabase,
@@ -212,6 +212,9 @@ export default async function LeaguePublicPage({
   const upcomingRound = sharedRound(upcomingMatches);
   const resultsRound = sharedRound(recentResults);
   const anyStandingLogo = topStandings.some((row) => teamsMap.get(row.team_id)?.logo_url);
+  const hasMissingBreakdown = topStandings.some(
+    (row) => row.won === null || row.drawn === null || row.lost === null
+  );
 
   const matchRow = (m: Match, showRound: boolean) => (
     <PublicMatchCard
@@ -334,9 +337,9 @@ export default async function LeaguePublicPage({
                               </div>
                             </td>
                             <td className="px-2 py-2 text-center">{row.played}</td>
-                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.won}</td>
-                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.drawn}</td>
-                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.lost}</td>
+                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.won ?? "—"}</td>
+                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.drawn ?? "—"}</td>
+                            <td className="hidden px-2 py-2 text-center sm:table-cell">{row.lost ?? "—"}</td>
                             <td className="px-2 py-2 text-center">
                               {row.goal_difference > 0 ? `+${row.goal_difference}` : row.goal_difference}
                             </td>
@@ -352,6 +355,11 @@ export default async function LeaguePublicPage({
                       })}
                     </tbody>
                   </table>
+                  {hasMissingBreakdown ? (
+                    <p className="border-t border-pub-line py-2.5 text-xs text-pub-muted">
+                      Desglose G/E/P no disponible en la tabla oficial publicada por la liga.
+                    </p>
+                  ) : null}
                 </div>
               )}
             </section>

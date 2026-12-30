@@ -127,7 +127,9 @@ export async function getHomeData(): Promise<HomeData> {
               .eq("league_id", demoId)
               .eq("season_id", seasonId)
               .eq("status", "completed")
-              .order("scheduled_at", { ascending: false })
+              .not("home_score", "is", null)
+              .not("away_score", "is", null)
+              .order("scheduled_at", { ascending: false, nullsFirst: false })
               .limit(2),
             supabase.from("teams").select("id, name").eq("league_id", demoId),
           ]);

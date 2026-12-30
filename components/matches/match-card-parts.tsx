@@ -22,8 +22,10 @@ const timeFormatter = new Intl.DateTimeFormat("es-MX", {
 });
 
 /** "dom 4 oct 2026, 10:26 p.m." en la zona de la liga. */
-export function formatMatchCardDate(value: string): string {
+export function formatMatchCardDate(value: string | null): string {
+  if (!value) return "Fecha y hora no disponibles";
   const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Fecha y hora no disponibles";
   const parts = Object.fromEntries(
     dayFormatter.formatToParts(date).map((part) => [part.type, part.value.replace(/\.$/, "")])
   );
@@ -34,8 +36,8 @@ interface MatchTitleProps {
   homeTeamName: string;
   awayTeamName: string;
   status: MatchStatus;
-  homeScore: number;
-  awayScore: number;
+  homeScore: number | null;
+  awayScore: number | null;
 }
 
 /** "Halcones 2 – 0 Lobos", o "Halcones vs Lobos" cuando aún no hay marcador. */
@@ -46,7 +48,7 @@ export function MatchTitle({
   homeScore,
   awayScore,
 }: MatchTitleProps) {
-  const hasScore = isMatchScoreVisible(status);
+  const hasScore = isMatchScoreVisible(status) && homeScore !== null && awayScore !== null;
 
   return (
     <CardTitle className="min-w-0">

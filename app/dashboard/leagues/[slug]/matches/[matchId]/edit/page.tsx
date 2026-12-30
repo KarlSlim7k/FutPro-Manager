@@ -32,7 +32,7 @@ interface EditMatchPageProps {
   params: Promise<{ slug: string; matchId: string }>;
 }
 
-function formatDateTime(value: string) {
+function formatDateTime(value: string | null) {
   return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 

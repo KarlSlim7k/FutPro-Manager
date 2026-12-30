@@ -15,10 +15,10 @@ type MatchCardProps = {
   homeTeamName: string;
   awayTeamName: string;
   venueName: string | null;
-  scheduledAt: string;
+  scheduledAt: string | null;
   status: MatchStatus;
-  homeScore: number;
-  awayScore: number;
+  homeScore: number | null;
+  awayScore: number | null;
   roundName: string | null;
   refereeName?: string | null;
   isAssignedReferee?: boolean;

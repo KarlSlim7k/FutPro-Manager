@@ -362,26 +362,30 @@ export async function getSeasonStats({
     });
 
   // Lista Fair Play Equipos (menor puntaje = mejor juego limpio)
-  // Puntos: Amarilla = 1, Roja = 3
-  const fairPlayTeams: FairPlayTeamItem[] = Array.from(teamCardsMap.entries())
-    .map(([teamId, cards]) => {
-      const team = teamMap.get(teamId);
-      const points = cards.yellowCards * 1 + cards.redCards * 3;
-      return {
-        teamId,
-        teamName: team?.name ?? "Equipo desconocido",
-        teamSlug: team?.slug ?? "",
-        teamLogo: team?.logo_url ?? null,
-        yellowCards: cards.yellowCards,
-        redCards: cards.redCards,
-        points,
-      };
-    })
-    .sort((a, b) => {
-      if (a.points !== b.points) return a.points - b.points;
-      if (a.redCards !== b.redCards) return a.redCards - b.redCards;
-      return a.teamName.localeCompare(b.teamName, "es");
-    });
+  // Puntos: Amarilla = 1, Roja = 3. Si no hay tarjetas registradas en la temporada,
+  // devolvemos lista vacía para no mostrar ceros falsos como si el dato existiera.
+  const hasAnyCards = totalYellowCards > 0 || totalRedCards > 0;
+  const fairPlayTeams: FairPlayTeamItem[] = hasAnyCards
+    ? Array.from(teamCardsMap.entries())
+        .map(([teamId, cards]) => {
+          const team = teamMap.get(teamId);
+          const points = cards.yellowCards * 1 + cards.redCards * 3;
+          return {
+            teamId,
+            teamName: team?.name ?? "Equipo desconocido",
+            teamSlug: team?.slug ?? "",
+            teamLogo: team?.logo_url ?? null,
+            yellowCards: cards.yellowCards,
+            redCards: cards.redCards,
+            points,
+          };
+        })
+        .sort((a, b) => {
+          if (a.points !== b.points) return a.points - b.points;
+          if (a.redCards !== b.redCards) return a.redCards - b.redCards;
+          return a.teamName.localeCompare(b.teamName, "es");
+        })
+    : [];
 
   // Lista Fair Play Jugadores (más amonestados arriba)
   const fairPlayPlayers: FairPlayPlayerItem[] = Array.from(playerCardsMap.values())

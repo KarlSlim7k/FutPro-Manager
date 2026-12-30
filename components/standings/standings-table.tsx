@@ -13,7 +13,9 @@ export function StandingsTable({ standings, teamMap, leagueSlug }: StandingsTabl
   const sorted = [...standings].sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
     if (b.goal_difference !== a.goal_difference) return b.goal_difference - a.goal_difference;
-    if (b.goals_for !== a.goals_for) return b.goals_for - a.goals_for;
+    const aGf = a.goals_for ?? -1;
+    const bGf = b.goals_for ?? -1;
+    if (bGf !== aGf) return bGf - aGf;
     const aName = teamMap.get(a.team_id)?.name ?? "";
     const bName = teamMap.get(b.team_id)?.name ?? "";
     return aName.localeCompare(bName);
@@ -91,11 +93,11 @@ export function StandingsTable({ standings, teamMap, leagueSlug }: StandingsTabl
                   )}
                 </td>
                 <td className="px-3 py-3 text-center text-gray-600">{row.played}</td>
-                <td className="px-3 py-3 text-center text-gray-600">{row.won}</td>
-                <td className="px-3 py-3 text-center text-gray-600">{row.drawn}</td>
-                <td className="px-3 py-3 text-center text-gray-600">{row.lost}</td>
-                <td className="px-3 py-3 text-center text-gray-600">{row.goals_for}</td>
-                <td className="px-3 py-3 text-center text-gray-600">{row.goals_against}</td>
+                <td className="px-3 py-3 text-center text-gray-600">{row.won ?? "—"}</td>
+                <td className="px-3 py-3 text-center text-gray-600">{row.drawn ?? "—"}</td>
+                <td className="px-3 py-3 text-center text-gray-600">{row.lost ?? "—"}</td>
+                <td className="px-3 py-3 text-center text-gray-600">{row.goals_for ?? "—"}</td>
+                <td className="px-3 py-3 text-center text-gray-600">{row.goals_against ?? "—"}</td>
                 <td className="px-3 py-3 text-center text-gray-600">{row.goal_difference}</td>
                 <td className="px-3 py-3 text-center font-display font-semibold text-gray-900">{row.points}</td>
               </tr>

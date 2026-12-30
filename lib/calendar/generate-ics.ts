@@ -2,7 +2,7 @@ export interface IcsMatchItem {
   id: string;
   homeTeam: string;
   awayTeam: string;
-  scheduledAt: string; // ISO date string
+  scheduledAt: string | null; // ISO date string
   durationMinutes?: number;
   leagueName: string;
   roundName?: string | null;
@@ -56,6 +56,7 @@ export function generateIcsCalendar(options: GenerateIcsOptions): string {
   ];
 
   for (const match of matches) {
+    if (!match.scheduledAt) continue;
     const startDate = new Date(match.scheduledAt);
     if (isNaN(startDate.getTime())) continue;
 

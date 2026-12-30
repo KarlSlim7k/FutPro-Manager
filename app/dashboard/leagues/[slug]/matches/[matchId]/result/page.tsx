@@ -34,7 +34,7 @@ interface MatchResultPageProps {
   params: Promise<{ slug: string; matchId: string }>;
 }
 
-function formatDateTime(value: string) {
+function formatDateTime(value: string | null) {
   return formatInstant(value, { dateStyle: "full", timeStyle: "short" });
 }
 
@@ -210,8 +210,8 @@ export default async function MatchResultPage({ params }: MatchResultPageProps) 
             matchStatus={match.status}
             homeTeamName={homeTeamName}
             awayTeamName={awayTeamName}
-            initialHomeScore={match.home_score}
-            initialAwayScore={match.away_score}
+            initialHomeScore={match.home_score ?? 0}
+            initialAwayScore={match.away_score ?? 0}
             hasValidTeams={hasValidTeams}
           />
         </CardContent>

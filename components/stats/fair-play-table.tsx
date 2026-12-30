@@ -216,8 +216,8 @@ export function FairPlayTable({
       <EmptyState
         tone={isDark ? "inverse" : "default"}
         className={isDark ? "border-0 bg-transparent p-0 sm:p-0" : undefined}
-        title="Sin tarjetas registradas"
-        description="Aún no se han registrado tarjetas amarillas ni rojas en esta temporada."
+        title="Registro disciplinario no disponible"
+        description="Aún no se cuenta con el registro de tarjetas amarillas ni rojas para esta temporada."
       />
     );
   }

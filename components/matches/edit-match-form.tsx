@@ -13,7 +13,7 @@ import type { MatchStatus } from "@/types/database";
 type VenueOption = { id: string; name: string };
 
 type MatchEditableValues = {
-  scheduled_at: string;
+  scheduled_at: string | null;
   venue_id: string | null;
   round_name: string | null;
   status: MatchStatus;

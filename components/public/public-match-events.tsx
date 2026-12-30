@@ -26,6 +26,7 @@ type PublicMatchEventsProps = {
   awayTeamId?: string;
   leagueSlug: string;
   matchId?: string;
+  isCompleted?: boolean;
 };
 
 type EventSummary = {
@@ -124,6 +125,7 @@ export function PublicMatchEvents({
   awayTeamId,
   leagueSlug,
   matchId,
+  isCompleted = false,
 }: PublicMatchEventsProps) {
   const [eventsList, setEventsList] = useState<MatchEventItem[]>(events);
   const [activeFilter, setActiveFilter] = useState<EventFilter>("all");
@@ -191,8 +193,12 @@ export function PublicMatchEvents({
     return (
       <EmptyState
         tone="inverse"
-        title="Sin eventos registrados"
-        description="Cuando se registren goles, tarjetas o sustituciones en la cédula, aparecerán aquí en vivo."
+        title={isCompleted ? "Eventos del partido no disponibles" : "Sin eventos registrados"}
+        description={
+          isCompleted
+            ? "No se cuenta con el registro de goles, tarjetas ni sustituciones para este partido."
+            : "Cuando se registren goles, tarjetas o sustituciones en la cédula, aparecerán aquí en vivo."
+        }
       />
     );
   }
