@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OfflineStatusBanner } from "./offline-status-banner";
+import { answerConfirm, confirmDialog, pressKey } from "@/components/ui/dialog-test-utils";
 
 const mocks = vi.hoisted(() => ({
   queue: vi.fn(), remove: vi.fn(), sync: vi.fn(), refresh: vi.fn(), notify: () => {},
@@ -117,11 +118,15 @@ describe("OfflineStatusBanner", () => {
     expect(container.textContent).toContain("Jugador suspendido.");
     const button = (label: string) =>
       [...container.querySelectorAll("button")].find((b) => b.textContent?.includes(label))!;
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     await act(async () => button("Descartar").click());
+    expect(await answerConfirm(false)).toContain("Gol, min. 5, Ana");
     expect(mocks.remove).not.toHaveBeenCalled();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await act(async () => button("Descartar").click());
+    await pressKey("Escape");
+    expect(confirmDialog()).toBeNull();
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await act(async () => button("Descartar").click());
+    await answerConfirm(true);
     expect(mocks.remove).toHaveBeenCalledTimes(1);
     mocks.sync.mockResolvedValue({ saved: 0, error: null });
     await act(async () => button("Reintentar").click());
@@ -129,6 +134,19 @@ describe("OfflineStatusBanner", () => {
     mocks.sync.mockResolvedValue({ saved: 0, error: "Tu sesión terminó." });
     await act(async () => button("Reintentar").click());
     expect(container.textContent).toContain("Tu sesión terminó.");
+  });
+
+  it("no sube nada mientras pregunta si descartar, y reanuda al cancelar", async () => {
+    await mount();
+    const discard = [...container.querySelectorAll("button")].find((b) => b.textContent === "Descartar")!;
+    await act(async () => discard.click());
+    mocks.sync.mockResolvedValue({ saved: 0, error: null });
+    await reconnect();
+    expect(mocks.sync).not.toHaveBeenCalled();
+    expect(confirmDialog()).not.toBeNull();
+    await answerConfirm(false);
+    await wait(5);
+    expect(mocks.sync).toHaveBeenCalledTimes(1);
   });
 
   it("sube lo que se captura mientras otro envío está en curso", async () => {

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MediaUpload } from "@/types/database";
 import { MediaGalleryGrid } from "./media-gallery-grid";
+import { answerConfirm } from "@/components/ui/dialog-test-utils";
 
 const remove = vi.hoisted(() => vi.fn());
 vi.mock("@/app/dashboard/leagues/[slug]/media/actions", () => ({
@@ -37,7 +38,6 @@ describe("aviso al eliminar en la galería", () => {
   });
 
   async function deleteFirst() {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     await act(async () =>
       root.render(<MediaGalleryGrid leagueSlug="liga" uploads={[upload]} canManage />)
     );
@@ -45,6 +45,8 @@ describe("aviso al eliminar en la galería", () => {
     await act(async () => {
       button?.click();
     });
+    expect(remove).not.toHaveBeenCalled();
+    await answerConfirm(true);
   }
 
   it("un fallo se muestra en rojo como alerta", async () => {

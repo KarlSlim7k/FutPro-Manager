@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteStorageObjectAction, type StorageObjectRow } from "@/app/dashboard/storage/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatInstant } from "@/lib/dates/format-panel-date";
 
 function formatBytes(bytes: number): string {
@@ -21,11 +22,13 @@ interface StorageObjectListProps {
 export function StorageObjectList({ objects }: StorageObjectListProps) {
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<Record<string, string>>({});
+  const { confirm, confirmDialog } = useConfirmDialog();
 
-  function handleDelete(obj: StorageObjectRow) {
-    const confirmed = window.confirm(
-      `¿Eliminar de forma permanente "${obj.name}"? Esta acción queda auditada.`
-    );
+  async function handleDelete(obj: StorageObjectRow) {
+    const confirmed = await confirm({
+      message: `¿Eliminar de forma permanente "${obj.name}"? Esta acción queda auditada.`,
+      confirmLabel: "Eliminar",
+    });
     if (!confirmed) return;
     startTransition(async () => {
       const result = await deleteStorageObjectAction(obj.id);
@@ -38,7 +41,7 @@ export function StorageObjectList({ objects }: StorageObjectListProps) {
       <>
         <button
           type="button"
-          onClick={() => handleDelete(obj)}
+          onClick={() => void handleDelete(obj)}
           disabled={isPending}
           aria-label={`Eliminar ${obj.name}`}
           className={deleteButtonClassName}
@@ -103,6 +106,7 @@ export function StorageObjectList({ objects }: StorageObjectListProps) {
           </tbody>
         </table>
       </div>
+      {confirmDialog}
     </>
   );
 }

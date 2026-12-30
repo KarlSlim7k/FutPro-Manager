@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import { unstable_rethrow } from "next/navigation";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { resolveCdnMediaUrl } from "@/lib/media/upload-media";
 import { deleteMediaUploadAction } from "@/app/dashboard/leagues/[slug]/media/actions";
 import type { MediaUpload } from "@/types/database";
@@ -28,6 +29,7 @@ export function MediaGalleryGrid({ leagueSlug, uploads, canManage }: MediaGaller
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [result, setResult] = useState<{ success: boolean; message: string | null } | null>(null);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
   const filteredUploads = uploads.filter((item) => {
     if (filter === "all") return true;
@@ -49,10 +51,12 @@ export function MediaGalleryGrid({ leagueSlug, uploads, canManage }: MediaGaller
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const handleDelete = (id: string) => {
-    if (!window.confirm("¿Seguro que deseas eliminar este archivo multimedia de forma permanente?")) {
-      return;
-    }
+  const handleDelete = async (id: string) => {
+    const confirmed = await confirm({
+      message: "¿Seguro que deseas eliminar este archivo multimedia de forma permanente?",
+      confirmLabel: "Eliminar",
+    });
+    if (!confirmed) return;
 
     setResult(null);
     startTransition(async () => {
@@ -193,7 +197,7 @@ export function MediaGalleryGrid({ leagueSlug, uploads, canManage }: MediaGaller
                   {canManage ? (
                     <button
                       type="button"
-                      onClick={() => handleDelete(item.id)}
+                      onClick={() => void handleDelete(item.id)}
                       disabled={isPending}
                       className="min-h-11 font-medium text-red-600 hover:text-red-800 disabled:opacity-50 sm:min-h-8"
                     >
@@ -206,6 +210,7 @@ export function MediaGalleryGrid({ leagueSlug, uploads, canManage }: MediaGaller
           })}
         </div>
       )}
+      {confirmDialog}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import {
   purgeContactMessagesAction,
   type PurgeContactMessagesState,
 } from "@/app/dashboard/contact-messages/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatCount } from "@/lib/labels/plural";
 
 const initialState: PurgeContactMessagesState = { success: false, message: null };
@@ -16,17 +17,23 @@ interface ContactRetentionProps {
 export function ContactRetention({ stats }: ContactRetentionProps) {
   const [state, formAction, isPending] = useActionState(purgeContactMessagesAction, initialState);
 
-  // Pide confirmación antes de enviar; si se cancela no se envía nada.
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const days = Number(new FormData(event.currentTarget).get("days"));
+  const { confirmSubmit, confirmDialog } = useConfirmDialog();
+
+  function confirmOptions(data: FormData) {
+    const days = Number(data.get("days"));
     // Solo hay total y últimos 30 días: no se sabe cuántos son anteriores al plazo.
     const context = stats
       ? ` Hay ${formatCount(stats.total, "mensaje", "mensajes")} en total; no se sabe cuántos son anteriores a ese plazo.`
       : "";
-    const confirmed = window.confirm(
-      `¿Eliminar de forma permanente los mensajes de contacto anteriores a ${days} días?${context}\n\nEsta acción no se puede deshacer y queda auditada.`
-    );
-    if (!confirmed) event.preventDefault();
+    return {
+      message: `¿Eliminar de forma permanente los mensajes de contacto anteriores a ${days} días?${context}\n\nEsta acción no se puede deshacer y queda auditada.`,
+      confirmLabel: "Borrar mensajes",
+    };
+  }
+
+  // Pide confirmación antes de enviar; si se cancela no se envía nada.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    void confirmSubmit(event, confirmOptions);
   }
 
   return (
@@ -74,6 +81,7 @@ export function ContactRetention({ stats }: ContactRetentionProps) {
           </span>
         ) : null}
       </form>
+      {confirmDialog}
     </div>
   );
 }

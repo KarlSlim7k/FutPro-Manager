@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { Calendar, Trash2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   saveRefereeAvailabilityAction,
   deleteRefereeAvailabilityAction,
@@ -44,9 +45,14 @@ export function RefereeAvailabilityManager({
     message: null,
   });
   const [isDeleting, startDeleteTransition] = useTransition();
+  const { confirm, confirmDialog } = useConfirmDialog();
 
-  const handleDelete = (id: string) => {
-    if (!confirm("¿Deseas eliminar este registro de disponibilidad?")) return;
+  const handleDelete = async (id: string) => {
+    const confirmed = await confirm({
+      message: "¿Deseas eliminar este registro de disponibilidad?",
+      confirmLabel: "Eliminar",
+    });
+    if (!confirmed) return;
     startDeleteTransition(async () => {
       await deleteRefereeAvailabilityAction(id);
     });
@@ -235,7 +241,7 @@ export function RefereeAvailabilityManager({
 
                   <button
                     type="button"
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => void handleDelete(item.id)}
                     disabled={isDeleting}
                     aria-label="Eliminar fecha"
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors duration-150 hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
@@ -248,6 +254,7 @@ export function RefereeAvailabilityManager({
           </div>
         )}
       </CardContent>
+      {confirmDialog}
     </Card>
   );
 }

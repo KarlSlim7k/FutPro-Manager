@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, ChevronDown, RefreshCw, WifiOff } from "lucide-react";
 import { syncOfflineMatchDataAction } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/offline/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatCount } from "@/lib/labels/plural";
 import {
   getQueue,
@@ -46,6 +47,10 @@ export function OfflineStatusBanner({ userId }: { userId: string }) {
   const [savedCount, setSavedCount] = useState(0);
   const inFlight = useRef(false);
   const runAgain = useRef(false);
+  // Mientras se pregunta si descartar, no se sube: la respuesta llegaría tarde.
+  const holdSync = useRef(false);
+  const heldSync = useRef(false);
+  const { confirm, confirmDialog } = useConfirmDialog();
   const retryDelay = useRef(FIRST_RETRY_MS);
   const retryTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -62,6 +67,10 @@ export function OfflineStatusBanner({ userId }: { userId: string }) {
 
   const sync = useCallback(
     async (includeRejected = false) => {
+      if (holdSync.current) {
+        heldSync.current = true;
+        return;
+      }
       if (inFlight.current) {
         runAgain.current = true;
         return;
@@ -145,15 +154,29 @@ export function OfflineStatusBanner({ userId }: { userId: string }) {
   }, [savedCount]);
 
   const discard = async (item: QueuedItem) => {
-    if (!window.confirm(`¿Descartar "${item.summary}"? No se guardará en el partido.`)) return;
-    await removeFromQueue(item);
-    await refresh();
+    holdSync.current = true;
+    try {
+      const confirmed = await confirm({
+        message: `¿Descartar "${item.summary}"? No se guardará en el partido.`,
+        confirmLabel: "Descartar",
+      });
+      if (!confirmed) return;
+      await removeFromQueue(item);
+      await refresh();
+    } finally {
+      holdSync.current = false;
+      if (heldSync.current) {
+        heldSync.current = false;
+        void syncRef.current();
+      }
+    }
   };
 
   const rejected = items.filter((item) => item.rejection !== null).length;
   const waiting = items.length - rejected;
 
-  if (isOnline && items.length === 0 && savedCount === 0) return null;
+  // El diálogo se conserva aunque el aviso ya no tenga nada que mostrar.
+  if (isOnline && items.length === 0 && savedCount === 0) return <>{confirmDialog}</>;
 
   const tone = !isOnline
     ? "offline"
@@ -185,62 +208,65 @@ export function OfflineStatusBanner({ userId }: { userId: string }) {
   }
 
   return (
-    <div className={cn("mb-4 rounded-lg border p-3 text-sm print:hidden", box)}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-2">
-          <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <div role={tone === "failed" ? "alert" : "status"}>
-            {messages.map((message) => (
-              <p key={message}>{message}</p>
-            ))}
+    <>
+      <div className={cn("mb-4 rounded-lg border p-3 text-sm print:hidden", box)}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-2">
+            <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <div role={tone === "failed" ? "alert" : "status"}>
+              {messages.map((message) => (
+                <p key={message}>{message}</p>
+              ))}
+            </div>
           </div>
+          {isOnline && items.length > 0 ? (
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => void sync(true)}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-3 text-sm font-medium text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 sm:min-h-9",
+                tone === "failed"
+                  ? "bg-red-700 hover:bg-red-800 focus-visible:ring-red-700"
+                  : "bg-blue-700 hover:bg-blue-800 focus-visible:ring-blue-700"
+              )}
+            >
+              <RefreshCw className={cn("h-4 w-4", isSyncing && "motion-safe:animate-spin")} aria-hidden />
+              {isSyncing ? "Subiendo..." : "Reintentar"}
+            </button>
+          ) : null}
         </div>
-        {isOnline && items.length > 0 ? (
-          <button
-            type="button"
-            disabled={isSyncing}
-            onClick={() => void sync(true)}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-3 text-sm font-medium text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 sm:min-h-9",
-              tone === "failed"
-                ? "bg-red-700 hover:bg-red-800 focus-visible:ring-red-700"
-                : "bg-blue-700 hover:bg-blue-800 focus-visible:ring-blue-700"
-            )}
-          >
-            <RefreshCw className={cn("h-4 w-4", isSyncing && "motion-safe:animate-spin")} aria-hidden />
-            {isSyncing ? "Subiendo..." : "Reintentar"}
-          </button>
+
+        {items.length > 0 ? (
+          <details className="group mt-1" open={rejected > 0 || undefined}>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current sm:min-h-8 [&::-webkit-details-marker]:hidden">
+              Ver cambios
+              <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden />
+            </summary>
+            <ul className="divide-y divide-current/15">
+              {items.map((item) => (
+                <li key={item.key} className="flex items-center justify-between gap-3 py-1">
+                  <div className="min-w-0 break-words">
+                    <p>
+                      <span className="font-medium">{item.summary}</span> · {item.matchLabel}
+                    </p>
+                    {item.rejection ? <p>{item.rejection}</p> : null}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSyncing}
+                    onClick={() => void discard(item)}
+                    className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 font-medium underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50 sm:min-h-8"
+                  >
+                    Descartar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
         ) : null}
       </div>
-
-      {items.length > 0 ? (
-        <details className="group mt-1" open={rejected > 0 || undefined}>
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current sm:min-h-8 [&::-webkit-details-marker]:hidden">
-            Ver cambios
-            <ChevronDown className="h-4 w-4 group-open:rotate-180" aria-hidden />
-          </summary>
-          <ul className="divide-y divide-current/15">
-            {items.map((item) => (
-              <li key={item.key} className="flex items-center justify-between gap-3 py-1">
-                <div className="min-w-0 break-words">
-                  <p>
-                    <span className="font-medium">{item.summary}</span> · {item.matchLabel}
-                  </p>
-                  {item.rejection ? <p>{item.rejection}</p> : null}
-                </div>
-                <button
-                  type="button"
-                  disabled={isSyncing}
-                  onClick={() => void discard(item)}
-                  className="min-h-11 shrink-0 cursor-pointer rounded-lg px-2 font-medium underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-50 sm:min-h-8"
-                >
-                  Descartar
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-    </div>
+      {confirmDialog}
+    </>
   );
 }

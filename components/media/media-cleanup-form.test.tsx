@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MediaCleanupForm } from "./media-cleanup-form";
+import { answerConfirm, pressKey } from "@/components/ui/dialog-test-utils";
 
 const cleanup = vi.hoisted(() => vi.fn());
 vi.mock("@/app/dashboard/leagues/[slug]/media/actions", () => ({
@@ -35,16 +36,23 @@ describe("confirmación al borrar archivos sin usar", () => {
   }
 
   it("cancelar no envía nada", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await clickDelete();
-    expect(String(confirm.mock.calls[0][0])).toContain("de forma permanente");
+    expect(await answerConfirm(false)).toContain("de forma permanente");
+    expect(cleanup).not.toHaveBeenCalled();
+  });
+
+  it("Escape no envía nada", async () => {
+    await clickDelete();
+    await pressKey("Escape");
+    expect(document.querySelector("dialog")).toBeNull();
     expect(cleanup).not.toHaveBeenCalled();
   });
 
   it("aceptar ejecuta el borrado", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     cleanup.mockResolvedValue({ success: true, message: "Archivos sin usar borrados: 1." });
     await clickDelete();
+    expect(cleanup).not.toHaveBeenCalled();
+    await answerConfirm(true);
     expect(cleanup).toHaveBeenCalledTimes(1);
   });
 });

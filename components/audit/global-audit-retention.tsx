@@ -2,6 +2,7 @@
 
 import { useActionState, type FormEvent } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   purgeGlobalAuditLogsAction,
   type GlobalPurgeAuditState,
@@ -24,9 +25,10 @@ interface GlobalAuditRetentionProps {
 export function GlobalAuditRetention({ stats }: GlobalAuditRetentionProps) {
   const [state, formAction, isPending] = useActionState(purgeGlobalAuditLogsAction, initialState);
 
-  // Pide confirmación antes de enviar; si se cancela no se envía nada.
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    const days = Number(new FormData(event.currentTarget).get("days"));
+  const { confirmSubmit, confirmDialog } = useConfirmDialog();
+
+  function confirmOptions(data: FormData) {
+    const days = Number(data.get("days"));
     // Las estadísticas cuentan TODOS los registros anteriores al plazo, incluidos
     // los generales (sin liga), que el borrado conserva: es un máximo, no el número exacto.
     const olderThan =
@@ -35,10 +37,15 @@ export function GlobalAuditRetention({ stats }: GlobalAuditRetentionProps) {
       typeof olderThan === "number"
         ? ` Hay hasta ${formatCount(olderThan, "registro anterior", "registros anteriores")} a ese plazo; el número exacto puede ser menor porque los registros generales no se borran.`
         : "";
-    const confirmed = window.confirm(
-      `¿Eliminar de forma permanente los registros de auditoría de liga anteriores a ${days} días?${countLine}\n\nEsta acción no se puede deshacer y queda auditada.`
-    );
-    if (!confirmed) event.preventDefault();
+    return {
+      message: `¿Eliminar de forma permanente los registros de auditoría de liga anteriores a ${days} días?${countLine}\n\nEsta acción no se puede deshacer y queda auditada.`,
+      confirmLabel: "Borrar registros antiguos",
+    };
+  }
+
+  // Pide confirmación antes de enviar; si se cancela no se envía nada.
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    void confirmSubmit(event, confirmOptions);
   }
 
   return (
@@ -125,6 +132,7 @@ export function GlobalAuditRetention({ stats }: GlobalAuditRetentionProps) {
             </span>
           ) : null}
         </form>
+        {confirmDialog}
       </CardContent>
     </Card>
   );

@@ -7,6 +7,7 @@ import {
   type UpdateRosterActionState,
 } from "@/app/dashboard/leagues/[slug]/teams/[teamSlug]/roster/actions";
 import { Button } from "@/components/ui/button";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PLAYER_REGISTRATION_STATUS_LABELS } from "@/lib/labels/status-labels";
 import {
   PLAYER_REGISTRATION_STATUS_VALUES,
@@ -43,6 +44,7 @@ export function RosterItemActions({
   const isPending = isUpdating || isDeleting;
   // La lista móvil y la tabla montan cada una su copia: los id no pueden repetirse
   const fieldId = useId();
+  const { confirmSubmit, confirmDialog } = useConfirmDialog();
 
   return (
     <div className="space-y-2">
@@ -86,7 +88,15 @@ export function RosterItemActions({
           </Button>
         </form>
 
-        <form action={formDeleteAction}>
+        <form
+          action={formDeleteAction}
+          onSubmit={(event) =>
+            void confirmSubmit(event, () => ({
+              message: "¿Seguro que deseas remover a este jugador de la plantilla?",
+              confirmLabel: "Dar de baja",
+            }))
+          }
+        >
           <input type="hidden" name="registrationId" value={registrationId} />
           <Button
             type="submit"
@@ -94,11 +104,6 @@ export function RosterItemActions({
             size="sm"
             disabled={isPending}
             className="h-11 text-red-600 hover:bg-red-50 hover:text-red-700 md:h-9"
-            onClick={(e) => {
-              if (!window.confirm("¿Seguro que deseas remover a este jugador de la plantilla?")) {
-                e.preventDefault();
-              }
-            }}
           >
             {isDeleting ? "..." : "Baja"}
           </Button>
@@ -116,6 +121,7 @@ export function RosterItemActions({
           {deleteState.message}
         </p>
       ) : null}
+      {confirmDialog}
     </div>
   );
 }
