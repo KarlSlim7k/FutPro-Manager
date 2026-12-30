@@ -132,7 +132,15 @@ textarea {
 
 @utility bottom-above-mobile-nav {
   @media (max-width: 767px) {
+    bottom: calc(var(--dashboard-mobile-nav-h) + var(--cookie-banner-h, 0px));
+  }
+}
+
+/* En el panel móvil el aviso de cookies va encima de la navegación inferior. */
+@media (max-width: 767px) {
+  body:has([data-dashboard]) [data-cookie-banner] {
     bottom: var(--dashboard-mobile-nav-h);
+    padding-bottom: 0.5rem;
   }
 }
 

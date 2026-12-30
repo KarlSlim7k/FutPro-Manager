@@ -77,7 +77,7 @@ export default async function DashboardLayout({
     <div data-dashboard className="min-h-screen w-full bg-gray-100 text-gray-900">
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <DashboardSidebar role={userRole} />
-        <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
+        <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+var(--cookie-banner-h,0px))] md:pb-0">
           <DashboardHeader
             userLabel={userLabel}
             displayName={userDisplayName}
