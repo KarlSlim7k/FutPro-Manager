@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Trophy, Shield, User, Loader2, X } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
 import type { GlobalSearchResult } from "@/lib/search/global-search";
 
 export const OPEN_SEARCH_EVENT = "futpro_open_search";
@@ -20,7 +21,7 @@ function detectVariant(): SearchVariant {
 const styles = {
   default: {
     overlay:
-      "fixed inset-0 z-50 flex items-start justify-center p-4 sm:p-6 md:p-20 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200",
+      "items-start justify-center p-4 sm:p-6 md:p-20 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200",
     panel:
       "w-full max-w-2xl rounded-2xl border border-white/15 bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200 text-white",
     bar: "flex items-center gap-3 border-b border-white/10 px-4 py-3 sm:px-5",
@@ -59,7 +60,7 @@ const styles = {
       "h-6 w-6 rounded bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xs font-medium shrink-0",
   },
   pub: {
-    overlay: "fixed inset-0 z-50 flex items-start justify-center bg-pub-deep/80 p-4 sm:p-6 md:p-20",
+    overlay: "items-start justify-center bg-pub-deep/80 p-4 sm:p-6 md:p-20",
     panel:
       "flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-pub-line-strong bg-pub-card text-pub-ink",
     bar: "flex items-center gap-3 border-b border-pub-line px-4 py-2 transition-colors duration-150 focus-within:border-pub-accent sm:px-5",
@@ -110,8 +111,6 @@ export function GlobalSearchModal() {
         e.preventDefault();
         setVariant(detectVariant());
         setIsOpen((prev) => !prev);
-      } else if (e.key === "Escape") {
-        setIsOpen(false);
       }
     };
 
@@ -194,19 +193,12 @@ function SearchDialog({ onClose, variant }: { onClose: () => void; variant: Sear
     results.leagues.length + results.teams.length + results.players.length;
 
   return (
-    <div className={s.overlay} onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Buscar"
-        className={s.panel}
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Dialog aria-label="Buscar" onRequestClose={onClose} closeOnBackdrop className={s.overlay}>
+      <div className={s.panel}>
         {/* Barra de entrada de búsqueda */}
         <div className={s.bar}>
           <Search className={s.searchIcon} strokeWidth={isPub ? 1.5 : undefined} aria-hidden />
           <input
-            autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -375,6 +367,6 @@ function SearchDialog({ onClose, variant }: { onClose: () => void; variant: Sear
           )}
         </div>
       </div>
-    </div>
+    </Dialog>
   );
 }

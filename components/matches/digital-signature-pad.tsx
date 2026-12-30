@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import { PenTool, Check, RotateCcw, ShieldCheck, X } from "lucide-react";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog } from "@/components/ui/dialog";
 
 interface DigitalSignaturePadProps {
   roleName: string;
@@ -21,6 +23,8 @@ export function DigitalSignaturePad({
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
   const [previousSignatureUrl, setPreviousSignatureUrl] = useState(existingSignatureUrl);
   if (existingSignatureUrl !== previousSignatureUrl) {
@@ -86,7 +90,30 @@ export function DigitalSignaturePad({
     const dataUrl = canvas.toDataURL("image/png");
     setSignatureUrl(dataUrl);
     onSaveSignature(dataUrl);
+    closePad();
+  };
+
+  // El lienzo se desmonta al cerrar: el siguiente empieza en blanco.
+  const closePad = () => {
     setIsOpen(false);
+    setIsDrawing(false);
+    setHasDrawn(false);
+  };
+
+  // Escape y la X no deben perder en silencio una firma a medias.
+  const requestClose = async () => {
+    if (
+      hasDrawn &&
+      !(await confirm({
+        title: "¿Descartar la firma?",
+        message: "La firma que trazaste no se ha guardado.",
+        confirmLabel: "Descartar",
+        cancelLabel: "Seguir firmando",
+      }))
+    ) {
+      return;
+    }
+    closePad();
   };
 
   return (
@@ -102,6 +129,7 @@ export function DigitalSignaturePad({
             Firma digitalizada
           </div>
           <button
+            ref={triggerRef}
             type="button"
             onClick={() => setIsOpen(true)}
             className="min-h-11 text-xs text-gray-600 hover:text-gray-900 underline print:hidden cursor-pointer"
@@ -111,6 +139,7 @@ export function DigitalSignaturePad({
         </div>
       ) : (
         <button
+          ref={triggerRef}
           type="button"
           onClick={() => setIsOpen(true)}
           className="print:hidden inline-flex min-h-11 items-center gap-2 rounded-lg border border-dashed border-emerald-600/50 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 transition-colors duration-150 cursor-pointer"
@@ -122,13 +151,13 @@ export function DigitalSignaturePad({
 
       {/* Signature Modal */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm print:hidden">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Firma digital: ${roleName}`}
-            className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 text-gray-900 shadow-2xl space-y-4"
-          >
+        <Dialog
+          aria-label={`Firma digital: ${roleName}`}
+          onRequestClose={() => void requestClose()}
+          returnFocusRef={triggerRef}
+          className="items-center justify-center bg-black/75 p-4 backdrop-blur-sm print:hidden!"
+        >
+          <div className="w-full max-w-md rounded-xl border border-gray-200 bg-white p-6 text-gray-900 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
               <div>
                 <h3 className="font-semibold text-base text-gray-900 flex items-center gap-2">
@@ -141,7 +170,7 @@ export function DigitalSignaturePad({
               </div>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => void requestClose()}
                 aria-label="Cerrar"
                 className="flex h-11 w-11 shrink-0 items-center justify-center text-gray-500 hover:text-gray-900 rounded-lg hover:bg-gray-100 cursor-pointer"
               >
@@ -182,7 +211,7 @@ export function DigitalSignaturePad({
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={closePad}
                   className="min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
                 >
                   Cancelar
@@ -199,8 +228,9 @@ export function DigitalSignaturePad({
               </div>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
+      {confirmDialog}
     </div>
   );
 }

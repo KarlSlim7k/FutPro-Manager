@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Lightbulb, QrCode, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export function PlayerQrScanner({ className }: { className?: string }) {
@@ -35,13 +36,12 @@ export function PlayerQrScanner({ className }: { className?: string }) {
       </Button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="player-qr-scanner-title"
-            className="w-full max-w-md space-y-4 rounded-xl border border-gray-200 bg-white p-6 text-gray-900 shadow-lg"
-          >
+        <Dialog
+          aria-labelledby="player-qr-scanner-title"
+          onRequestClose={() => setIsOpen(false)}
+          className="items-center justify-center bg-black/70 p-4"
+        >
+          <div className="w-full max-w-md space-y-4 rounded-xl border border-gray-200 bg-white p-6 text-gray-900 shadow-lg">
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
               <h3
                 id="player-qr-scanner-title"
@@ -106,7 +106,7 @@ export function PlayerQrScanner({ className }: { className?: string }) {
               </p>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </>
   );
