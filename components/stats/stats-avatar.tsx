@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import { cn } from "@/lib/utils";
 
 interface StatsAvatarProps {
@@ -18,22 +18,21 @@ export function StatsAvatar({ src, name, fit = "cover", className }: StatsAvatar
         className
       )}
     >
-      {src ? (
-        <Image
-          src={src}
-          alt=""
-          fill
-          sizes="32px"
-          className={fit === "contain" ? "object-contain" : "object-cover"}
-        />
-      ) : (
-        <span
-          aria-hidden
-          className="flex h-full w-full items-center justify-center text-xs font-medium text-pub-muted"
-        >
-          {name.charAt(0).toUpperCase()}
-        </span>
-      )}
+      <FallbackImage
+        src={src}
+        alt=""
+        width={32}
+        height={32}
+        className={cn("h-full w-full", fit === "contain" ? "object-contain" : "object-cover")}
+        fallback={
+          <span
+            aria-hidden
+            className="flex h-full w-full items-center justify-center text-xs font-medium text-pub-muted"
+          >
+            {name.charAt(0).toUpperCase()}
+          </span>
+        }
+      />
     </span>
   );
 }

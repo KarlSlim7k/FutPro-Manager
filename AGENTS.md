@@ -42,7 +42,7 @@ El build de `verify` usa un Supabase ficticio: no toca datos reales y los `ECONN
 - Auditoría con `createAuditLog` (`lib/audit/`): si falla, no bloquea la operación.
 - Confirmaciones: `useConfirmDialog` (`components/ui/confirm-dialog.tsx`). Nunca `window.confirm`.
 - Modales: `Dialog` (`components/ui/dialog.tsx`). Ejemplos de ambos en [DESIGN.md](./docs/guidelines/DESIGN.md).
-- Logos y fotos pueden ser URLs externas y no hay `images.remotePatterns`: con `next/image` fallan. Usa `<img>` con `width`, `height` y `loading="lazy"`.
+- Logos y fotos pueden ser URLs externas y no hay `images.remotePatterns`: con `next/image` fallan. Usa `FallbackImage` (`components/ui/fallback-image.tsx`).
 - Un origen externo nuevo también hay que permitirlo en la CSP de `next.config.js`.
 - Pruebas junto al archivo. El entorno es Node; las de componentes empiezan con `// @vitest-environment jsdom`.
 

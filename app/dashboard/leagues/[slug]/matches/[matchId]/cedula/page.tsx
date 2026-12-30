@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import Image from "next/image";
 import { ArrowLeft } from "lucide-react";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import { LoadErrorNotice } from "@/components/dashboard/load-error-notice";
 import { createClient } from "@/lib/supabase/server";
 import { TextLink } from "@/components/ui/text-link";
@@ -237,11 +237,22 @@ export default async function MatchCedulaPage({ params }: MatchCedulaPageProps) 
           {/* Encabezado Oficial */}
           <div className="flex items-center justify-between border-b-2 border-gray-800 pb-4">
             <div className="flex items-center gap-4">
-              {league.logo_url && (
-                <div className="relative h-14 w-14 overflow-hidden rounded-full border border-gray-200 shrink-0">
-                  <Image src={league.logo_url} alt={league.name} fill className="object-cover" />
-                </div>
-              )}
+              <div className="h-14 w-14 overflow-hidden rounded-full border border-gray-200 shrink-0">
+                {/* `eager`: la hoja se imprime, el logo no puede quedar pendiente. */}
+                <FallbackImage
+                  src={league.logo_url}
+                  alt={league.name}
+                  width={56}
+                  height={56}
+                  loading="eager"
+                  className="h-full w-full object-cover"
+                  fallback={
+                    <span aria-hidden className="flex h-full w-full items-center justify-center text-lg font-semibold text-gray-500">
+                      {league.name.charAt(0).toUpperCase()}
+                    </span>
+                  }
+                />
+              </div>
               <div>
                 <h1 className="text-xl sm:text-2xl font-semibold text-gray-900">
                   {league.name}

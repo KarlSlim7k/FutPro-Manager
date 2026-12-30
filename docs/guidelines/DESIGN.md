@@ -17,6 +17,7 @@ Mantener una UI consistente, legible y escalable para el MVP sin introducir ries
 - `EmptyState`: bloques vacíos con título, descripción y acción opcional.
 - `SectionHeader`: encabezado de sección interna (por defecto `h2`).
 - `PageHeader`: encabezado principal de página (usa `h1`).
+- `FallbackImage`: logos y fotos de cualquier host; `<img>` con dimensiones, carga diferida y respaldo si falta o falla.
 - `FormSectionCard`: contenedor estándar para formularios en card.
 - `ToolbarActions`: acciones agrupadas; apiladas en mobile, en fila en desktop.
 

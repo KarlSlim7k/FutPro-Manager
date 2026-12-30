@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import { Trophy, CheckCircle2 } from "lucide-react";
 import { MATCH_STAGE_LABELS, MATCH_STATUS_LABELS, isMatchScoreVisible } from "@/lib/labels/status-labels";
 import { cn } from "@/lib/utils";
@@ -42,11 +43,16 @@ function TeamRow({
     >
       <div className="flex items-center gap-2.5 min-w-0 pr-2">
         <div className="relative h-6 w-6 overflow-hidden rounded-full shrink-0 border bg-gray-100 border-gray-200">
-          {team.logo_url ? (
-            <Image src={team.logo_url} alt={team.name} fill className="object-cover" />
-          ) : (
-            <Image src="/brand/team-placeholder.png" alt={team.name} fill className="object-cover" />
-          )}
+          <FallbackImage
+            src={team.logo_url}
+            alt={team.name}
+            width={24}
+            height={24}
+            className="h-full w-full object-cover"
+            fallback={
+              <Image src="/brand/team-placeholder.png" alt={team.name} fill className="object-cover" />
+            }
+          />
         </div>
         <TextLink
           href={`${basePath}/${leagueSlug}/teams/${team.slug}`}
@@ -271,15 +277,14 @@ function PublicTeamRow({
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
-        {team.logo_url ? (
-          <Image
-            src={team.logo_url}
-            alt=""
-            width={24}
-            height={24}
-            className="h-6 w-6 shrink-0 rounded-full object-cover"
-          />
-        ) : null}
+        <FallbackImage
+          src={team.logo_url}
+          alt=""
+          width={24}
+          height={24}
+          className="h-6 w-6 shrink-0 rounded-full object-cover"
+          fallback={<span aria-hidden className="h-6 w-6 shrink-0 rounded-full bg-pub-line" />}
+        />
         <Link
           href={`${basePath}/${leagueSlug}/teams/${team.slug}`}
           className={cn(
