@@ -63,7 +63,7 @@ export async function StandingsContent({
     .eq("season_id", seasonId)
     .order("points", { ascending: false })
     .order("goal_difference", { ascending: false })
-    .order("goals_for", { ascending: false });
+    .order("goals_for", { ascending: false, nullsFirst: false });
 
   if (standingsError) {
     throw standingsError;
@@ -91,7 +91,9 @@ export async function StandingsContent({
         .eq("league_id", leagueId)
         .eq("season_id", seasonId)
         .eq("status", "completed")
-        .order("scheduled_at", { ascending: false })
+        .not("home_score", "is", null)
+        .not("away_score", "is", null)
+        .order("scheduled_at", { ascending: false, nullsFirst: false })
         .limit(teamIds.length * 5),
     ]);
 
@@ -102,8 +104,9 @@ export async function StandingsContent({
     teams = (teamsData ?? []) as StandingTeamSummary[];
 
     for (const match of completedMatchesData ?? []) {
-      const hScore = match.home_score ?? 0;
-      const aScore = match.away_score ?? 0;
+      if (match.home_score === null || match.away_score === null) continue;
+      const hScore = match.home_score;
+      const aScore = match.away_score;
       let hResult: "W" | "D" | "L" = "D";
       let aResult: "W" | "D" | "L" = "D";
       if (hScore > aScore) {
@@ -143,7 +146,9 @@ export async function StandingsContent({
     .sort((a, b) => {
       if (b.points !== a.points) return b.points - a.points;
       if (b.goal_difference !== a.goal_difference) return b.goal_difference - a.goal_difference;
-      if (b.goals_for !== a.goals_for) return b.goals_for - a.goals_for;
+      const aGf = a.goals_for ?? -1;
+      const bGf = b.goals_for ?? -1;
+      if (bGf !== aGf) return bGf - aGf;
       const aName = a.team?.name ?? "";
       const bName = b.team?.name ?? "";
       return aName.localeCompare(bName, "es", { sensitivity: "base" });

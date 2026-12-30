@@ -17,7 +17,7 @@ interface MatchCedulaPageProps {
   params: Promise<{ slug: string; matchId: string }>;
 }
 
-function formatDateTime(date: string) {
+function formatDateTime(date: string | null) {
   return formatInstant(date, { dateStyle: "full", timeStyle: "short" });
 }
 

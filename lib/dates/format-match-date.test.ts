@@ -49,6 +49,8 @@ describe("format-match-date", () => {
   it("returns null for missing or invalid days", () => {
     expect(formatMatchDay(null)).toBeNull();
     expect(formatMatchDay("no-es-fecha")).toBeNull();
+    expect(formatMatchDateTime(null)).toBe("Fecha y hora no disponibles");
+    expect(formatMatchDateTimeFull(null)).toBe("Fecha y hora no disponibles");
   });
 
   it("never moves a date without time to another day", () => {

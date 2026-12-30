@@ -58,4 +58,11 @@ describe("PublicMatchCard", () => {
     const html = render("completed");
     expect(html).not.toMatch(/transition-all|hover:-translate|backdrop-blur|bg-slate|emerald/);
   });
+
+  it("muestra avisos explícitos cuando faltan fecha/hora o marcador en un partido finalizado", () => {
+    const html = render("completed", { scheduledAt: null, homeScore: null, awayScore: null });
+    expect(html).toContain("Fecha y hora no disponibles");
+    expect(html).toContain("No disponible");
+    expect(html).not.toContain("0 – 0");
+  });
 });

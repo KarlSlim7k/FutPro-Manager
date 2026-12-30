@@ -9,12 +9,17 @@ const LOCALE = "es-MX";
  * la zona del servidor o del navegador.
  */
 export function formatInstant(
-  value: string | number | Date,
+  value: string | number | Date | null | undefined,
   options: Intl.DateTimeFormatOptions
 ): string {
-  return new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: MATCH_TIME_ZONE }).format(
-    value instanceof Date ? value : new Date(value)
-  );
+  if (value === null || value === undefined || value === "") {
+    return "Fecha y hora no disponibles";
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "Fecha y hora no disponibles";
+  }
+  return new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: MATCH_TIME_ZONE }).format(date);
 }
 
 /**

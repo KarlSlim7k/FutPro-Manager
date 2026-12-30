@@ -42,6 +42,8 @@ function Metric({
  * como la marca pequeña de la tarjeta.
  */
 export function SeasonOverviewCards({ overview }: SeasonOverviewCardsProps) {
+  const hasCardData = overview.totalYellowCards > 0 || overview.totalRedCards > 0;
+
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-pub-line bg-pub-line sm:grid-cols-4">
       <Metric
@@ -56,14 +58,14 @@ export function SeasonOverviewCards({ overview }: SeasonOverviewCardsProps) {
       />
       <Metric
         label="Amonestaciones"
-        value={overview.totalYellowCards}
-        detail="Tarjetas amarillas"
+        value={hasCardData ? overview.totalYellowCards : "—"}
+        detail={hasCardData ? "Tarjetas amarillas" : "No disponible"}
         mark={<CardMark kind="yellow" />}
       />
       <Metric
         label="Expulsiones"
-        value={overview.totalRedCards}
-        detail={`${overview.cardsPerMatch} tarjetas / partido`}
+        value={hasCardData ? overview.totalRedCards : "—"}
+        detail={hasCardData ? `${overview.cardsPerMatch} tarjetas / partido` : "No disponible"}
         mark={<CardMark kind="red" />}
       />
     </dl>

@@ -200,5 +200,24 @@ describe("getSeasonStats", () => {
     expect(stats.overview.totalRedCards).toBe(0);
     expect(stats.overview.cardsPerMatch).toBe(0.5);
   });
+
+  it("returns empty fairPlayTeams when matches exist but no card events were recorded", async () => {
+    const matches = [
+      { id: "m1", status: "completed", home_team_id: "t1", away_team_id: "t2", home_score: 2, away_score: 1 },
+    ];
+    const teams = [
+      { id: "t1", name: "Equipo A", slug: "equipo-a", logo_url: null },
+      { id: "t2", name: "Equipo B", slug: "equipo-b", logo_url: null },
+    ];
+    const supabase = createMockSupabaseStats({
+      matches: matches as unknown as { id: string }[],
+      teams,
+      events: [],
+    });
+    const stats = await getSeasonStats({ supabase, leagueId: "l1", seasonId: "s1" });
+    expect(stats.fairPlayTeams).toEqual([]);
+    expect(stats.fairPlayPlayers).toEqual([]);
+    expect(stats.overview.totalGoals).toBe(3);
+  });
 });
 

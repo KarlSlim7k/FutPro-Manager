@@ -20,6 +20,17 @@ export function formatGoalDifference(value: number): string {
   return "0";
 }
 
+function renderOptionalStat(value: number | null) {
+  if (value === null) {
+    return (
+      <span className="text-pub-muted" title="No disponible" aria-label="No disponible">
+        —
+      </span>
+    );
+  }
+  return value;
+}
+
 const FORM_META = {
   W: { letter: "V", label: "Victoria", className: "text-pub-ink" },
   D: { letter: "E", label: "Empate", className: "text-pub-soft" },
@@ -76,6 +87,14 @@ export function PublicStandingsTable({
   enableTeamLinks = true,
 }: PublicStandingsTableProps) {
   const hasAnyLogo = rows.some((row) => Boolean(row.team?.logo_url));
+  const hasMissingBreakdown = rows.some(
+    (row) =>
+      row.won === null ||
+      row.drawn === null ||
+      row.lost === null ||
+      row.goals_for === null ||
+      row.goals_against === null
+  );
 
   const teamHref = (row: StandingRowViewModel) =>
     row.team?.slug && enableTeamLinks ? `${basePath}/${leagueSlug}/teams/${row.team.slug}` : null;
@@ -115,11 +134,11 @@ export function PublicStandingsTable({
       },
     },
     { id: "played", header: "PJ", title: "Partidos jugados", align: "end", width: "w-14", cell: (row) => row.played },
-    { id: "won", header: "G", title: "Ganados", align: "end", width: "w-12", cell: (row) => row.won },
-    { id: "drawn", header: "E", title: "Empatados", align: "end", width: "w-12", cell: (row) => row.drawn },
-    { id: "lost", header: "P", title: "Perdidos", align: "end", width: "w-12", cell: (row) => row.lost },
-    { id: "gf", header: "GF", title: "Goles a favor", align: "end", width: "w-14", cell: (row) => row.goals_for },
-    { id: "gc", header: "GC", title: "Goles en contra", align: "end", width: "w-14", cell: (row) => row.goals_against },
+    { id: "won", header: "G", title: "Ganados", align: "end", width: "w-12", cell: (row) => renderOptionalStat(row.won) },
+    { id: "drawn", header: "E", title: "Empatados", align: "end", width: "w-12", cell: (row) => renderOptionalStat(row.drawn) },
+    { id: "lost", header: "P", title: "Perdidos", align: "end", width: "w-12", cell: (row) => renderOptionalStat(row.lost) },
+    { id: "gf", header: "GF", title: "Goles a favor", align: "end", width: "w-14", cell: (row) => renderOptionalStat(row.goals_for) },
+    { id: "gc", header: "GC", title: "Goles en contra", align: "end", width: "w-14", cell: (row) => renderOptionalStat(row.goals_against) },
     {
       id: "gd",
       header: "DG",
@@ -231,7 +250,7 @@ export function PublicStandingsTable({
                               {stat.short}
                             </abbr>
                           </dt>
-                          <dd className="text-sm text-pub-ink">{row[stat.key]}</dd>
+                          <dd className="text-sm text-pub-ink">{renderOptionalStat(row[stat.key])}</dd>
                         </div>
                       ))}
                     </dl>
@@ -257,6 +276,11 @@ export function PublicStandingsTable({
           })}
         </ol>
       </div>
+      {hasMissingBreakdown ? (
+        <p className="mt-3 text-xs text-pub-muted">
+          Nota: los campos marcados con — (G, E, P, GF, GC) no están disponibles en la tabla oficial publicada por la liga.
+        </p>
+      ) : null}
     </>
   );
 }

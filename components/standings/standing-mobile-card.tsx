@@ -123,7 +123,7 @@ export function StandingMobileList({
                             {stat.short}
                           </abbr>
                         </dt>
-                        <dd className="text-sm text-gray-900">{row[stat.key]}</dd>
+                        <dd className="text-sm text-gray-900">{row[stat.key] ?? "—"}</dd>
                       </div>
                     ))}
                   </dl>

@@ -46,13 +46,19 @@ const calendarDayFormatter = new Intl.DateTimeFormat(LOCALE, {
 });
 
 /** "dom 20 sep, 12:00 p.m." para filas de partido, quiniela e imagen social. */
-export function formatMatchDateTime(value: string): string {
-  return rowFormatter.format(new Date(value));
+export function formatMatchDateTime(value: string | null): string {
+  if (!value) return "Fecha y hora no disponibles";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Fecha y hora no disponibles";
+  return rowFormatter.format(date);
 }
 
 /** "domingo, 20 de septiembre de 2026, 12:00 p.m." para el detalle del partido. */
-export function formatMatchDateTimeFull(value: string): string {
-  return fullFormatter.format(new Date(value));
+export function formatMatchDateTimeFull(value: string | null): string {
+  if (!value) return "Fecha y hora no disponibles";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Fecha y hora no disponibles";
+  return fullFormatter.format(date);
 }
 
 /** "20 sep 2026, 12:00 p.m." para registros y otros instantes con hora. */

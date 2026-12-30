@@ -233,7 +233,9 @@ export default async function PublicMatchDetailPage({ params }: PublicMatchDetai
 
   const venueText = venue
     ? [venue.name, venue.address, venue.city, venue.state].filter(Boolean).join(" · ")
-    : "Sin sede asignada";
+    : match.status === "completed"
+      ? "Sede no disponible"
+      : "Sin sede asignada";
 
   return (
     <main className="w-full">
@@ -330,6 +332,7 @@ export default async function PublicMatchDetailPage({ params }: PublicMatchDetai
             awayTeamId={match.away_team_id}
             leagueSlug={league.slug}
             matchId={match.id}
+            isCompleted={match.status === "completed"}
           />
         </section>
       </section>

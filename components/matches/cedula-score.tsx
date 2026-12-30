@@ -4,8 +4,8 @@ import type { MatchStatus } from "@/types/database";
 
 interface CedulaScoreProps {
   status: MatchStatus;
-  homeScore: number;
-  awayScore: number;
+  homeScore: number | null;
+  awayScore: number | null;
   homePenaltyScore?: number | null;
   awayPenaltyScore?: number | null;
 }
@@ -21,7 +21,7 @@ export function CedulaScore({
   homePenaltyScore,
   awayPenaltyScore,
 }: CedulaScoreProps) {
-  if (!isMatchScoreVisible(status)) {
+  if (!isMatchScoreVisible(status) || homeScore === null || awayScore === null) {
     return (
       <div className="flex items-end justify-center gap-2">
         <span className="sr-only">Sin resultado</span>

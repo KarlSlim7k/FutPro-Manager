@@ -25,6 +25,14 @@ export function StandingsTableView({
   theme,
 }: StandingsTableViewProps) {
   const isDark = theme === "dark" || (theme === undefined && basePath.startsWith("/liga"));
+  const hasMissingBreakdown = rows.some(
+    (row) =>
+      row.won === null ||
+      row.drawn === null ||
+      row.lost === null ||
+      row.goals_for === null ||
+      row.goals_against === null
+  );
 
   if (isDark) {
     return (
@@ -116,11 +124,11 @@ export function StandingsTableView({
                   </div>
                 </td>
                 <td className="px-4 py-3 text-center">{row.played}</td>
-                <td className="px-4 py-3 text-center">{row.won}</td>
-                <td className="px-4 py-3 text-center">{row.drawn}</td>
-                <td className="px-4 py-3 text-center">{row.lost}</td>
-                <td className="px-4 py-3 text-center">{row.goals_for}</td>
-                <td className="px-4 py-3 text-center">{row.goals_against}</td>
+                <td className="px-4 py-3 text-center">{row.won ?? "—"}</td>
+                <td className="px-4 py-3 text-center">{row.drawn ?? "—"}</td>
+                <td className="px-4 py-3 text-center">{row.lost ?? "—"}</td>
+                <td className="px-4 py-3 text-center">{row.goals_for ?? "—"}</td>
+                <td className="px-4 py-3 text-center">{row.goals_against ?? "—"}</td>
                 <td className="px-4 py-3 text-center">{row.goal_difference}</td>
                 <td className="px-4 py-3 text-center font-display font-semibold text-gray-900">{row.points}</td>
                 <td className="px-4 py-3 text-center">
@@ -138,6 +146,11 @@ export function StandingsTableView({
         </tbody>
       </table>
     </div>
+    {hasMissingBreakdown ? (
+      <p className="mt-3 text-xs text-gray-500">
+        Nota: los campos marcados con — (G, E, P, GF, GC) no están disponibles en la tabla oficial publicada por la liga.
+      </p>
+    ) : null}
     </>
   );
 }

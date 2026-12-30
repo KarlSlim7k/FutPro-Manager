@@ -46,4 +46,23 @@ describe("SeasonOverviewCards", () => {
     expect(html.match(/bg-red-500/g)).toHaveLength(1);
     expect(html).not.toContain("<svg");
   });
+
+  it("marks cards as unavailable when no card events were recorded", () => {
+    const html = renderToString(
+      <SeasonOverviewCards
+        overview={{
+          totalGoals: 54,
+          goalsPerMatch: 3.38,
+          completedMatches: 16,
+          totalMatches: 18,
+          totalYellowCards: 0,
+          totalRedCards: 0,
+          cardsPerMatch: 0,
+        }}
+      />
+    );
+    expect(html).toContain("54");
+    expect(html).toContain("No disponible");
+    expect(html).toContain("—");
+  });
 });

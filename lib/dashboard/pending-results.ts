@@ -10,7 +10,8 @@ export function overdueCutoffIso(now: Date): string {
   return new Date(now.getTime() - OVERDUE_MARGIN_HOURS * 60 * 60 * 1000).toISOString();
 }
 
-export function isOverdue(scheduledAt: string, now: Date): boolean {
+export function isOverdue(scheduledAt: string | null, now: Date): boolean {
+  if (!scheduledAt) return false;
   return new Date(scheduledAt).getTime() < new Date(overdueCutoffIso(now)).getTime();
 }
 

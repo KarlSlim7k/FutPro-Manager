@@ -154,7 +154,25 @@ export default async function LeagueMatchesPublicPage({ params, searchParams }: 
   }
 
   const matches = (matchesData ?? []) as MatchListItem[];
-  const availableRounds = [...new Set((roundsData ?? []).map((m) => m.round_name).filter(Boolean))] as string[];
+  const compareRoundNames = (a: string | null, b: string | null) => {
+    if (a === b) return 0;
+    if (!a) return 1;
+    if (!b) return -1;
+    const numA = /^jornada\s+(\d+)/i.exec(a);
+    const numB = /^jornada\s+(\d+)/i.exec(b);
+    if (numA && numB) {
+      const diff = Number(numA[1]) - Number(numB[1]);
+      if (diff !== 0) return diff;
+    } else if (numA) {
+      return -1;
+    } else if (numB) {
+      return 1;
+    }
+    return a.localeCompare(b, "es", { numeric: true, sensitivity: "base" });
+  };
+  const availableRounds = (
+    [...new Set((roundsData ?? []).map((m) => m.round_name).filter(Boolean))] as string[]
+  ).sort(compareRoundNames);
 
   const teamsMap = new Map(teams.map((team) => [team.id, team]));
   const venuesMap = new Map(venues.map((venue) => [venue.id, venue.name]));
@@ -170,6 +188,7 @@ export default async function LeagueMatchesPublicPage({ params, searchParams }: 
     }
     group.items.push(match);
   }
+  groups.sort((a, b) => compareRoundNames(a.name, b.name));
 
   const hasActiveFilters = Boolean(validTeamId || validRound);
   const clearHref = `/liga/${league.slug}/matches?seasonId=${selectedSeason.id}`;

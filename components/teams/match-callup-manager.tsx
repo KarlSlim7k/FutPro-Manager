@@ -19,7 +19,7 @@ export type MatchOption = {
   id: string;
   opponentName: string;
   roundName: string;
-  scheduledAt: string;
+  scheduledAt: string | null;
   venueName?: string | null;
   isHome: boolean;
 };

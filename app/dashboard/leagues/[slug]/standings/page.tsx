@@ -157,7 +157,7 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
     .eq("season_id", selectedSeason.id)
     .order("points", { ascending: false })
     .order("goal_difference", { ascending: false })
-    .order("goals_for", { ascending: false });
+    .order("goals_for", { ascending: false, nullsFirst: false });
 
   if (standingsError) {
     throw standingsError;
@@ -191,7 +191,9 @@ export default async function LeagueStandingsPage({ params, searchParams }: Leag
     .sort((a, b) => {
       if (b.points !== a.points) return b.points - a.points;
       if (b.goal_difference !== a.goal_difference) return b.goal_difference - a.goal_difference;
-      if (b.goals_for !== a.goals_for) return b.goals_for - a.goals_for;
+      const aGf = a.goals_for ?? -1;
+      const bGf = b.goals_for ?? -1;
+      if (bGf !== aGf) return bGf - aGf;
       const aName = a.team?.name ?? "";
       const bName = b.team?.name ?? "";
       return aName.localeCompare(bName, "es", { sensitivity: "base" });

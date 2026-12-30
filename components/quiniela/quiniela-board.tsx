@@ -21,7 +21,7 @@ const emptyPredictions: Record<string, SavedPrediction> = {};
 export interface QuinielaMatchItem {
   id: string;
   roundName?: string | null;
-  scheduledAt: string;
+  scheduledAt: string | null;
   status: string;
   homeScore?: number | null;
   awayScore?: number | null;
