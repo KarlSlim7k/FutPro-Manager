@@ -59,7 +59,7 @@ El esquema de base de datos vive en `supabase/migrations/` organizado cronológi
 ### Procedimientos Remotos Administrativos (RPCs para `super_admin`):
 - `admin_list_users(search, role_filter, limit, offset)`: Directorio de usuarios con correos de `auth.users`, membresías y último inicio de sesión.
 - `admin_set_global_role(target_user_id, new_role)`: Modifica el rol global de un usuario impidiendo degradar al único `super_admin`.
-- `admin_set_user_suspension(target_user_id, suspended, reason)`: Suspende o rehabilita una cuenta impidiendo suspender al último super admin activo.
+- `admin_set_user_suspension(p_target_user_id, p_suspended)`: Suspende o rehabilita una cuenta impidiendo suspender al último super admin activo.
 - `admin_assign_super_admin(target_user_id)`: Promueve a un usuario a super administrador con doble guardrail y registro de auditoría dedicado.
 - `admin_storage_stats()`: Retorna volumen de almacenamiento ocupado y número de objetos por bucket.
 - `admin_list_storage_objects(search_path, limit, offset)`: Explora objetos en el bucket `league-media`.
@@ -83,6 +83,11 @@ El esquema de base de datos vive en `supabase/migrations/` organizado cronológi
    - Estrictamente controlada por helpers de permisos en cascada (`can_manage_league`, `can_manage_team`, `can_manage_match`, `is_super_admin`).
    - Los árbitros solo pueden mutar resultados y eventos de encuentros donde participan en la terna o en partidos sin asignación.
    - El staff del equipo solo puede capturar y eliminar eventos para su respectivo club.
+
+4. **Cuentas suspendidas** (migración `20261230060000`):
+   - `account_is_active()` es la única condición. Una política restrictiva por tabla con RLS y en `storage.objects`, creada por `guard_suspended_accounts()`, niega lectura y escritura; en `profiles` queda la lectura de la fila propia.
+   - Las funciones RPC se rechazan antes de ejecutarse con `reject_suspended_rpc()`, configurada como `pgrst.db_pre_request`.
+   - La reversión está en `supabase/rollback/`.
 
 ---
 

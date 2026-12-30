@@ -39,6 +39,7 @@ El build de `verify` usa un Supabase ficticio: no toca datos reales y los `ECONN
 - Texto de interfaz en español (es-MX); identificadores en inglés. Fechas y moneda con `Intl`.
 - Server Components por defecto; `"use client"` solo donde haya interacción.
 - Permisos: la interfaz oculta lo no permitido, la Server Action lo rechaza y RLS tiene la última palabra.
+- Una migración que cree una tabla con RLS termina con `select public.guard_suspended_accounts();` (bloquea a las cuentas suspendidas).
 - Auditoría con `createAuditLog` (`lib/audit/`): si falla, no bloquea la operación.
 - Confirmaciones: `useConfirmDialog` (`components/ui/confirm-dialog.tsx`). Nunca `window.confirm`.
 - Modales: `Dialog` (`components/ui/dialog.tsx`). Ejemplos de ambos en [DESIGN.md](./docs/guidelines/DESIGN.md).
