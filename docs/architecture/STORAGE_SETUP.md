@@ -36,8 +36,15 @@ Este documento describe el setup operativo de Supabase Storage para que Media Up
 
 ## Límites y MIME
 
-- Logos: máximo `2 MB`. MIME permitidos: `image/jpeg`, `image/png`, `image/webp`, `image/svg+xml`.
-- Foto de jugador: máximo `3 MB`. MIME permitidos: `image/jpeg`, `image/png`, `image/webp`.
+La app valida tipo (`image/jpeg`, `image/png`, `image/webp`) y tamaño en cada Server Action:
+
+| Subida | Máximo |
+|---|---|
+| Logo de liga y de equipo, avatar | `2 MB` |
+| Foto de jugador | `3 MB` |
+| Galería de la liga | `4 MB` por imagen, 10 por envío |
+
+El bucket repite el límite en Storage (`supabase/migrations/20261230080000_media_limits_and_upload_records.sql`), también para quien llame a la API sin pasar por la app: `8 MiB` y además `image/gif` y `video/mp4`, que usa el material de [tutoriales](../guidelines/MODULO_TUTORIALES_CONTENT_GUIDE.md). No admite SVG ni HTML. Storage compara el tipo declarado, no el contenido. Si la app admite algo mayor o un tipo nuevo, cambia el bucket con otra migración (`lib/media/bucket-limits.test.ts` lo exige).
 
 ## Notas de seguridad
 
@@ -62,3 +69,7 @@ La fuente es `supabase/migrations/20261230070000_standings_rpc_and_media_upload_
 Reemplazar, mover o borrar: quien administra la liga, o quien subió el archivo mientras su rol siga permitiendo esa ruta. La lectura es pública.
 
 Si agregas una ruta nueva en la app, agrégala en `can_upload_league_media` con otra migración y en `supabase/tests/`.
+
+## Registros en `media_uploads`
+
+Solo se puede registrar un archivo que subió la propia cuenta, dentro de `leagues/{leagueId}/` de la liga indicada o, sin liga, de `leagues/avatars/{userId}/`. Los registros no se editan: "Borrar archivos sin usar" borra las rutas registradas.
