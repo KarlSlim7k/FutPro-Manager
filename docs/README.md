@@ -73,6 +73,8 @@ Documentos de seguimiento del desarrollo y visión del producto:
 * **[IMPROVEMENT_PLAN.md](./planning/IMPROVEMENT_PLAN.md)**: Plan de mejoras priorizado (P0–P3) con criterios de aceptación, decisiones abiertas y secuencia sugerida.
 * **[PLAN_UX_UI.md](./planning/PLAN_UX_UI.md)**: Plan de trabajo de diseño visual, optimización de conversión de landing pública, experiencia móvil PWA y consistencia de interfaz.
 * **[MODULO_TUTORIALES_SPEC.md](./planning/MODULO_TUTORIALES_SPEC.md)**: SPEC funcional del módulo Tutoriales por rol (alcance MVP, tutoriales semilla, visibilidad y criterios de aceptación).
+* **[SOCIAL_SHARING_OG_1X1_SPEC.md](./planning/SOCIAL_SHARING_OG_1X1_SPEC.md)**: Investigación y SPEC para compartir enlaces públicos con tarjetas dinámicas profesionales en formato 1:1 (OpenGraph, WhatsApp, redes sociales y UI unificada).
+* **[SPONSORS_AND_CUSTOM_REPORTS_SPEC.md](./planning/SPONSORS_AND_CUSTOM_REPORTS_SPEC.md)**: Investigación y SPEC para gestión interna de patrocinadores (liga y equipo) y personalización de reportes y gráficos descargables (fase posterior).
 
 ---
 
