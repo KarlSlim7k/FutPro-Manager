@@ -12,6 +12,8 @@ import type { Season } from "@/types/database";
 
 import { SeasonStatsTabs, type StatsTabType } from "@/components/stats/season-stats-tabs";
 import { StandingsContent } from "./standings-content";
+import { SocialShareButtons } from "@/components/social/social-share-buttons";
+import { formatStandingsShareText } from "@/lib/social/share-formatter";
 
 export const revalidate = 60;
 
@@ -35,16 +37,77 @@ export async function generateMetadata({ params }: LeagueStandingsPublicPageProp
 
   const title = `Tabla de posiciones - ${data.name} | FutPro Manager`;
   const description = `Tabla pública de posiciones de ${data.name}.`;
-  return { title, description, openGraph: {
+  return {
+    title,
+    description,
+    openGraph: {
       title,
       description,
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
-    }, twitter: { card: "summary", title, description,
-      images: ["/og/futpro-manager.jpg"],
-    } };
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
+
+interface StandingsShareProps {
+  league: { id: string; name: string; slug: string };
+  seasonName: string;
+  topTeams: Array<{ position: number; name: string; points: number }>;
+}
+
+function StandingsShare({ league, seasonName, topTeams }: StandingsShareProps) {
+  return (
+    <SocialShareButtons
+      variant="compact"
+      className="-my-2 -ml-3 self-start sm:ml-0 sm:self-end"
+      title={`Tabla de posiciones · ${league.name}`}
+      shareText={formatStandingsShareText({ leagueName: league.name, seasonName, topTeams })}
+      imageUrl={`/liga/${league.slug}/standings/opengraph-image`}
+      downloadFilename={`tabla-${league.slug}`}
+    />
+  );
+}
+
+/** Top 5 real para el texto, con el mismo orden y desempate que la tabla en pantalla. */
+async function StandingsShareWithTop({
+  league,
+  seasonId,
+  seasonName,
+}: {
+  league: StandingsShareProps["league"];
+  seasonId: string;
+  seasonName: string;
+}) {
+  const supabase = createPublicClient();
+  const [{ data: standings }, { data: teams }] = await Promise.all([
+    supabase
+      .from("standings")
+      .select("team_id, points, goal_difference, goals_for")
+      .eq("league_id", league.id)
+      .eq("season_id", seasonId),
+    supabase.from("teams").select("id, name").eq("league_id", league.id),
+  ]);
+
+  const names = new Map((teams ?? []).map((team) => [team.id, team.name]));
+  const topTeams = (standings ?? [])
+    .map((row) => ({ ...row, name: names.get(row.team_id) ?? "Equipo" }))
+    .sort(
+      (a, b) =>
+        b.points - a.points ||
+        b.goal_difference - a.goal_difference ||
+        (b.goals_for ?? -1) - (a.goals_for ?? -1) ||
+        a.name.localeCompare(b.name, "es", { sensitivity: "base" })
+    )
+    .slice(0, 5)
+    .map((row, index) => ({ position: index + 1, name: row.name, points: row.points }));
+
+  return <StandingsShare league={league} seasonName={seasonName} topTeams={topTeams} />;
 }
 
 export default async function LeagueStandingsPublicPage({ params, searchParams }: LeagueStandingsPublicPageProps) {
@@ -130,6 +193,17 @@ export default async function LeagueStandingsPublicPage({ params, searchParams }
             allowedTabs={STANDINGS_TABS}
           />
         </div>
+
+        <Suspense
+          key={selectedSeason.id}
+          fallback={<StandingsShare league={league} seasonName={selectedSeason.name} topTeams={[]} />}
+        >
+          <StandingsShareWithTop
+            league={league}
+            seasonId={selectedSeason.id}
+            seasonName={selectedSeason.name}
+          />
+        </Suspense>
 
         <Suspense
           key={`${selectedSeason.id}-${currentTab}`}

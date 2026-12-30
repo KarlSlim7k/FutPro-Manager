@@ -8,6 +8,8 @@ import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { TeamCrest } from "@/components/public/team-crest";
+import { SocialShareButtons } from "@/components/social/social-share-buttons";
+import { formatLeagueShareText } from "@/lib/social/share-formatter";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
 import { TEAM_STATUS_LABELS } from "@/lib/labels/status-labels";
@@ -36,13 +38,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: ["/og/futpro-manager.jpg"],
     },
   };
 }
@@ -74,6 +74,15 @@ export default async function PublicTeamsPage({ params }: Props) {
             { label: league.name, href: `/liga/${league.slug}` },
             { label: "Equipos" },
           ]}
+        />
+
+        <SocialShareButtons
+          variant="compact"
+          className="-my-2 -ml-3 self-start sm:ml-0 sm:self-end"
+          title={`Equipos · ${league.name}`}
+          shareText={formatLeagueShareText({ leagueName: league.name })}
+          imageUrl={`/liga/${league.slug}/teams/opengraph-image`}
+          downloadFilename={`equipos-${league.slug}`}
         />
 
         {teams.length === 0 ? (
