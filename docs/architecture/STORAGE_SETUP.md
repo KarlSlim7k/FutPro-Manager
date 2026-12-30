@@ -47,40 +47,18 @@ Este documento describe el setup operativo de Supabase Storage para que Media Up
 - No confiar solo en validación de cliente (`accept`); mantener validación server-side de MIME/tamaño.
 - Revisar y probar RLS/policies de Storage en cada entorno (local/staging/prod).
 
-## Setup manual en Supabase Dashboard
+## Bucket y políticas
 
-1. Ir a `Storage -> Buckets`.
-2. Crear bucket `league-media`.
-3. Activar `Public bucket` si se servirán imágenes con URL pública.
-4. Ir a `Storage -> Policies` y configurar reglas para:
-   - lectura pública de objetos del bucket (si se usa público),
-   - upload solo para usuarios autenticados,
-   - restricción de paths permitidos bajo `leagues/{leagueId}/...` cuando sea viable en tu proyecto.
+La fuente es `supabase/migrations/20261230070000_standings_rpc_and_media_upload_access.sql`: crea el bucket, la lectura pública y quién puede escribir. No crees ni cambies políticas a mano en el Dashboard. La sección "Setup real verificado" es el registro de la instalación original y describe una política de subida que esta migración sustituye.
 
-## Ejemplo orientativo de policies
+| Ruta en `league-media` | Quién puede subir |
+|---|---|
+| `leagues/{leagueId}/...` | super_admin y quien administra esa liga |
+| `leagues/{leagueId}/players/{playerId}/photo/...` | además, team_admin o coach de un equipo de la liga |
+| `leagues/{leagueId}/teams/{teamId}/logo/...` | además, team_admin de ese equipo |
+| `leagues/avatars/{userId}/...` | la propia cuenta (y super_admin) |
+| `tutorials/...` | super_admin |
 
-Importante:
-- Este SQL es **orientativo** y requiere revisión manual.
-- No se ejecuta automáticamente desde este repo.
-- Las policies exactas pueden variar según la configuración de tu proyecto Supabase.
+Reemplazar, mover o borrar: quien administra la liga, o quien subió el archivo mientras su rol siga permitiendo esa ruta. La lectura es pública.
 
-```sql
--- Lectura pública del bucket (solo si usarás URLs públicas)
-create policy "Public read league media"
-on storage.objects
-for select
-to public
-using (bucket_id = 'league-media');
-
--- Upload por usuarios autenticados a prefijo leagues/
-create policy "Authenticated upload league media"
-on storage.objects
-for insert
-to authenticated
-with check (
-  bucket_id = 'league-media'
-  and name like 'leagues/%'
-);
-```
-
-Si no puedes garantizar una policy SQL segura por limitaciones del esquema actual, usa el setup manual en Dashboard y valida el flujo real con el checklist de `docs/qa/QA_MEDIA_UPLOADS.md`.
+Si agregas una ruta nueva en la app, agrégala en `can_upload_league_media` con otra migración y en `supabase/tests/`.
