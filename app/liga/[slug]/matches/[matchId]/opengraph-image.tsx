@@ -1,15 +1,67 @@
-/* eslint-disable @next/next/no-img-element -- ImageResponse renders server-side images with Satori, which requires native img elements. */
-import { ImageResponse } from "next/og";
+import {
+  formatMatchDateTime,
+  formatMatchDay,
+} from "@/lib/dates/format-match-date";
+import { fetchSafeImageDataUri } from "@/lib/og/fetch-image";
+import { getOgLeague, unwrap } from "@/lib/og/liga-data";
+import {
+  formatScorers,
+  visibleScore,
+  type OgMatch,
+} from "@/lib/og/liga-format";
+import {
+  LIGA_TOP_STYLE,
+  renderLigaCard,
+  SHORT_CACHE,
+} from "@/lib/og/liga-render";
+import {
+  OgCanvas,
+  OgCrest,
+  OgFooter,
+  OgHeader,
+  OgStatusBadge,
+} from "@/lib/og/primitives";
+import { OG_COLORS, OG_FONTS, truncateText } from "@/lib/og/tokens";
 import { createPublicClient } from "@/lib/supabase/public";
-import { formatMatchDateTime } from "@/lib/dates/format-match-date";
 
 export const runtime = "nodejs";
 export const alt = "Partido en FutPro Manager";
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const size = { width: 1080, height: 1080 };
 export const contentType = "image/png";
+
+type MatchRow = OgMatch & { venue_id: string | null };
+
+const CREST = 232;
+
+function TeamColumn({ name, logo }: { name: string; logo: string | null }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        width: 288,
+      }}
+    >
+      <OgCrest dataUri={logo} name={name} size={CREST} />
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          width: 288,
+          marginTop: 28,
+          textAlign: "center",
+          fontSize: 38,
+          fontWeight: 700,
+          lineHeight: 1.2,
+          wordBreak: "break-word",
+        }}
+      >
+        {truncateText(name, 28)}
+      </div>
+    </div>
+  );
+}
 
 export default async function Image({
   params,
@@ -17,333 +69,208 @@ export default async function Image({
   params: Promise<{ slug: string; matchId: string }>;
 }) {
   const { slug, matchId } = await params;
-  const supabase = createPublicClient();
 
-  const [{ data: league }, { data: match }] = await Promise.all([
-    supabase
-      .from("leagues")
-      .select("id, name")
-      .eq("slug", slug)
-      .maybeSingle(),
-    supabase
-      .from("matches")
-      .select(`
-        id,
-        scheduled_at,
-        status,
-        home_score,
-        away_score,
-        round_name,
-        home_team:teams!matches_home_team_id_fkey(id, name, logo_url),
-        away_team:teams!matches_away_team_id_fkey(id, name, logo_url)
-      `)
-      .eq("id", matchId)
-      .maybeSingle(),
-  ]);
+  return renderLigaCard("match", async () => {
+    const supabase = createPublicClient();
+    const league = await getOgLeague(supabase, slug);
+    if (!league) return null;
 
-  const leagueName = league?.name ?? "Liga Oficial";
-  // Extraer información de equipos
-  const homeTeamRaw = match?.home_team as unknown as { name?: string; logo_url?: string | null } | null;
-  const awayTeamRaw = match?.away_team as unknown as { name?: string; logo_url?: string | null } | null;
+    const match = unwrap<MatchRow | null>(
+      await supabase
+        .from("matches")
+        .select(
+          "id, status, scheduled_at, round_name, venue_id, home_team_id, away_team_id, home_score, away_score"
+        )
+        .eq("id", matchId)
+        .eq("league_id", league.id)
+        .maybeSingle()
+    );
+    if (!match) return null;
 
-  const homeName = homeTeamRaw?.name ?? "Local";
-  const awayName = awayTeamRaw?.name ?? "Visitante";
-  const homeLogo = homeTeamRaw?.logo_url ?? null;
-  const awayLogo = awayTeamRaw?.logo_url ?? null;
+    const hasEvents =
+      match.status === "completed" || match.status === "in_progress";
 
-  const isCompleted = match?.status === "completed";
-  const isInProgress = match?.status === "in_progress";
-  const roundName = match?.round_name ?? "Partido Oficial";
+    // Sede y goleadores son adorno: si fallan, la tarjeta sale sin ellos.
+    const [teamsResult, venueResult, goalsResult] = await Promise.all([
+      supabase
+        .from("teams")
+        .select("id, name, logo_url")
+        .eq("league_id", league.id)
+        .in("id", [match.home_team_id, match.away_team_id]),
+      match.venue_id
+        ? supabase
+            .from("venues")
+            .select("name")
+            .eq("id", match.venue_id)
+            .eq("league_id", league.id)
+            .maybeSingle()
+        : null,
+      hasEvents
+        ? supabase
+            .from("match_events")
+            .select("player_id, event_type, minute")
+            .eq("match_id", match.id)
+            .in("event_type", ["goal", "penalty_goal"])
+            .not("player_id", "is", null)
+            .order("minute", { ascending: true })
+            .limit(3)
+        : null,
+    ]);
 
-  let statusText = "PROGRAMADO";
-  let statusBg = "rgba(59, 130, 246, 0.2)";
-  let statusBorder = "#3b82f6";
-  let statusColor = "#93c5fd";
+    const teams = unwrap<
+      { id: string; name: string; logo_url: string | null }[]
+    >(teamsResult);
+    const home = teams.find((team) => team.id === match.home_team_id);
+    const away = teams.find((team) => team.id === match.away_team_id);
+    const venue = (venueResult?.data ?? null) as { name: string } | null;
+    const goals = (goalsResult?.data ?? []) as {
+      player_id: string;
+      event_type: string;
+      minute: number | null;
+    }[];
 
-  if (isCompleted) {
-    statusText = "FINALIZADO";
-    statusBg = "rgba(16, 185, 129, 0.2)";
-    statusBorder = "#10b981";
-    statusColor = "#a7f3d0";
-  } else if (isInProgress) {
-    statusText = "EN VIVO";
-    statusBg = "rgba(239, 68, 68, 0.25)";
-    statusBorder = "#ef4444";
-    statusColor = "#fca5a5";
-  }
+    const playersResult = goals.length
+      ? await supabase
+          .from("players")
+          .select("id, full_name")
+          .eq("league_id", league.id)
+          .in(
+            "id",
+            goals.map((goal) => goal.player_id)
+          )
+      : null;
+    const playerNames = new Map(
+      (
+        (playersResult?.data ?? []) as { id: string; full_name: string }[]
+      ).map((player) => [player.id, player.full_name])
+    );
+    const scorers = formatScorers(
+      goals.flatMap((goal) => {
+        const name = playerNames.get(goal.player_id);
+        return name
+          ? [
+              {
+                playerId: goal.player_id,
+                name: truncateText(name, 28),
+                minute: goal.minute,
+                penalty: goal.event_type === "penalty_goal",
+              },
+            ]
+          : [];
+      })
+    );
 
-  let formattedDate = "";
-  if (match?.scheduled_at) {
-    try {
-      formattedDate = formatMatchDateTime(match.scheduled_at);
-    } catch {
-      formattedDate = "";
-    }
-  }
+    const [leagueLogo, homeLogo, awayLogo] = await Promise.all([
+      fetchSafeImageDataUri(league.logo_url),
+      fetchSafeImageDataUri(home?.logo_url),
+      fetchSafeImageDataUri(away?.logo_url),
+    ]);
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          height: "100%",
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#091e17",
-          backgroundImage:
-            "radial-gradient(circle at 50% 10%, #064e3b 0%, #031e16 80%, #02120e 100%)",
-          padding: "50px 70px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          color: "#ffffff",
-        }}
-      >
-        {/* Cabecera del encuentro */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "20px", fontWeight: 700, color: "#34d399" }}>
-              {leagueName}
-            </span>
-            <span style={{ color: "#6ee7b7", fontSize: "16px" }}>•</span>
-            <span style={{ fontSize: "16px", color: "#a7f3d0", fontWeight: 500 }}>
-              {roundName}
-            </span>
-          </div>
+    const score = visibleScore(match);
+    const scoreText = score ? `${score.home} - ${score.away}` : null;
+    const headline =
+      scoreText ?? (hasEvents ? "Sin marcador" : "VS");
+    const when = !match.scheduled_at
+      ? "Fecha por confirmar"
+      : score
+        ? formatMatchDay(match.scheduled_at)
+        : formatMatchDateTime(match.scheduled_at);
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              padding: "6px 16px",
-              borderRadius: "9999px",
-              backgroundColor: statusBg,
-              border: `1px solid ${statusBorder}`,
-              fontSize: "13px",
-              fontWeight: 700,
-              letterSpacing: "1px",
-              color: statusColor,
-            }}
-          >
-            {statusText}
-          </div>
-        </div>
-
-        {/* Sección del Marcador y Equipos */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-            padding: "0 20px",
-          }}
-        >
-          {/* Equipo Local */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "16px",
-              width: "360px",
-              textAlign: "center",
-            }}
-          >
-            {homeLogo ? (
-              <img
-                src={homeLogo}
-                alt={homeName}
-                style={{
-                  width: "120px",
-                  height: "120px",
-                  borderRadius: "24px",
-                  objectFit: "contain",
-                  backgroundColor: "#ffffff",
-                  padding: "10px",
-                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.4)",
-                }}
+    return {
+      ...(match.status === "in_progress" ? SHORT_CACHE : {}),
+      element: (
+        <OgCanvas
+          top={
+            <div style={LIGA_TOP_STYLE}>
+              <OgHeader
+                name={league.name}
+                logoDataUri={leagueLogo}
+                subtitle={match.round_name ?? undefined}
               />
-            ) : (
-              <div
-                style={{
-                  width: "110px",
-                  height: "110px",
-                  borderRadius: "24px",
-                  backgroundColor: "#065f46",
-                  border: "2px solid #10b981",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "48px",
-                  fontWeight: 900,
-                }}
-              >
-                {homeName.charAt(0).toUpperCase()}
+              <div style={{ display: "flex", marginTop: 14 }}>
+                <OgStatusBadge status={match.status} />
               </div>
-            )}
-            <span
+            </div>
+          }
+          center={
+            <div
               style={{
-                fontSize: "30px",
-                fontWeight: 800,
-                color: "#ffffff",
-                lineHeight: 1.15,
-                maxHeight: "72px",
-                overflow: "hidden",
+                display: "flex",
+                alignItems: "flex-start",
+                justifyContent: "space-between",
+                width: "100%",
               }}
             >
-              {homeName}
-            </span>
-          </div>
-
-          {/* Centro: Marcador o VS */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              padding: "0 20px",
-            }}
-          >
-            {isCompleted || isInProgress ? (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "24px",
-                  backgroundColor: "rgba(0, 0, 0, 0.4)",
-                  padding: "16px 36px",
-                  borderRadius: "20px",
-                  border: "1px solid rgba(255, 255, 255, 0.15)",
-                }}
-              >
-                <span style={{ fontSize: "72px", fontWeight: 900, color: "#ffffff" }}>
-                  {match?.home_score ?? 0}
-                </span>
-                <span style={{ fontSize: "40px", color: "#6ee7b7", fontWeight: 300 }}>
-                  :
-                </span>
-                <span style={{ fontSize: "72px", fontWeight: 900, color: "#ffffff" }}>
-                  {match?.away_score ?? 0}
-                </span>
-              </div>
-            ) : (
+              <TeamColumn name={home?.name ?? "Local"} logo={homeLogo} />
               <div
                 style={{
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  gap: "8px",
+                  justifyContent: "center",
+                  width: 360,
+                  height: CREST,
                 }}
               >
                 <div
                   style={{
-                    fontSize: "44px",
-                    fontWeight: 900,
-                    letterSpacing: "4px",
-                    color: "#34d399",
-                    backgroundColor: "rgba(16, 185, 129, 0.15)",
-                    padding: "12px 32px",
-                    borderRadius: "16px",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    display: "flex",
+                    fontFamily: OG_FONTS.display,
+                    fontWeight: 800,
+                    fontSize: scoreText
+                      ? scoreText.length > 5
+                        ? 104
+                        : 144
+                      : hasEvents
+                        ? 52
+                        : 112,
+                    lineHeight: 1.1,
+                    color: scoreText ? OG_COLORS.ink : OG_COLORS.soft,
                   }}
                 >
-                  VS
+                  {headline}
                 </div>
-                {formattedDate ? (
-                  <span style={{ fontSize: "17px", color: "#cbd5e1", fontWeight: 500 }}>
-                    {formattedDate}
-                  </span>
+                {when ? (
+                  <div
+                    style={{
+                      display: "flex",
+                      marginTop: 10,
+                      fontSize: 27,
+                      color: OG_COLORS.soft,
+                    }}
+                  >
+                    {when}
+                  </div>
                 ) : null}
               </div>
-            )}
-          </div>
-
-          {/* Equipo Visitante */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "16px",
-              width: "360px",
-              textAlign: "center",
-            }}
-          >
-            {awayLogo ? (
-              <img
-                src={awayLogo}
-                alt={awayName}
-                style={{
-                  width: "120px",
-                  height: "120px",
-                  borderRadius: "24px",
-                  objectFit: "contain",
-                  backgroundColor: "#ffffff",
-                  padding: "10px",
-                  boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.4)",
-                }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: "110px",
-                  height: "110px",
-                  borderRadius: "24px",
-                  backgroundColor: "#065f46",
-                  border: "2px solid #10b981",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "48px",
-                  fontWeight: 900,
-                }}
-              >
-                {awayName.charAt(0).toUpperCase()}
-              </div>
-            )}
-            <span
-              style={{
-                fontSize: "30px",
-                fontWeight: 800,
-                color: "#ffffff",
-                lineHeight: 1.15,
-                maxHeight: "72px",
-                overflow: "hidden",
-              }}
+              <TeamColumn name={away?.name ?? "Visitante"} logo={awayLogo} />
+            </div>
+          }
+          bottom={
+            <div
+              style={{ display: "flex", flexDirection: "column", width: "100%" }}
             >
-              {awayName}
-            </span>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingTop: "16px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.12)",
-            fontSize: "15px",
-            color: "#94a3b8",
-          }}
-        >
-          <span>Cédula oficial, incidencias y eventos en tiempo real</span>
-          <span style={{ color: "#34d399", fontWeight: 700 }}>FutPro Manager</span>
-        </div>
-      </div>
-    ),
-    {
-      ...size,
-    }
-  );
+              {scorers ? (
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "center",
+                    marginBottom: 24,
+                    textAlign: "center",
+                    fontSize: 28,
+                    fontWeight: 700,
+                    lineHeight: 1.3,
+                    textWrap: "balance",
+                  }}
+                >
+                  {truncateText(`Goles: ${scorers}`, 110)}
+                </div>
+              ) : null}
+              <OgFooter meta={venue?.name ?? "Sede por confirmar"} />
+            </div>
+          }
+        />
+      ),
+    };
+  });
 }

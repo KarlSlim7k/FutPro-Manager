@@ -1,13 +1,68 @@
-import { ImageResponse } from "next/og";
+import { fetchSafeImageDataUri } from "@/lib/og/fetch-image";
+import { getOgLeague, getOgSeason } from "@/lib/og/liga-data";
+import { countLabel } from "@/lib/og/liga-format";
+import { ligaEmpty, ligaTop, renderLigaCard } from "@/lib/og/liga-render";
+import { OgCanvas, OgFooter, OgMetricPill } from "@/lib/og/primitives";
+import { OG_COLORS, OG_FONTS, truncateText } from "@/lib/og/tokens";
+import { getSeasonStats } from "@/lib/stats/get-season-stats";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export const runtime = "nodejs";
-export const alt = "Estadísticas y Líderes en FutPro Manager";
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const alt = "Líderes de temporada en FutPro Manager";
+export const size = { width: 1080, height: 1080 };
 export const contentType = "image/png";
+
+function Highlight({
+  label,
+  name,
+  value,
+}: {
+  label: string;
+  name: string;
+  value: string;
+}) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        width: "100%",
+        height: 100,
+        padding: "0 32px",
+        borderRadius: 999,
+        border: `2px solid ${OG_COLORS.warn}`,
+        backgroundColor: OG_COLORS.card,
+      }}
+    >
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <div
+          style={{
+            display: "flex",
+            fontSize: 22,
+            fontWeight: 700,
+            color: OG_COLORS.warn,
+          }}
+        >
+          {label}
+        </div>
+        <div style={{ display: "flex", fontSize: 32, fontWeight: 700 }}>
+          {truncateText(name, 30)}
+        </div>
+      </div>
+      <div
+        style={{
+          display: "flex",
+          fontFamily: OG_FONTS.display,
+          fontWeight: 800,
+          fontSize: 36,
+        }}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
 
 export default async function Image({
   params,
@@ -15,122 +70,173 @@ export default async function Image({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const supabase = createPublicClient();
 
-  const { data: league } = await supabase
-    .from("leagues")
-    .select("name, logo_url")
-    .eq("slug", slug)
-    .maybeSingle();
+  return renderLigaCard("stats", async () => {
+    const supabase = createPublicClient();
+    const league = await getOgLeague(supabase, slug);
+    if (!league) return null;
 
-  const leagueName = league?.name ?? "Liga Deportiva";
+    const season = await getOgSeason(supabase, league.id);
+    const [stats, leagueLogo] = await Promise.all([
+      season
+        ? getSeasonStats({ supabase, leagueId: league.id, seasonId: season.id })
+        : null,
+      fetchSafeImageDataUri(league.logo_url),
+    ]);
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          height: "100%",
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#064e3b",
-          backgroundImage:
-            "radial-gradient(circle at 20% 80%, #047857 0%, #064e3b 60%, #022c22 100%)",
-          padding: "60px 70px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          color: "#ffffff",
-        }}
-      >
-        {/* Header */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <span style={{ fontSize: "22px", fontWeight: 700, color: "#34d399" }}>
-              {leagueName}
-            </span>
-          </div>
+    const scorers = stats?.topScorers.slice(0, 3) ?? [];
+    const assist = stats?.topAssists[0];
+    const cleanSheet = stats?.cleanSheets[0];
+    const highlight = assist ? (
+      <Highlight
+        label="Máximo asistente"
+        name={assist.playerName}
+        value={countLabel(assist.assists, "asistencia", "asistencias")}
+      />
+    ) : cleanSheet && cleanSheet.cleanSheets > 0 ? (
+      <Highlight
+        label="Valla invicta"
+        name={cleanSheet.teamName}
+        value={countLabel(cleanSheet.cleanSheets, "partido", "partidos")}
+      />
+    ) : null;
+    const overview = stats?.overview;
 
-          <div
-            style={{
-              padding: "6px 16px",
-              borderRadius: "9999px",
-              backgroundColor: "rgba(255, 255, 255, 0.12)",
-              border: "1px solid rgba(255, 255, 255, 0.2)",
-              fontSize: "13px",
-              fontWeight: 600,
-              textTransform: "uppercase",
-              color: "#a7f3d0",
-            }}
-          >
-            Líderes y Estadísticas
-          </div>
-        </div>
-
-        {/* Centro */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "16px",
-          }}
-        >
-          <h1
-            style={{
-              fontSize: "56px",
-              fontWeight: 900,
-              lineHeight: 1.1,
-              letterSpacing: "-1.5px",
-              color: "#ffffff",
-              margin: 0,
-            }}
-          >
-            Tabla de Goleo, Asistencias y Fair Play
-          </h1>
-          <p
-            style={{
-              fontSize: "24px",
-              color: "#d1fae5",
-              lineHeight: 1.35,
-              margin: 0,
-              fontWeight: 400,
-            }}
-          >
-            Sigue de cerca a los máximos anotadores, arqueros con vallas invictas y el balance
-            disciplinario oficial en {leagueName}.
-          </p>
-        </div>
-
-        {/* Footer */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingTop: "20px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.15)",
-            fontSize: "16px",
-            color: "#6ee7b7",
-          }}
-        >
-          <div style={{ display: "flex", gap: "24px" }}>
-            <span>Goleo Individual</span>
-            <span>Asistencias</span>
-            <span>Vallas Invictas</span>
-            <span>Fair Play</span>
-          </div>
-          <span style={{ color: "#ffffff", fontWeight: 700 }}>FutPro Manager</span>
-        </div>
-      </div>
-    ),
-    {
-      ...size,
-    }
-  );
+    return {
+      element: (
+        <OgCanvas
+          top={ligaTop({
+            name: league.name,
+            logoDataUri: leagueLogo,
+            subtitle: season?.name,
+            title: "Líderes de Temporada",
+          })}
+          center={
+            <div
+              style={{ display: "flex", flexDirection: "column", width: "100%" }}
+            >
+              {scorers.length > 0 ? (
+                scorers.map((scorer, index) => (
+                  <div
+                    key={scorer.playerId}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      height: 120,
+                      marginBottom: 14,
+                      padding: "0 32px",
+                      borderRadius: 22,
+                      border: `2px solid ${
+                        index === 0 ? OG_COLORS.accent : OG_COLORS.line
+                      }`,
+                      backgroundColor: OG_COLORS.card,
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        width: 72,
+                        fontFamily: OG_FONTS.display,
+                        fontWeight: 800,
+                        fontSize: 56,
+                        color: index === 0 ? OG_COLORS.accent : OG_COLORS.soft,
+                      }}
+                    >
+                      {String(index + 1)}
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        flex: 1,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          fontSize: 40,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {truncateText(scorer.playerName, 30)}
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          fontSize: 26,
+                          color: OG_COLORS.soft,
+                        }}
+                      >
+                        {truncateText(scorer.teamName, 36)}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        width: 110,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          fontFamily: OG_FONTS.display,
+                          fontWeight: 800,
+                          fontSize: 56,
+                          lineHeight: 1,
+                        }}
+                      >
+                        {String(scorer.totalGoals)}
+                      </div>
+                      <div
+                        style={{
+                          display: "flex",
+                          fontSize: 22,
+                          color: OG_COLORS.soft,
+                        }}
+                      >
+                        {scorer.totalGoals === 1 ? "gol" : "goles"}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    marginBottom: 32,
+                  }}
+                >
+                  {ligaEmpty(
+                    "Goleo por definir",
+                    "Aún no hay goleadores registrados"
+                  )}
+                  {overview && overview.completedMatches > 0 ? (
+                    <div
+                      style={{ display: "flex", width: "100%", marginTop: 32 }}
+                    >
+                      <OgMetricPill
+                        value={overview.totalGoals}
+                        label="Goles"
+                        style={{ alignItems: "center" }}
+                      />
+                      <OgMetricPill
+                        value={overview.completedMatches}
+                        label="Con marcador"
+                        style={{ alignItems: "center", marginLeft: 20 }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              )}
+              {highlight}
+            </div>
+          }
+          bottom={<OgFooter meta="Goleo · Asistencias · Fair Play" />}
+        />
+      ),
+    };
+  });
 }
