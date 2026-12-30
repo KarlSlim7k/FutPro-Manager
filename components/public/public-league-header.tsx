@@ -63,10 +63,13 @@ export function PublicLeagueHeader({ league }: PublicLeagueHeaderProps) {
 
         <div className="flex min-w-0 items-center gap-3 pt-1 sm:gap-4">
           {league.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element
+            // eslint-disable-next-line @next/next/no-img-element -- logo_url admite cualquier host; next/image exigiría remotePatterns.
             <img
               src={league.logo_url}
               alt={`Logo de ${league.name}`}
+              width={64}
+              height={64}
+              decoding="async"
               className="h-14 w-14 shrink-0 rounded-xl border border-pub-line bg-pub-raised object-contain p-1 sm:h-16 sm:w-16"
             />
           ) : null}

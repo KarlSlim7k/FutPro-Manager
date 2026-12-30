@@ -32,6 +32,7 @@ export function EntityImageUploadForm({
   const [hasCropped, setHasCropped] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cropLinkRef = useRef<HTMLButtonElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -121,6 +122,7 @@ export function EntityImageUploadForm({
               </p>
               {enableCrop && !isSvg && selectedFile ? (
                 <button
+                  ref={cropLinkRef}
                   type="button"
                   onClick={() => setIsCropperOpen(true)}
                   className="mt-1 min-h-11 font-medium text-emerald-700 hover:text-emerald-800 hover:underline sm:min-h-0"
@@ -167,6 +169,7 @@ export function EntityImageUploadForm({
           defaultAspectRatio={aspectRatio}
           onClose={() => setIsCropperOpen(false)}
           onCropComplete={handleCropComplete}
+          returnFocusRef={cropLinkRef}
         />
       ) : null}
     </>

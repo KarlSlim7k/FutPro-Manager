@@ -38,10 +38,26 @@ export function CookieBanner() {
     window.dispatchEvent(new CustomEvent("futpro:cookie-banner-change", { detail: { open: false } }));
   }, []);
 
+  // Publica su alto para que lo pegado al borde inferior del panel móvil suba con él.
+  const publishHeight = useCallback((banner: HTMLDivElement | null) => {
+    if (!banner) return;
+    const { style } = document.documentElement;
+    const publish = () => style.setProperty("--cookie-banner-h", `${banner.offsetHeight}px`);
+    publish();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+    observer?.observe(banner);
+    return () => {
+      observer?.disconnect();
+      style.removeProperty("--cookie-banner-h");
+    };
+  }, []);
+
   if (!visible) return null;
 
   return (
     <div
+      ref={publishHeight}
+      data-cookie-banner
       role="dialog"
       aria-live="polite"
       aria-label="Aviso de cookies"

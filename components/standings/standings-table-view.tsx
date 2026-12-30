@@ -107,10 +107,14 @@ export function StandingsTableView({
                 <td className="px-4 py-3 font-medium text-gray-900">
                   <div className="flex items-center gap-2.5">
                     {logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
+                      // eslint-disable-next-line @next/next/no-img-element -- logo_url admite cualquier host; next/image exigiría remotePatterns.
                       <img
                         src={logoUrl}
                         alt=""
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
                         className="h-6 w-6 rounded border object-contain shrink-0 border-gray-200"
                       />
                     ) : null}

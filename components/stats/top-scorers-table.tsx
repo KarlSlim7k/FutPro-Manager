@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { TextLink } from "@/components/ui/text-link";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FallbackImage } from "@/components/ui/fallback-image";
 import { PublicRankTable, type PublicRankColumn } from "@/components/stats/public-rank-table";
 import { StatsAvatar } from "@/components/stats/stats-avatar";
 import type { TopScorerItem } from "@/lib/stats/get-season-stats";
@@ -153,18 +153,18 @@ export function TopScorersTable({
                 {index + 1}
               </span>
               <div className="relative h-9 w-9 overflow-hidden rounded-full border shrink-0 bg-gray-100 border-gray-200">
-                {scorer.playerPhoto ? (
-                  <Image
-                    src={scorer.playerPhoto}
-                    alt={scorer.playerName}
-                    fill
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-xs font-medium text-gray-600">
-                    {scorer.playerName.charAt(0).toUpperCase()}
-                  </div>
-                )}
+                <FallbackImage
+                  src={scorer.playerPhoto}
+                  alt={scorer.playerName}
+                  width={36}
+                  height={36}
+                  className="h-full w-full object-cover"
+                  fallback={
+                    <div className="flex h-full w-full items-center justify-center text-xs font-medium text-gray-600">
+                      {scorer.playerName.charAt(0).toUpperCase()}
+                    </div>
+                  }
+                />
               </div>
               <div className="min-w-0">
                 <TextLink
@@ -246,18 +246,18 @@ export function TopScorersTable({
                 <td className="px-4 py-3 font-medium text-gray-900">
                   <div className="flex items-center gap-3">
                     <div className="relative h-8 w-8 overflow-hidden rounded-full border shrink-0 bg-gray-100 border-gray-200">
-                      {scorer.playerPhoto ? (
-                        <Image
-                          src={scorer.playerPhoto}
-                          alt={scorer.playerName}
-                          fill
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-xs font-medium text-gray-600">
-                          {scorer.playerName.charAt(0).toUpperCase()}
-                        </div>
-                      )}
+                      <FallbackImage
+                        src={scorer.playerPhoto}
+                        alt={scorer.playerName}
+                        width={32}
+                        height={32}
+                        className="h-full w-full object-cover"
+                        fallback={
+                          <div className="flex h-full w-full items-center justify-center text-xs font-medium text-gray-600">
+                            {scorer.playerName.charAt(0).toUpperCase()}
+                          </div>
+                        }
+                      />
                     </div>
                     <TextLink href={`${basePath}/${leagueSlug}/players/${scorer.playerId}`}>
                       {scorer.playerName}

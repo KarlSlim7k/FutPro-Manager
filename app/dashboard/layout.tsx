@@ -4,7 +4,6 @@ import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { DashboardMobileNav } from "@/components/dashboard/mobile-nav";
 import { OfflineStatusBanner } from "@/components/offline/offline-status-banner";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import type { UserDashboardRole } from "@/components/dashboard/navigation-config";
 import type { UserNotification } from "@/types/database";
 
@@ -58,18 +57,6 @@ export default async function DashboardLayout({
       .limit(1),
   ]);
 
-  // Si el usuario se registró con email/password y tiene role_preference pero su perfil quedó en viewer:
-  if (profileData?.global_role === "viewer") {
-    try {
-      const metaRole = user.user_metadata?.role_preference;
-      if (metaRole && ["league_admin", "team_admin", "referee"].includes(metaRole)) {
-        const admin = createAdminClient();
-        await admin.from("profiles").update({ global_role: metaRole }).eq("id", profileId);
-        profileData.global_role = metaRole;
-      }
-    } catch {}
-  }
-
   let userRole: UserDashboardRole = "viewer";
   if (profileData?.global_role === "super_admin") {
     userRole = "super_admin";
@@ -90,7 +77,7 @@ export default async function DashboardLayout({
     <div data-dashboard className="min-h-screen w-full bg-gray-100 text-gray-900">
       <div className="flex min-h-screen w-full flex-col md:flex-row">
         <DashboardSidebar role={userRole} />
-        <div className="flex min-w-0 flex-1 flex-col pb-20 md:pb-0">
+        <div className="flex min-w-0 flex-1 flex-col pb-[calc(5rem+var(--cookie-banner-h,0px))] md:pb-0">
           <DashboardHeader
             userLabel={userLabel}
             displayName={userDisplayName}

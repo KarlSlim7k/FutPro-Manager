@@ -63,6 +63,19 @@ describe("MatchCedulaPage", () => {
     expect(console.error).not.toHaveBeenCalled();
   });
 
+  it("carga el logo externo de la liga sin pasar por el optimizador", async () => {
+    const url = "https://fotos.example.test/liga.png";
+    const league = ROWS.leagues[0] as { logo_url: string | null };
+    league.logo_url = url;
+    const logo = (await render()).match(/<img[^>]*alt="Liga Perote"[^>]*>/)![0];
+    league.logo_url = null;
+
+    expect(logo).toContain(`src="${url}"`);
+    expect(logo).toContain('width="56"');
+    // Se imprime: no puede quedar pendiente de carga.
+    expect(logo).toContain('loading="eager"');
+  });
+
   it.each([
     "player_team_registrations",
     "players",

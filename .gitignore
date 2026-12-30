@@ -13,6 +13,8 @@ dist/
 # Production build artifacts
 *.tsbuildinfo
 next-env.d.ts.bak
+# Lo regeneran next dev, build y typegen
+next-env.d.ts
 
 # Testing & coverage
 /coverage/

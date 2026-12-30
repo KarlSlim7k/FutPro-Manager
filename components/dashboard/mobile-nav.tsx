@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Menu, X, LogOut, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
+import { Dialog } from "@/components/ui/dialog";
 import {
   getActiveNavHref,
   getNavigationForRole,
@@ -44,8 +45,6 @@ function MobileNav({
 }: DashboardMobileNavProps & { search: string }) {
   const pathname = usePathname();
   const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -60,49 +59,15 @@ function MobileNav({
     setDrawerOpen(false);
   }
 
-  // Mientras el drawer está abierto: sin scroll de fondo, foco dentro del
-  // diálogo y Escape para cerrar. Al cerrar, el foco vuelve a "Más".
+  // En pantallas anchas el drawer se oculta por CSS: se cierra para soltar foco y scroll.
   useEffect(() => {
     if (!drawerOpen) return;
-
-    const moreButton = moreButtonRef.current;
-    document.body.style.overflow = "hidden";
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDrawerOpen(false);
-        return;
-      }
-      const dialog = dialogRef.current;
-      if (event.key !== "Tab" || !dialog) return;
-
-      const focusable = dialog.querySelectorAll<HTMLElement>("a[href], button:not(:disabled)");
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const edge = event.shiftKey ? first : last;
-
-      if (document.activeElement === edge || !dialog.contains(document.activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first)?.focus();
-      }
-    };
-
-    // En pantallas anchas el drawer se oculta por CSS: se cierra para soltar foco y scroll.
     const desktop = window.matchMedia?.("(min-width: 768px)");
     const handleDesktop = (event: MediaQueryListEvent) => {
       if (event.matches) setDrawerOpen(false);
     };
-
-    document.addEventListener("keydown", handleKeyDown);
     desktop?.addEventListener("change", handleDesktop);
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      desktop?.removeEventListener("change", handleDesktop);
-      document.body.style.overflow = "";
-      moreButton?.focus();
-    };
+    return () => desktop?.removeEventListener("change", handleDesktop);
   }, [drawerOpen]);
 
   const handleSignOut = async () => {
@@ -178,18 +143,14 @@ function MobileNav({
 
       {/* Drawer Móvil (Slide-over desde el fondo/derecha) */}
       {drawerOpen && (
-        <div
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
+        <Dialog
           aria-label="Menú completo del dashboard"
-          className="fixed inset-0 z-50 flex flex-col justify-end bg-black/70 backdrop-blur-sm md:hidden"
-          onClick={() => setDrawerOpen(false)}
+          onRequestClose={() => setDrawerOpen(false)}
+          closeOnBackdrop
+          returnFocusRef={moreButtonRef}
+          className="flex-col justify-end bg-black/70 backdrop-blur-sm md:hidden!"
         >
-          <div
-            className="flex max-h-[85dvh] w-full flex-col rounded-t-2xl border-t border-gray-800 bg-gray-950 p-5 text-gray-100 shadow-2xl safe-area-pb"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="flex max-h-[85dvh] w-full flex-col rounded-t-2xl border-t border-gray-800 bg-gray-950 p-5 text-gray-100 shadow-2xl safe-area-pb">
             {/* Header del Drawer */}
             <div className="flex items-center justify-between border-b border-gray-800 pb-4">
               <div className="flex items-center gap-3 min-w-0">
@@ -204,7 +165,6 @@ function MobileNav({
                 </div>
               </div>
               <button
-                ref={closeButtonRef}
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Cerrar menú"
@@ -258,7 +218,7 @@ function MobileNav({
               </button>
             </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </>
   );

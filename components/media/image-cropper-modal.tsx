@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Minus, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog } from "@/components/ui/dialog";
 import {
   type AspectRatioType,
   ASPECT_RATIOS,
@@ -16,6 +18,7 @@ interface ImageCropperModalProps {
   defaultAspectRatio?: AspectRatioType;
   onClose: () => void;
   onCropComplete: (croppedFile: File, previewUrl: string) => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 export function ImageCropperModal({
@@ -24,8 +27,12 @@ export function ImageCropperModal({
   defaultAspectRatio = "square",
   onClose,
   onCropComplete,
+  returnFocusRef,
 }: ImageCropperModalProps) {
   const [aspectRatio, setAspectRatio] = useState<AspectRatioType>(defaultAspectRatio);
+  // La proporción del último recorte aplicado: a ella se vuelve al descartar.
+  const [appliedRatio, setAppliedRatio] = useState<AspectRatioType>(defaultAspectRatio);
+  const { confirm, confirmDialog } = useConfirmDialog();
   const [zoom, setZoom] = useState(1);
   const [panX, setPanX] = useState(0);
   const [panY, setPanY] = useState(0);
@@ -208,6 +215,7 @@ export function ImageCropperModal({
       );
 
       onCropComplete(result.file, result.previewUrl);
+      setAppliedRatio(aspectRatio);
       onClose();
     } catch (err) {
       console.error("Error al recortar imagen:", err);
@@ -216,14 +224,37 @@ export function ImageCropperModal({
     }
   };
 
+  const discardAndClose = () => {
+    setAspectRatio(appliedRatio);
+    onClose();
+  };
+
+  // Escape y la X no deben perder en silencio un encuadre a medias.
+  const requestClose = async () => {
+    if (isProcessing) return;
+    const hasChanges = zoom !== 1 || panX !== 0 || panY !== 0 || aspectRatio !== appliedRatio;
+    if (
+      hasChanges &&
+      !(await confirm({
+        title: "¿Descartar el recorte?",
+        message: "Los ajustes de este recorte no se han aplicado.",
+        confirmLabel: "Descartar",
+        cancelLabel: "Seguir ajustando",
+      }))
+    ) {
+      return;
+    }
+    discardAndClose();
+  };
+
   if (!isOpen) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <Dialog
       aria-labelledby="cropper-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      onRequestClose={() => void requestClose()}
+      returnFocusRef={returnFocusRef}
+      className="items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
     >
       <div className="w-full max-w-lg rounded-xl border border-gray-200 bg-white p-5 sm:p-6 shadow-2xl max-h-[90dvh] overflow-y-auto">
         <div className="mb-4 flex items-center justify-between border-b border-gray-100 pb-3">
@@ -237,7 +268,7 @@ export function ImageCropperModal({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => void requestClose()}
             aria-label="Cerrar"
             className="flex h-11 w-11 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 touch-manipulation"
           >
@@ -350,7 +381,7 @@ export function ImageCropperModal({
           <Button
             type="button"
             variant="secondary"
-            onClick={onClose}
+            onClick={discardAndClose}
             disabled={isProcessing}
             className="min-h-[44px] touch-manipulation"
           >
@@ -367,6 +398,7 @@ export function ImageCropperModal({
           </Button>
         </div>
       </div>
-    </div>
+      {confirmDialog}
+    </Dialog>
   );
 }

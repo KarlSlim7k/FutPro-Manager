@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GlobalAuditRetention } from "./global-audit-retention";
 import { ContactRetention } from "@/components/contact/contact-retention";
 import { AuditRetentionForm } from "./audit-retention-form";
+import { answerConfirm, pressKey } from "@/components/ui/dialog-test-utils";
 
 const mocks = vi.hoisted(() => ({
   purgeAudit: vi.fn(),
@@ -57,18 +58,24 @@ describe("confirmación al purgar", () => {
   }
 
   it("auditoría: cancelar no envía nada", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await act(async () => root.render(<GlobalAuditRetention stats={auditStats} />));
     await clickSubmit();
-    expect(confirm).toHaveBeenCalledTimes(1);
+    await answerConfirm(false);
+    expect(mocks.purgeAudit).not.toHaveBeenCalled();
+  });
+
+  it("auditoría: Escape no envía nada", async () => {
+    await act(async () => root.render(<GlobalAuditRetention stats={auditStats} />));
+    await clickSubmit();
+    await pressKey("Escape");
+    expect(document.querySelector("dialog")).toBeNull();
     expect(mocks.purgeAudit).not.toHaveBeenCalled();
   });
 
   it("auditoría: aceptar envía el plazo elegido y el aviso no promete un número exacto", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     await act(async () => root.render(<GlobalAuditRetention stats={auditStats} />));
     await clickSubmit();
-    const message = String(confirm.mock.calls[0][0]);
+    const message = await answerConfirm(true);
     expect(message).toContain("365 días");
     expect(message).toContain("hasta 100");
     expect(message).toContain("no se puede deshacer");
@@ -78,14 +85,13 @@ describe("confirmación al purgar", () => {
   });
 
   it("contacto: cancelar no envía nada y aceptar sí", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await act(async () => root.render(<ContactRetention stats={{ total: 12, last30Days: 3 }} />));
     await clickSubmit();
+    expect(await answerConfirm(false)).toContain("no se sabe cuántos");
     expect(mocks.purgeContact).not.toHaveBeenCalled();
-    expect(String(confirm.mock.calls[0][0])).toContain("no se sabe cuántos");
 
-    confirm.mockReturnValue(true);
     await clickSubmit();
+    await answerConfirm(true);
     expect(mocks.purgeContact).toHaveBeenCalledTimes(1);
   });
 
@@ -95,20 +101,18 @@ describe("confirmación al purgar", () => {
   }
 
   it("auditoría de liga: cancelar no envía nada", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     await act(async () => root.render(<AuditRetentionForm leagueSlug="liga-uno" />));
     await clickSubmit();
-    expect(confirm).toHaveBeenCalledTimes(1);
+    await answerConfirm(false);
     expect(mocks.purgeLeague).not.toHaveBeenCalled();
   });
 
   it("auditoría de liga: aceptar envía los días elegidos y el aviso dice qué se borra", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     mocks.purgeLeague.mockResolvedValue({ success: true, message: "ok" });
     await act(async () => root.render(<AuditRetentionForm leagueSlug="liga-uno" />));
     chooseDays("90");
     await clickSubmit();
-    const message = String(confirm.mock.calls[0][0]);
+    const message = await answerConfirm(true);
     expect(message).toContain("registros de auditoría de esta liga");
     expect(message).toContain("90 días");
     expect(message).toContain("no se puede deshacer");
@@ -118,11 +122,11 @@ describe("confirmación al purgar", () => {
   });
 
   it("auditoría de liga: mientras borra el botón dice Borrando y queda deshabilitado", async () => {
-    vi.spyOn(window, "confirm").mockReturnValue(true);
     let finish: (value: unknown) => void = () => {};
     mocks.purgeLeague.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     await act(async () => root.render(<AuditRetentionForm leagueSlug="liga-uno" />));
     await clickSubmit();
+    await answerConfirm(true);
     const button = container.querySelector<HTMLButtonElement>("button[type=submit]");
     expect(button?.textContent).toBe("Borrando…");
     expect(button?.disabled).toBe(true);

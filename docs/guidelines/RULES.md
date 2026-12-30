@@ -23,6 +23,7 @@
 - Mantener mobile-first.
 - Mantener `focus-visible`.
 - Mantener contraste suficiente.
+- Confirmaciones y modales con `useConfirmDialog` y `Dialog`, nunca `window.confirm` (ver [DESIGN.md](./DESIGN.md)).
 - Usar `PageHeader`, `SectionHeader`, `EmptyState`, `TextLink`, `StatusBadge`, etc. cuando aplique.
 - No crear estilos one-off si ya existe patrón.
 
@@ -43,9 +44,4 @@
 
 ## Reglas para agentes IA / Codex
 
-- Primero inspeccionar archivos reales.
-- No confiar solo en documentación existente si puede estar desactualizada.
-- Hacer cambios mínimos.
-- Reportar archivos modificados.
-- Reportar validaciones ejecutadas.
-- No afirmar que algo fue probado si no se ejecutó.
+Están en [AGENTS.md](../../AGENTS.md#al-trabajar).

@@ -1,5 +1,7 @@
 # Centro de Documentación · FutPro Manager
 
+> ¿Vas a cambiar código? Empieza por [AGENTS.md](../AGENTS.md).
+
 Bienvenido al centro de documentación técnica, arquitectura, guías de usuario y control de calidad de **FutPro Manager**. Toda la documentación del proyecto está organizada en subcarpetas especializadas por área de responsabilidad.
 
 ---
@@ -14,7 +16,7 @@ docs/
 ├── architecture/       ← Referencia técnica: sistema, datos e infraestructura
 ├── guidelines/         ← Sistema de diseño y estándares de código
 ├── planning/           ← Planificación, estado del producto, roadmap y plan de mejoras
-├── prompts/            ← Catálogo de prompts, agentes de IA y contexto del sistema
+├── prompts/            ← Contexto de dominio y prompts para agentes de IA
 └── qa/                 ← Reportes de aseguramiento de calidad y seguridad
 ```
 
@@ -82,7 +84,7 @@ Documentos de seguimiento del desarrollo y visión del producto:
 
 Recursos para desarrollo asistido por modelos de lenguaje e inteligencia artificial:
 
-* **[Catálogo de Prompts y Agentes](./prompts/README.md)**: Inventario de los 8 prompts (`create-*`), 7 agentes especializados (`solution-architect`, `supabase-expert`, etc.), 4 instrucciones técnicas y flujo de trabajo sugerido.
+* **[Índice de prompts](./prompts/README.md)**: orden sugerido para una funcionalidad nueva y cómo pedirla.
 * **[MODULO_TUTORIALES_PROMPTS.md](./prompts/MODULO_TUTORIALES_PROMPTS.md)**: Prompts copy-paste para agentes IA + mapa de dónde buscar cada cosa del módulo Tutoriales.
 * **[AI_CONTEXT.md](./prompts/AI_CONTEXT.md)**: Guía rápida y contexto condensado del modelo de datos, prioridades y reglas de negocio para asistentes de IA.
 

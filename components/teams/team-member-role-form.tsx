@@ -7,6 +7,7 @@ import {
   type TeamMemberActionState,
 } from "@/app/dashboard/leagues/[slug]/teams/[teamSlug]/staff/actions";
 import { Button } from "@/components/ui/button";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { AppRole } from "@/types/database";
 
 const ASSIGNABLE_TEAM_ROLES: { value: AppRole; label: string }[] = [
@@ -41,6 +42,7 @@ export function TeamMemberRoleForm({
   );
 
   const selectId = `team-member-role-${memberId}`;
+  const { confirmSubmit, confirmDialog } = useConfirmDialog();
 
   return (
     <div className="space-y-2">
@@ -68,7 +70,15 @@ export function TeamMemberRoleForm({
           </Button>
         </form>
 
-        <form action={formRemoveAction}>
+        <form
+          action={formRemoveAction}
+          onSubmit={(event) =>
+            void confirmSubmit(event, () => ({
+              message: "¿Seguro que deseas remover a este miembro del staff?",
+              confirmLabel: "Remover",
+            }))
+          }
+        >
           <input type="hidden" name="memberId" value={memberId} />
           <Button
             type="submit"
@@ -76,11 +86,6 @@ export function TeamMemberRoleForm({
             size="sm"
             disabled={isUpdating || isRemoving}
             className="h-11 text-red-600 hover:bg-red-50 hover:text-red-700 md:h-9"
-            onClick={(e) => {
-              if (!window.confirm("¿Seguro que deseas remover a este miembro del staff?")) {
-                e.preventDefault();
-              }
-            }}
           >
             {isRemoving ? "Removiendo..." : "Remover"}
           </Button>
@@ -98,6 +103,7 @@ export function TeamMemberRoleForm({
           {removeState.message}
         </p>
       ) : null}
+      {confirmDialog}
     </div>
   );
 }

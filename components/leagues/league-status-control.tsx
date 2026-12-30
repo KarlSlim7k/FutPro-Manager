@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import { updateLeagueStatusAction } from "@/app/dashboard/leagues/actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { LEAGUE_STATUS_LABELS } from "@/lib/labels/status-labels";
 import type { LeagueStatus } from "@/types/database";
 
@@ -17,12 +18,15 @@ export function LeagueStatusControl({ leagueId, status }: LeagueStatusControlPro
   const [feedback, setFeedback] = useState<string | null>(null);
   // La tarjeta móvil y la fila de la tabla montan el control: el id no puede repetirse.
   const selectId = useId();
+  const { confirm, confirmDialog } = useConfirmDialog();
 
-  function handleChange(nextStatus: string) {
+  async function handleChange(nextStatus: string) {
     if (nextStatus === status) return;
-    const confirmed = window.confirm(
-      `¿Cambiar el estado de la liga a "${LEAGUE_STATUS_LABELS[nextStatus as LeagueStatus]}"? Esta acción queda registrada en auditoría.`
-    );
+    const confirmed = await confirm({
+      message: `¿Cambiar el estado de la liga a "${LEAGUE_STATUS_LABELS[nextStatus as LeagueStatus]}"? Esta acción queda registrada en auditoría.`,
+      confirmLabel: "Cambiar estado",
+      tone: "primary",
+    });
     if (!confirmed) return;
     setFeedback(null);
     startTransition(async () => {
@@ -40,7 +44,7 @@ export function LeagueStatusControl({ leagueId, status }: LeagueStatusControlPro
         id={selectId}
         value={status}
         disabled={isPending}
-        onChange={(e) => handleChange(e.target.value)}
+        onChange={(e) => void handleChange(e.target.value)}
         className="min-h-11 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-medium text-gray-700 transition-colors duration-150 hover:border-gray-300 disabled:opacity-50 md:min-h-0"
       >
         {STATUS_OPTIONS.map((opt) => (
@@ -50,6 +54,7 @@ export function LeagueStatusControl({ leagueId, status }: LeagueStatusControlPro
         ))}
       </select>
       {feedback ? <span role="status" className="text-xs text-gray-600">{feedback}</span> : null}
+      {confirmDialog}
     </div>
   );
 }

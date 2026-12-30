@@ -62,6 +62,16 @@ describe("CookieBanner", () => {
     expect(events).toEqual([true, false]);
   });
 
+  it("publica su alto mientras está visible, para no tapar la navegación móvil", async () => {
+    const root = document.documentElement.style;
+    expect(container.querySelector("[data-cookie-banner]")).not.toBeNull();
+    expect(root.getPropertyValue("--cookie-banner-h")).toBe("0px"); // jsdom no calcula alturas
+
+    await act(() => container.querySelector("button")!.click());
+
+    expect(root.getPropertyValue("--cookie-banner-h")).toBe("");
+  });
+
   it("reopens from the footer preferences event", async () => {
     await act(() => container.querySelector("button")!.click());
     await act(() => openCookieSettings());

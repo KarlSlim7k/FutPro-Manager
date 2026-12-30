@@ -58,6 +58,45 @@ describe("GlobalSearchModal", () => {
     expect(document.body.textContent).not.toContain("No se encontraron resultados");
   });
 
+  const press = (init: KeyboardEventInit) =>
+    act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })
+      );
+    });
+
+  it("es un <dialog> modal que enfoca el campo, bloquea el scroll y cierra con Escape", async () => {
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[aria-label="Buscar"]');
+    expect(dialog?.open).toBe(true);
+    expect(document.activeElement).toBe(dialog?.querySelector("input"));
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await press({ key: "Escape" });
+    expect(document.querySelector("dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+  });
+
+  it("Ctrl+K lo cierra y lo reabre, y el foco vuelve a quien lo tenía", async () => {
+    await press({ key: "k", ctrlKey: true });
+    expect(document.querySelector("dialog")).toBeNull();
+
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    await press({ key: "k", ctrlKey: true });
+    expect(document.querySelector("dialog")).not.toBeNull();
+    await press({ key: "Escape" });
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it("un clic en el fondo lo cierra; uno dentro del panel no", async () => {
+    await act(async () => document.querySelector("input")!.click());
+    expect(document.querySelector("dialog")).not.toBeNull();
+    await act(async () => document.querySelector("dialog")!.click());
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
   it("sin resultados reales sigue diciendo 'No se encontraron resultados'", async () => {
     vi.stubGlobal(
       "fetch",

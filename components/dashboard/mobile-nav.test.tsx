@@ -68,6 +68,17 @@ describe("DashboardMobileNav", () => {
     expect(document.activeElement).toBe(first);
   });
 
+  it("es un <dialog> modal y un clic en el fondo lo cierra", async () => {
+    await mount();
+    await open();
+    expect(dialog()?.tagName).toBe("DIALOG");
+    expect((dialog() as HTMLDialogElement).open).toBe(true);
+    await act(async () => dialog()!.querySelector<HTMLElement>("p")!.click());
+    expect(dialog()).not.toBeNull();
+    await act(async () => dialog()!.click());
+    expect(dialog()).toBeNull();
+  });
+
   it("marca una sola opción: en Admin ligas es la del drawer y no Ligas de la barra", async () => {
     location.pathname = "/dashboard/leagues/admin";
     await mount();

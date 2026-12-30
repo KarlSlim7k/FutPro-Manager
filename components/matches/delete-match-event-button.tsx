@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { deleteMatchEventAction } from "@/app/dashboard/leagues/[slug]/matches/[matchId]/events/actions";
 import { Button } from "@/components/ui/button";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 
 interface DeleteMatchEventButtonProps {
   leagueSlug: string;
@@ -17,11 +18,14 @@ export function DeleteMatchEventButton({
 }: DeleteMatchEventButtonProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
   async function handleDelete() {
-    if (!window.confirm("¿Seguro que deseas eliminar este evento del partido?")) {
-      return;
-    }
+    const confirmed = await confirm({
+      message: "¿Seguro que deseas eliminar este evento del partido?",
+      confirmLabel: "Eliminar",
+    });
+    if (!confirmed) return;
     setIsDeleting(true);
     setError(null);
     try {
@@ -49,6 +53,7 @@ export function DeleteMatchEventButton({
         {isDeleting ? "Eliminando..." : "Eliminar"}
       </Button>
       {error ? <span className="text-xs text-red-600">{error}</span> : null}
+      {confirmDialog}
     </div>
   );
 }

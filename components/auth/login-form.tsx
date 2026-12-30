@@ -294,7 +294,7 @@ export function LoginForm({
           return;
         }
 
-        // El rol elegido (`role_preference`) se aplica en el servidor al abrir el panel.
+        // La base asigna el rol elegido (`role_preference`) al crear la cuenta.
         if (data.session) {
           router.replace("/dashboard");
           router.refresh();

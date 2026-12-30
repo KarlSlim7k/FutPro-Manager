@@ -7,6 +7,7 @@ import {
   setUserSuspensionAction,
   type UserAdminActionState,
 } from "@/app/dashboard/users/user-admin-actions";
+import { useConfirmDialog } from "@/components/ui/confirm-dialog";
 import { USER_ROLE_LABELS } from "@/components/users/role-labels";
 
 const initialState: UserAdminActionState = { success: false, message: "" };
@@ -126,12 +127,21 @@ interface SuspensionControlsProps {
 export function UserSuspensionControls({ targetUserId, isSuspended }: SuspensionControlsProps) {
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ message: string; success: boolean } | null>(null);
+  const { confirm, confirmDialog } = useConfirmDialog();
 
-  function toggle() {
-    const confirmed = window.confirm(
+  async function toggle() {
+    const confirmed = await confirm(
       isSuspended
-        ? "¿Rehabilitar esta cuenta? El usuario recuperará acceso al panel."
-        : "¿Suspender esta cuenta? El usuario perderá acceso al panel la próxima vez que cambie de página."
+        ? {
+            message: "¿Rehabilitar esta cuenta? El usuario recuperará acceso al panel.",
+            confirmLabel: "Rehabilitar",
+            tone: "primary",
+          }
+        : {
+            message:
+              "¿Suspender esta cuenta? El usuario perderá acceso al panel la próxima vez que cambie de página.",
+            confirmLabel: "Suspender",
+          }
     );
     if (!confirmed) return;
     setFeedback(null);
@@ -145,7 +155,7 @@ export function UserSuspensionControls({ targetUserId, isSuspended }: Suspension
     <div className="flex flex-col items-start gap-1">
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => void toggle()}
         disabled={isPending}
         className={`min-h-11 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors duration-150 disabled:opacity-50 md:min-h-0 ${
           isSuspended
@@ -156,6 +166,7 @@ export function UserSuspensionControls({ targetUserId, isSuspended }: Suspension
         {isPending ? "Guardando…" : isSuspended ? "Rehabilitar" : "Suspender"}
       </button>
       {feedback ? <Feedback message={feedback.message} success={feedback.success} /> : null}
+      {confirmDialog}
     </div>
   );
 }

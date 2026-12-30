@@ -114,7 +114,7 @@ export async function getTutorials({ q, role, tag }: { q?: string; role?: AppRol
 
 ## 7. Seed inicial
 
-- `supabase/migrations/<timestamp>_tutorials_seed.sql` o archivo `supabase/seeds/tutorials.sql` con los 12 tutoriales de `MODULO_TUTORIALES_SPEC.md` §3 (títulos, summaries, tags, pasos 4-8, FAQs). Contenido redactado desde `docs/user-guide/*.md` (no inventar rutas).
+- `supabase/migrations/20260920161000_tutorials_seed.sql`, con los 12 tutoriales de `MODULO_TUTORIALES_SPEC.md` §3 (títulos, summaries, tags, pasos 4-8, FAQs). Contenido redactado desde `docs/user-guide/*.md` (no inventar rutas).
 - Media inicial: placeholders vacíos (`media_path = null`); gifs se suben después vía Dashboard Storage.
 
 ## 8. Qué leer antes de tocar código (orden)
