@@ -14,7 +14,6 @@ const { status } = spawnSync(process.execPath, [next, "build"], {
     // Las variables del proceso ganan a las de los archivos `.env*`.
     NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "placeholder-local",
-    SUPABASE_SERVICE_ROLE_KEY: "",
   },
 });
 

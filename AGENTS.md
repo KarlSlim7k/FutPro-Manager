@@ -28,7 +28,7 @@ El build de `verify` usa un Supabase ficticio: no toca datos reales y los `ECONN
 | `components/<dominio>/` | Componentes por dominio |
 | `components/ui/` | Primitivos reutilizables: búscalos aquí antes de crear uno |
 | `lib/<dominio>/` | Lógica de dominio, con sus pruebas al lado |
-| `lib/supabase/` | `server` (sesión y RLS), `client` (navegador), `public` (lecturas públicas sin cookies), `admin` (`service_role`, solo servidor) |
+| `lib/supabase/` | `server` (sesión y RLS), `client` (navegador), `public` (lecturas públicas sin cookies) |
 | `lib/permissions/` | Capacidades por rol en liga y partido |
 | `proxy.ts` | Sesión y redirecciones (el "middleware" de Next 16) |
 | `types/database.ts` | Tipos del modelo de datos, mantenidos a mano |
@@ -64,7 +64,7 @@ El build de `verify` usa un Supabase ficticio: no toca datos reales y los `ECONN
 
 - `git push`, abrir o fusionar un PR, y cualquier operación que reescriba historia.
 - Cambiar schema o RLS, ejecutar migraciones (`supabase db push`) y escribir o borrar datos de producción.
-- Variables de entorno y secretos. Usar `service_role` en un sitio nuevo (hoy solo en `app/dashboard/layout.tsx`; nunca en el navegador ni con prefijo `NEXT_PUBLIC_`).
+- Variables de entorno y secretos. La app no usa `service_role`; introducirlo requiere permiso (y nunca en el navegador ni con prefijo `NEXT_PUBLIC_`).
 - Despliegues, DNS y configuración de Vercel o CI.
 - Añadir o actualizar dependencias.
 

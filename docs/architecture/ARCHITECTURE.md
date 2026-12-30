@@ -20,7 +20,7 @@ FutPro Manager usa una arquitectura web full-stack sobre Next.js (App Router) y 
 - `components/`: componentes por dominio y componentes compartidos.
 - `components/ui/`: sistema UI reutilizable (`PageHeader`, `SectionHeader`, `EmptyState`, etc.).
 - `components/standings/`: componentes específicos de tabla de posiciones.
-- `lib/`: lógica de dominio y clientes Supabase (`client`, `server`, `public`, `admin`).
+- `lib/`: lógica de dominio y clientes Supabase (`client`, `server`, `public`).
 - `types/`: tipos TypeScript derivados del modelo de datos.
 - `docs/`: documentación técnica y operativa.
 - `supabase/`: migraciones y definición del schema.

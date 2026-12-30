@@ -45,9 +45,8 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Correo público de contacto/soporte |
 | `NEXT_PUBLIC_CDN_DOMAIN` | Opcional: dominio CDN para media (`resolveCdnMediaUrl`) |
 | `NEXT_PUBLIC_SUPABASE_MEDIA_CDN_URL` | Opcional: alternativa a la anterior |
-| `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor: asigna el rol elegido al registrarse |
 
-> ⚠️ `SUPABASE_SERVICE_ROLE_KEY` salta RLS: solo servidor, nunca en el navegador ni con prefijo `NEXT_PUBLIC_`. Hoy solo la usa `app/dashboard/layout.tsx` (mediante `lib/supabase/admin.ts`); usarla en otro sitio requiere permiso del dueño. Todo lo demás va con la sesión del usuario y RLS es la autoridad final. No subir `.env.local` a git.
+> ⚠️ La app no usa `SUPABASE_SERVICE_ROLE_KEY`: todo va con la sesión del usuario y RLS es la autoridad final. Esa clave salta RLS, así que introducirla requiere permiso del dueño. No subir `.env.local` a git.
 
 ### Base de datos
 
@@ -55,6 +54,7 @@ npm run dev                  # http://localhost:3000
 * Aplicar migraciones con Supabase CLI (`supabase db push` o `supabase migration up` en el entorno correspondiente). Requiere permiso del dueño.
 * Para probar con datos: `supabase/migrations/20260916090000_tercertiempo_seed.sql` (seed de liga de demostración).
 * El primer `super_admin` se asigna **por SQL administrativo** sobre `profiles.global_role`.
+* El rol elegido al registrarse lo asigna el trigger `handle_new_auth_user` al crear la cuenta; después solo lo cambia un `super_admin`.
 
 ### Correos de acceso
 
