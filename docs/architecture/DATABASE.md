@@ -86,7 +86,7 @@ El esquema de base de datos vive en `supabase/migrations/` organizado cronológi
 
 4. **Cuentas suspendidas** (migración `20261230060000`):
    - `account_is_active()` es la única condición. Una política restrictiva por tabla con RLS y en `storage.objects`, creada por `guard_suspended_accounts()`, niega lectura y escritura; en `profiles` queda la lectura de la fila propia.
-   - Las funciones RPC se rechazan antes de ejecutarse con `reject_suspended_rpc()`, configurada como `pgrst.db_pre_request`.
+   - `reject_suspended_requests()`, configurada como `pgrst.db_pre_request`, rechaza sus peticiones a la API antes de ejecutarlas (incluidas las RPC, que no pasan por RLS). Solo deja leer `/profiles`.
    - La reversión está en `supabase/rollback/`.
 
 ---

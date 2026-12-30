@@ -80,22 +80,31 @@ revoke all on function public.guard_suspended_accounts() from public, anon, auth
 select public.guard_suspended_accounts();
 
 -- 3) Las funciones `security definer` no pasan por RLS. PostgREST llama a esta
---    antes de cada petición y solo actúa en las llamadas RPC.
-create or replace function public.reject_suspended_rpc()
+--    antes de cada petición. A una cuenta suspendida solo le deja leer `/profiles`
+--    (RLS limita a su fila). Se compara la ruta exacta, sin decodificar: cualquier
+--    otra forma de escribirla se rechaza.
+create or replace function public.reject_suspended_requests()
 returns void
 language plpgsql
 set search_path = ''
 as $$
 begin
-  if current_setting('request.path', true) like '/rpc/%' and not public.account_is_active() then
-    raise exception 'Cuenta suspendida' using errcode = '42501';
+  if public.account_is_active() then
+    return;
   end if;
+
+  if current_setting('request.method', true) in ('GET', 'HEAD')
+    and current_setting('request.path', true) = '/profiles' then
+    return;
+  end if;
+
+  raise exception 'Cuenta suspendida' using errcode = '42501';
 end;
 $$;
 
-grant execute on function public.reject_suspended_rpc() to anon, authenticated, service_role;
+grant execute on function public.reject_suspended_requests() to anon, authenticated, service_role;
 
-alter role authenticator set pgrst.db_pre_request = 'public.reject_suspended_rpc';
+alter role authenticator set pgrst.db_pre_request = 'public.reject_suspended_requests';
 notify pgrst, 'reload config';
 
 -- 4) Que siempre quede una salida: por la API nadie se suspende a sí mismo ni deja

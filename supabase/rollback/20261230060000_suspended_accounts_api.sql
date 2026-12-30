@@ -6,7 +6,7 @@ begin;
 
 -- Primero se deja sin efecto la comprobación previa: PostgREST tarda un momento en
 -- releer su configuración y mientras tanto sigue llamando a la función.
-create or replace function public.reject_suspended_rpc()
+create or replace function public.reject_suspended_requests()
 returns void
 language plpgsql
 set search_path = ''
@@ -69,5 +69,5 @@ $$;
 
 commit;
 
--- `reject_suspended_rpc` queda como función vacía. Cuando la API haya recargado su
--- configuración se puede borrar: drop function public.reject_suspended_rpc();
+-- `reject_suspended_requests` queda como función vacía. Cuando la API haya recargado su
+-- configuración se puede borrar: drop function public.reject_suspended_requests();
