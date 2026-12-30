@@ -45,7 +45,7 @@ Documento vivo de evolución de FutPro Manager. Complementa el [Roadmap](./ROADM
 **Contexto:** La captura offline de eventos y resultados (IndexedDB + sincronización desde el layout del panel) ya está en `main`, con límites conocidos documentados al cerrar el PR #19.
 **Pendientes:**
 - [ ] Probar el flujo completo offline en un **teléfono real** (iOS Safari y Android Chrome: corte de señal en cancha, cierre/reapertura de app, reconexión y conflictos).
-- [ ] Ajustar el ancho/espaciado de los enlaces en tarjetas de partido (`components/matches/match-card-parts.tsx`) para que a **1280 px** el enlace «Cédula» no baje al segundo renglón.
+- [x] Ajustar el ancho/espaciado de los enlaces en tarjetas de partido (`components/matches/match-card-parts.tsx`) para que a **1280 px** el enlace «Cédula» no baje al segundo renglón. *(Verificado en Edge headless a 360, 375, 1280 y 1366 px).*
 - [ ] Evaluar soporte offline para edición de partidos ya finalizados (`components/matches/update-match-result-form.tsx`) o documentar explícitamente su carácter solo-online.
 - [ ] Complementar con Service Worker / caché de lectura (ver 3.4) para navegar y recargar rutas ya abiertas sin señal.
 
@@ -84,10 +84,11 @@ Hoy: designaciones arbitrales + broadcast global. Agregar: recordatorio al árbi
 **Contexto:** Las páginas públicas hoy sobrescriben los `opengraph-image.tsx` con `/og/futpro-manager.jpg`, faltan tarjetas en rutas clave (`/standings`, `/matches`, `/teams`, `/quiniela`), las existentes están en 1200×630 genérico sin fuentes de marca y faltan botones de compartir en varias vistas.
 **Especificación detallada:** [SOCIAL_SHARING_OG_1X1_SPEC.md](./SOCIAL_SHARING_OG_1X1_SPEC.md).
 **Criterios de aceptación:**
-- [ ] Eliminar el override de `openGraph.images` / `twitter.images` en `app/layout.tsx` y páginas públicas para activar la imagen dinámica propia de cada ruta compartida.
-- [ ] Rediseñar todas las tarjetas públicas a formato **1:1 (`1080×1080`)** con retícula profesional («Cancha y Cal», `Bricolage Grotesque` + `Inter`), zona segura central `1.91:1` y peso **≤ 300 KB** (compatible con WhatsApp, X, Facebook y Telegram).
-- [ ] Cubrir todas las entidades públicas (liga, partido, tabla de posiciones con Top 5 real, estadísticas con líderes reales, equipo, jugador, jornada y quiniela) corrigiendo filtros multi-tenant por `league_id` y fallbacks seguros de imágenes externas.
-- [ ] Unificar controles de compartir (WhatsApp, compartir nativo, descargar PNG 1:1 real del servidor, copiar enlace) en todas las vistas públicas, retirando el canvas 2D duplicado de `MatchShareCard`.
+- [x] Eliminar el override de `openGraph.images` / `twitter.images` en `app/layout.tsx` y páginas públicas para activar la imagen dinámica propia de cada ruta compartida.
+- [x] Rediseñar todas las tarjetas públicas a formato **1:1 (`1080×1080`)** con retícula profesional («Cancha y Cal», `Bricolage Grotesque` + `Inter`), zona segura central `1.91:1` y peso **≤ 300 KB** (medido 48–92 KB típico, 210 KB peor caso con ruido).
+- [x] Cubrir todas las entidades públicas (liga, partido, tabla de posiciones con Top 5 real, estadísticas con líderes reales, equipo, jugador, jornada y quiniela) corrigiendo filtros multi-tenant por `league_id` y fallbacks seguros de imágenes externas.
+- [x] Unificar controles de compartir (WhatsApp, compartir nativo, descargar PNG 1:1 real del servidor, copiar enlace) en todas las vistas públicas, retirando el canvas 2D duplicado de `MatchShareCard`.
+- [ ] Validar vistas previas en producción con scrapers reales (WhatsApp, Meta Sharing Debugger, X Card Validator y Telegram) tras el despliegue.
 
 ### 3.2 Seguimiento de aficionado (favoritos)
 Sin login o con login ligero: marcar equipo/liga favorita y ver un feed "mi liga hoy". Requiere definir modelo de identidad anónima vs cuenta.

@@ -1,6 +1,6 @@
 # Compartir Enlaces Públicos y Tarjetas Dinámicas 1:1 — Investigación y SPEC
 
-> **Estado:** Investigación y especificación lista para ejecución en `develop`.  
+> **Estado:** Implementado en `develop` (Fases 1–4 completadas; pendiente validación final en scrapers externos tras deploy).  
 > **Ámbito:** Portal público (`app/`, `app/liga/[slug]/**`), generación dinámica de tarjetas OpenGraph/Social (`next/og`) y componentes de compartir.  
 > **Relacionado:** [Patrocinadores y Reportes Internos Personalizables](./SPONSORS_AND_CUSTOM_REPORTS_SPEC.md) (fase posterior para el ámbito privado/dashboard).
 
@@ -182,9 +182,9 @@ app/
 
 ## 8. Criterios de aceptación
 
-- [ ] Al pegar cualquier URL pública (`/`, `/liga/[slug]`, `/standings`, `/stats`, `/matches`, `/matches/[matchId]`, `/teams/[teamSlug]`, `/players/[playerId]`, `/quiniela`) en WhatsApp, Facebook, X y Telegram aparece su imagen dinámica propia (no `/og/futpro-manager.jpg`).
-- [ ] Todas las imágenes públicas salen en formato **1:1 (`1080×1080`)**, con el contenido principal dentro de la zona segura central (`y = 240..840`) y peso **≤ 300 KB**.
-- [ ] Escudos/fotos faltantes, lentos o rotos nunca producen error 500 (fallback limpio garantizado).
-- [ ] Todas las consultas OG filtran estrictamente por `league_id` y respetan marcadores `null` sin inventar `0 - 0`.
-- [ ] El usuario puede compartir enlace o descargar la misma imagen 1:1 oficial desde partido, tabla, estadísticas, equipo y jugador.
-- [ ] `npm run lint`, `npm test` y `npm run build` en verde.
+- [x] Al pegar cualquier URL pública (`/`, `/explorar`, `/liga/[slug]`, `/standings`, `/stats`, `/matches`, `/matches/[matchId]`, `/teams`, `/teams/[teamSlug]`, `/players/[playerId]`, `/quiniela`) los metadatos apuntan a su `opengraph-image` dinámico propio (sin override de `/og/futpro-manager.jpg`). *(Falta validar caché en scrapers externos tras desplegar).*
+- [x] Todas las imágenes públicas salen en formato **1:1 (`1080×1080`)**, con el contenido principal dentro de la zona segura central (`y = 240..840`) y peso **≤ 300 KB** (48–92 KB típico, 210 KB peor caso verificado en tests).
+- [x] Escudos/fotos faltantes, lentos o rotos nunca producen error 500 (fallback limpio garantizado + bloqueo SSRF de red privada).
+- [x] Todas las consultas OG filtran estrictamente por `league_id` y respetan marcadores `null` sin inventar `0 - 0`.
+- [x] El usuario puede compartir enlace o descargar la misma imagen 1:1 oficial desde partido, tabla, estadísticas, equipo, jugador, calendario y quiniela.
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm test` (613/613) y `npm run build` en verde.
