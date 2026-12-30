@@ -99,8 +99,16 @@ export function StandingMobileList({
                   <span className="text-sm text-gray-600">{index + 1}</span>
                   <span className="flex min-w-0 items-center gap-2">
                     {logoUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={logoUrl} alt="" className="h-6 w-6 shrink-0 rounded object-contain" />
+                      // eslint-disable-next-line @next/next/no-img-element -- logo_url admite cualquier host; next/image exigiría remotePatterns.
+                      <img
+                        src={logoUrl}
+                        alt=""
+                        width={24}
+                        height={24}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-6 w-6 shrink-0 rounded object-contain"
+                      />
                     ) : null}
                     <span className="line-clamp-2 break-words text-sm font-medium text-gray-900">
                       {name}

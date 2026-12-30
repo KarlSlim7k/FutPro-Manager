@@ -64,8 +64,16 @@ function TeamLogo({ url, hasAnyLogo }: { url: string | null; hasAnyLogo: boolean
   if (!hasAnyLogo) return null;
   if (!url) return <span className="h-6 w-6 shrink-0 rounded-full bg-pub-raised" aria-hidden />;
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt="" className="h-6 w-6 shrink-0 rounded-full object-contain" />
+    // eslint-disable-next-line @next/next/no-img-element -- logo_url admite cualquier host; next/image exigiría remotePatterns.
+    <img
+      src={url}
+      alt=""
+      width={24}
+      height={24}
+      loading="lazy"
+      decoding="async"
+      className="h-6 w-6 shrink-0 rounded-full object-contain"
+    />
   );
 }
 

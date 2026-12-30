@@ -2,6 +2,8 @@ import { cn } from "@/lib/utils";
 
 export type TeamCrestSize = "sm" | "md" | "lg" | "xl";
 
+const sizePixels: Record<TeamCrestSize, number> = { sm: 24, md: 40, lg: 56, xl: 80 };
+
 const sizeStyles: Record<TeamCrestSize, string> = {
   sm: "h-6 w-6 rounded-lg text-xs",
   md: "h-10 w-10 rounded-lg text-base",
@@ -35,8 +37,17 @@ export function TeamCrest({ name, logoUrl, size = "md", className }: TeamCrestPr
       )}
     >
       {logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt="" className="h-full w-full object-contain p-1" />
+        // eslint-disable-next-line @next/next/no-img-element -- logo_url admite cualquier host; next/image exigiría remotePatterns.
+        <img
+          src={logoUrl}
+          alt=""
+          width={sizePixels[size]}
+          height={sizePixels[size]}
+          // El tamaño xl encabeza la ficha del equipo: se ve sin desplazar.
+          loading={size === "xl" ? "eager" : "lazy"}
+          decoding="async"
+          className="h-full w-full object-contain p-1"
+        />
       ) : (
         <span className="font-display font-medium leading-none text-pub-soft">{initial}</span>
       )}
