@@ -1,14 +1,31 @@
-/* eslint-disable @next/next/no-img-element -- ImageResponse renders server-side images with Satori, which requires native img elements. */
-import { ImageResponse } from "next/og";
+import { fetchSafeImageDataUri } from "@/lib/og/fetch-image";
+import {
+  getOgLeague,
+  getOgSeason,
+  getOgStandings,
+  getOgTeams,
+} from "@/lib/og/liga-data";
+import { ligaTop, renderLigaCard } from "@/lib/og/liga-render";
+import {
+  OgCanvas,
+  OgCrest,
+  OgFooter,
+  OgMetricPill,
+} from "@/lib/og/primitives";
+import {
+  OG_COLORS,
+  OG_FONTS,
+  resolveSafeAccentColor,
+  truncateText,
+} from "@/lib/og/tokens";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export const runtime = "nodejs";
-export const alt = "Equipo en FutPro Manager";
-export const size = {
-  width: 1200,
-  height: 630,
-};
+export const alt = "Club en FutPro Manager";
+export const size = { width: 1080, height: 1080 };
 export const contentType = "image/png";
+
+const pillStyle = { alignItems: "center", padding: "10px 24px" } as const;
 
 export default async function Image({
   params,
@@ -16,163 +33,117 @@ export default async function Image({
   params: Promise<{ slug: string; teamSlug: string }>;
 }) {
   const { slug, teamSlug } = await params;
-  const supabase = createPublicClient();
 
-  const [{ data: league }, { data: team }] = await Promise.all([
-    supabase.from("leagues").select("id, name").eq("slug", slug).maybeSingle(),
-    supabase
-      .from("teams")
-      .select("name, slug, logo_url")
-      .eq("slug", teamSlug)
-      .maybeSingle(),
-  ]);
+  return renderLigaCard("team", async () => {
+    const supabase = createPublicClient();
+    const league = await getOgLeague(supabase, slug);
+    if (!league) return null;
 
-  const leagueName = league?.name ?? "Liga Deportiva";
-  const teamName = team?.name ?? "Equipo";
-  const teamLogo = team?.logo_url ?? null;
+    const [season, teams] = await Promise.all([
+      getOgSeason(supabase, league.id),
+      getOgTeams(supabase, league.id),
+    ]);
+    const team = teams.find((item) => item.slug === teamSlug);
+    if (!team) return null;
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          height: "100%",
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          backgroundColor: "#064e3b",
-          backgroundImage:
-            "radial-gradient(circle at 80% 20%, #047857 0%, #064e3b 60%, #022c22 100%)",
-          padding: "60px 70px",
-          fontFamily: "system-ui, -apple-system, sans-serif",
-          color: "#ffffff",
-        }}
-      >
-        {/* Cabecera */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "20px", fontWeight: 700, color: "#34d399" }}>
-              {leagueName}
-            </span>
-          </div>
+    const standings = season
+      ? await getOgStandings(supabase, league.id, season.id, teams)
+      : [];
+    const position = standings.findIndex((row) => row.team_id === team.id);
+    // Sin partidos jugados el orden es solo alfabético: no hay posición.
+    const row = standings.some((item) => item.played > 0)
+      ? standings[position]
+      : undefined;
 
-          <div
-            style={{
-              padding: "6px 16px",
-              borderRadius: "9999px",
-              backgroundColor: "rgba(255, 255, 255, 0.12)",
-              border: "1px solid rgba(255, 255, 255, 0.2)",
-              fontSize: "13px",
-              fontWeight: 600,
-              textTransform: "uppercase",
-              color: "#a7f3d0",
-            }}
-          >
-            Club Oficial
-          </div>
-        </div>
+    const [leagueLogo, crest] = await Promise.all([
+      fetchSafeImageDataUri(league.logo_url),
+      fetchSafeImageDataUri(team.logo_url),
+    ]);
+    const accent = resolveSafeAccentColor(team.primary_color);
 
-        {/* Centro: Escudo y Nombre */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "40px",
-          }}
-        >
-          {teamLogo ? (
-            <img
-              src={teamLogo}
-              alt={teamName}
-              style={{
-                width: "160px",
-                height: "160px",
-                borderRadius: "28px",
-                objectFit: "contain",
-                backgroundColor: "#ffffff",
-                padding: "16px",
-                boxShadow: "0 25px 30px -10px rgba(0, 0, 0, 0.5)",
-              }}
-            />
-          ) : (
+    return {
+      element: (
+        <OgCanvas
+          top={ligaTop({
+            name: league.name,
+            logoDataUri: leagueLogo,
+            title: "Club Oficial",
+          })}
+          center={
             <div
               style={{
-                width: "150px",
-                height: "150px",
-                borderRadius: "28px",
-                backgroundColor: "#059669",
-                border: "2px solid #34d399",
                 display: "flex",
+                flexDirection: "column",
                 alignItems: "center",
-                justifyContent: "center",
-                fontSize: "72px",
-                fontWeight: 900,
-                color: "#ffffff",
-                boxShadow: "0 25px 30px -10px rgba(0, 0, 0, 0.5)",
               }}
             >
-              {teamName.charAt(0).toUpperCase()}
+              <OgCrest
+                dataUri={crest}
+                name={team.name}
+                size={216}
+                accent={accent}
+              />
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "center",
+                  marginTop: 18,
+                  textAlign: "center",
+                  fontFamily: OG_FONTS.display,
+                  fontWeight: 800,
+                  fontSize: 68,
+                  lineHeight: 1.08,
+                  wordBreak: "break-word",
+                }}
+              >
+                {truncateText(team.name, 40)}
+              </div>
+              <div
+                style={{
+                  display: "flex",
+                  width: 160,
+                  height: 8,
+                  marginTop: 18,
+                  borderRadius: 4,
+                  backgroundColor: accent,
+                }}
+              />
+              {row ? (
+                <div style={{ display: "flex", width: "100%", marginTop: 22 }}>
+                  <OgMetricPill
+                    value={`${position + 1}°`}
+                    label="Posición"
+                    accent={accent}
+                    style={pillStyle}
+                  />
+                  <OgMetricPill
+                    value={row.points}
+                    label={row.points === 1 ? "Punto" : "Puntos"}
+                    style={{ ...pillStyle, marginLeft: 20 }}
+                  />
+                  <OgMetricPill
+                    value={row.played}
+                    label="Jugados"
+                    style={{ ...pillStyle, marginLeft: 20 }}
+                  />
+                </div>
+              ) : (
+                <div
+                  style={{
+                    display: "flex",
+                    marginTop: 30,
+                    fontSize: 32,
+                    color: OG_COLORS.soft,
+                  }}
+                >
+                  Plantilla, partidos y estadísticas
+                </div>
+              )}
             </div>
-          )}
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            <h1
-              style={{
-                fontSize: "58px",
-                fontWeight: 900,
-                lineHeight: 1.1,
-                letterSpacing: "-1.5px",
-                color: "#ffffff",
-                margin: 0,
-              }}
-            >
-              {teamName}
-            </h1>
-            <p
-              style={{
-                fontSize: "22px",
-                color: "#a7f3d0",
-                margin: 0,
-                fontWeight: 500,
-              }}
-            >
-              Plantilla de jugadores, estadísticas, partidos y posiciones.
-            </p>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            paddingTop: "20px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.15)",
-            fontSize: "16px",
-            color: "#6ee7b7",
-          }}
-        >
-          <span>Ficha oficial de club deportivo</span>
-          <span style={{ color: "#ffffff", fontWeight: 700 }}>FutPro Manager</span>
-        </div>
-      </div>
-    ),
-    {
-      ...size,
-    }
-  );
+          }
+          bottom={<OgFooter meta={season?.name} />}
+        />
+      ),
+    };
+  });
 }

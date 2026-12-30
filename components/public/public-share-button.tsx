@@ -1,22 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Share2 } from "lucide-react";
+import { Check, Download, Share2 } from "lucide-react";
 import { publicButtonClass } from "@/components/public/public-button";
+import { slugifyFilename, useShareCard } from "@/components/social/share-image";
 
-export function PublicShareButton({ title }: { title: string }) {
+interface PublicShareButtonProps {
+  title: string;
+  shareText?: string;
+  /** Tarjeta 1:1: se adjunta al compartir (si se puede) y se ofrece para descargar. */
+  imageUrl?: string;
+}
+
+export function PublicShareButton({ title, shareText, imageUrl }: PublicShareButtonProps) {
   const [copied, setCopied] = useState(false);
+  const { busy, message, download, share } = useShareCard();
 
   async function handleShare() {
     const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title, url });
-        return;
-      } catch {
-        return;
-      }
-    }
+    if (await share({ title, text: shareText, url, imageUrl })) return;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -26,10 +28,11 @@ export function PublicShareButton({ title }: { title: string }) {
     }
   }
 
-  return (
+  const shareButton = (
     <button
       type="button"
       onClick={handleShare}
+      disabled={busy !== null}
       className={publicButtonClass({ variant: "secondary", size: "sm" })}
     >
       {copied ? (
@@ -37,7 +40,33 @@ export function PublicShareButton({ title }: { title: string }) {
       ) : (
         <Share2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
       )}
-      <span aria-live="polite">{copied ? "Enlace copiado" : "Compartir"}</span>
+      <span aria-live="polite">
+        {copied ? "Enlace copiado" : busy === "share" ? "Preparando..." : "Compartir"}
+      </span>
     </button>
+  );
+
+  if (!imageUrl) return shareButton;
+
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      {shareButton}
+      <button
+        type="button"
+        onClick={() => download(imageUrl, slugifyFilename(title))}
+        disabled={busy !== null}
+        title="Descargar tarjeta"
+        className={publicButtonClass({ variant: "ghost", size: "sm", className: "min-w-11" })}
+      >
+        <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+        {/* En móvil el encabezado es angosto: queda el ícono y el nombre para lectores. */}
+        <span className="sr-only sm:not-sr-only">
+          {busy === "download" ? "Descargando..." : "Descargar tarjeta"}
+        </span>
+      </button>
+      <p role="status" className="w-full text-right text-sm text-pub-warn empty:sr-only">
+        {message}
+      </p>
+    </div>
   );
 }

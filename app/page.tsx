@@ -28,13 +28,11 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_MX",
     siteName: "FutPro Manager",
-    images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: "FutPro Manager — Administra ligas de fútbol amateur",
     description: "Plataforma SaaS para digitalizar ligas de fútbol amateur.",
-    images: ["/og/futpro-manager.jpg"],
   },
 };
 

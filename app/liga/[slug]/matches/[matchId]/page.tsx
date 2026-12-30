@@ -83,7 +83,7 @@ export async function generateMetadata({ params }: PublicMatchDetailPageProps): 
 
   const { data: matchData } = await supabase
     .from("matches")
-    .select("home_team_id, away_team_id")
+    .select("home_team_id, away_team_id, status, home_score, away_score")
     .eq("league_id", leagueData.id)
     .eq("id", matchId)
     .maybeSingle();
@@ -102,8 +102,17 @@ export async function generateMetadata({ params }: PublicMatchDetailPageProps): 
   const homeTeamName = teamsMap.get(matchData.home_team_id) ?? "Equipo local";
   const awayTeamName = teamsMap.get(matchData.away_team_id) ?? "Equipo visitante";
 
-  const title = `${homeTeamName} vs ${awayTeamName} - ${leagueData.name} | FutPro Manager`;
-  const description = `Detalle público del partido ${homeTeamName} vs ${awayTeamName} en ${leagueData.name}.`;
+  // Sin los dos marcadores no se anuncia resultado: nunca un 0 - 0 inventado.
+  const { status, home_score: homeScore, away_score: awayScore } = matchData;
+  const result =
+    status === "completed" && homeScore !== null && awayScore !== null
+      ? `${homeTeamName} ${homeScore} - ${awayScore} ${awayTeamName}`
+      : null;
+
+  const title = `${result ?? `${homeTeamName} vs ${awayTeamName}`} - ${leagueData.name} | FutPro Manager`;
+  const description = result
+    ? `Resultado final: ${result} en ${leagueData.name}.`
+    : `Detalle público del partido ${homeTeamName} vs ${awayTeamName} en ${leagueData.name}.`;
   return {
     title,
     description,
@@ -113,10 +122,11 @@ export async function generateMetadata({ params }: PublicMatchDetailPageProps): 
       type: "article",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
-    twitter: { card: "summary", title, description,
-      images: ["/og/futpro-manager.jpg"],
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
     },
   };
 }
@@ -302,6 +312,7 @@ export default async function PublicMatchDetailPage({ params }: PublicMatchDetai
               matchStatus={match.status}
               matchDate={formatMatchDateTimeFull(match.scheduled_at)}
               theme="dark"
+              imageUrl={`/liga/${league.slug}/matches/${match.id}/opengraph-image`}
             />
           </div>
 

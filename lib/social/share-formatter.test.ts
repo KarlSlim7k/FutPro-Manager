@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { formatMatchShareText, formatStandingsShareText, formatTopScorerShareText, buildWhatsAppShareUrl, buildTwitterShareUrl } from "./share-formatter";
+import {
+  formatMatchShareText,
+  formatStandingsShareText,
+  formatTopScorerShareText,
+  formatTeamShareText,
+  formatLeagueShareText,
+  formatPlayerShareText,
+  formatMatchesShareText,
+  formatQuinielaShareText,
+  buildWhatsAppShareUrl,
+  buildTwitterShareUrl,
+  buildFacebookShareUrl,
+} from "./share-formatter";
 
 describe("share-formatter", () => {
   it("formats match share text for finished match with score", () => {
@@ -74,5 +86,113 @@ describe("share-formatter", () => {
     expect(twUrl).toContain("https://twitter.com/intent/tweet?");
     expect(twUrl).toContain("text=Golazo");
     expect(twUrl).toContain("url=https%3A%2F%2Ffutpro.app");
+  });
+});
+
+describe("formatMatchShareText sin marcador", () => {
+  const base = { leagueName: "Liga", homeTeam: "Leones", awayTeam: "Pumas" };
+
+  it.each([
+    ["completed", null, null],
+    ["completed", undefined, undefined],
+    ["completed", 2, null],
+    ["in_progress", null, 0],
+  ] as const)("%s con %s - %s no inventa resultado", (status, homeScore, awayScore) => {
+    const text = formatMatchShareText({ ...base, status, homeScore, awayScore });
+    expect(text).toContain("*Leones* No disponible *Pumas*");
+    expect(text).not.toMatch(/null|undefined|\d - \d/);
+  });
+
+  it("conserva un 0 - 0 real", () => {
+    const text = formatMatchShareText({ ...base, status: "completed", homeScore: 0, awayScore: 0 });
+    expect(text).toContain("*Leones* 0 - 0 *Pumas*");
+  });
+
+  it("un partido programado dice vs aunque la base traiga 0 - 0", () => {
+    const text = formatMatchShareText({ ...base, status: "scheduled", homeScore: 0, awayScore: 0 });
+    expect(text).toContain("*Leones* vs *Pumas*");
+  });
+});
+
+describe("formatTeamShareText", () => {
+  it("nombra al equipo y la liga", () => {
+    expect(formatTeamShareText({ teamName: "Halcones", leagueName: "Liga" })).toBe(
+      "🛡️ *Halcones* en Liga"
+    );
+  });
+});
+
+describe("formatLeagueShareText", () => {
+  it("incluye temporada, sede y enlace", () => {
+    expect(
+      formatLeagueShareText({
+        leagueName: "Liga Perote",
+        seasonName: "Apertura 2026",
+        location: "Perote, Veracruz",
+        url: "https://futpro.app/liga/perote",
+      })
+    ).toBe(
+      "🏆 *Liga Perote*\nTemporada: Apertura 2026\n📍 Perote, Veracruz\n\n👉 Consulta el calendario, la tabla y los goleadores:\nhttps://futpro.app/liga/perote"
+    );
+  });
+
+  it("omite lo que falta", () => {
+    expect(formatLeagueShareText({ leagueName: "Liga Perote", location: null })).toBe(
+      "🏆 *Liga Perote*"
+    );
+  });
+});
+
+describe("formatPlayerShareText", () => {
+  const base = { playerName: "Ana Ruiz", leagueName: "Liga" };
+
+  it("incluye equipo, posición, goles y enlace", () => {
+    const text = formatPlayerShareText({
+      ...base,
+      teamName: "Halcones",
+      position: "Delantera",
+      goals: 7,
+      url: "https://futpro.app/liga/x/players/1",
+    });
+    expect(text).toContain("*Ana Ruiz*");
+    expect(text).toContain("Halcones • Liga");
+    expect(text).toContain("Posición: Delantera");
+    expect(text).toContain("7 goles");
+    expect(text).toContain("https://futpro.app/liga/x/players/1");
+  });
+
+  it("usa el singular con un gol", () => {
+    expect(formatPlayerShareText({ ...base, goals: 1 })).toMatch(/1 gol$/);
+  });
+
+  it.each([0, null, undefined])("con %s goles no anuncia cifra", (goals) => {
+    expect(formatPlayerShareText({ ...base, goals })).toBe("👤 *Ana Ruiz*\n🛡️ Liga");
+  });
+});
+
+describe("formatMatchesShareText y formatQuinielaShareText", () => {
+  it("calendario con jornada y enlace", () => {
+    const text = formatMatchesShareText({
+      leagueName: "Liga",
+      roundName: "Jornada 4",
+      url: "https://futpro.app/liga/x/matches",
+    });
+    expect(text).toContain("Calendario — Liga");
+    expect(text).toContain("Jornada 4");
+    expect(text).toContain("https://futpro.app/liga/x/matches");
+  });
+
+  it("quiniela sin jornada ni enlace es solo el encabezado", () => {
+    expect(formatQuinielaShareText({ leagueName: "Liga", roundName: null })).toBe(
+      "🔮 *Quiniela de la afición — Liga*"
+    );
+  });
+});
+
+describe("buildFacebookShareUrl", () => {
+  it("codifica el enlace completo", () => {
+    expect(buildFacebookShareUrl("https://futpro.app/liga/x?a=1&b=2")).toBe(
+      "https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ffutpro.app%2Fliga%2Fx%3Fa%3D1%26b%3D2"
+    );
   });
 });

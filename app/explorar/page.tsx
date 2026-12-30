@@ -21,7 +21,6 @@ export const metadata: Metadata = {
     type: "website",
     locale: "es_MX",
     siteName: "FutPro Manager",
-    images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
   },
 };
 

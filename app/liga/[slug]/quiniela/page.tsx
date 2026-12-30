@@ -4,6 +4,8 @@ import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
 import { QuinielaBoard, type QuinielaMatchItem } from "@/components/quiniela/quiniela-board";
+import { SocialShareButtons } from "@/components/social/social-share-buttons";
+import { formatQuinielaShareText } from "@/lib/social/share-formatter";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
 
@@ -32,7 +34,11 @@ export async function generateMetadata({ params }: QuinielaPageProps): Promise<M
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
     },
   };
 }
@@ -98,6 +104,14 @@ export default async function PublicQuinielaPage({ params }: QuinielaPageProps) 
           <p className="text-sm text-pub-soft">
             Pon a prueba tu conocimiento deportivo pronosticando los marcadores de {league.name}.
           </p>
+          <SocialShareButtons
+            variant="compact"
+            className="-ml-3 mt-2 self-start"
+            title={`Quiniela · ${league.name}`}
+            shareText={formatQuinielaShareText({ leagueName: league.name })}
+            imageUrl={`/liga/${league.slug}/quiniela/opengraph-image`}
+            downloadFilename={`quiniela-${league.slug}`}
+          />
         </div>
 
         <QuinielaBoard

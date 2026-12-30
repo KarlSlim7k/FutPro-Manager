@@ -7,6 +7,8 @@ import { PublicMatchCard, PublicMatchList } from "@/components/public/public-mat
 import { EmptyState } from "@/components/ui/empty-state";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
+import { SocialShareButtons } from "@/components/social/social-share-buttons";
+import { formatMatchesShareText } from "@/lib/social/share-formatter";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
 import type { Match, Season, Team, Venue } from "@/types/database";
@@ -45,16 +47,22 @@ export async function generateMetadata({ params }: LeagueMatchesPublicPageProps)
 
   const title = `Partidos - ${data.name} | FutPro Manager`;
   const description = `Calendario y resultados públicos de ${data.name}.`;
-  return { title, description, openGraph: {
+  return {
+    title,
+    description,
+    openGraph: {
       title,
       description,
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
-    }, twitter: { card: "summary", title, description,
-      images: ["/og/futpro-manager.jpg"],
-    } };
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
 }
 
 export default async function LeagueMatchesPublicPage({ params, searchParams }: LeagueMatchesPublicPageProps) {
@@ -225,6 +233,18 @@ export default async function LeagueMatchesPublicPage({ params, searchParams }: 
               <span>Descargar calendario (.ics)</span>
             </a>
           </div>
+
+          <SocialShareButtons
+            variant="compact"
+            className="-ml-3"
+            title={`Partidos · ${league.name}`}
+            shareText={formatMatchesShareText({
+              leagueName: league.name,
+              roundName: validRound || null,
+            })}
+            imageUrl={`/liga/${league.slug}/matches/opengraph-image`}
+            downloadFilename={`partidos-${league.slug}`}
+          />
 
           {seasons.length > 1 ? (
             <MatchSeasonSelector

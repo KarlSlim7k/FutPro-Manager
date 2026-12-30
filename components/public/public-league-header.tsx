@@ -3,10 +3,13 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PublicShareButton } from "@/components/public/public-share-button";
 import { GlobalSearchTrigger } from "@/components/search/global-search-trigger";
+import { formatLeagueLocation } from "@/lib/leagues/format-location";
+import { formatLeagueShareText } from "@/lib/social/share-formatter";
 import type { League, LeagueStatus } from "@/types/database";
 
 type PublicLeagueHeaderProps = {
-  league: Pick<League, "name" | "slug" | "description" | "status"> & { logo_url?: string | null };
+  league: Pick<League, "name" | "slug" | "description" | "status"> &
+    Partial<Pick<League, "logo_url" | "city" | "state" | "region" | "country">>;
 };
 
 const LEAGUE_STATUS_LABELS: Record<LeagueStatus, string> = {
@@ -22,6 +25,8 @@ function leagueStatusText(status: LeagueStatus) {
 }
 
 export function PublicLeagueHeader({ league }: PublicLeagueHeaderProps) {
+  const formattedLocation = formatLeagueLocation(league);
+
   return (
     <div className="relative overflow-hidden rounded-2xl border border-pub-line bg-pub-deep p-5 text-pub-ink sm:p-6">
       <Image
@@ -45,7 +50,14 @@ export function PublicLeagueHeader({ league }: PublicLeagueHeaderProps) {
           </Link>
           <div className="flex items-center gap-2">
             <GlobalSearchTrigger variant="pub" />
-            <PublicShareButton title={league.name} />
+            <PublicShareButton
+              title={league.name}
+              shareText={formatLeagueShareText({
+                leagueName: league.name,
+                location: formattedLocation,
+              })}
+              imageUrl={`/liga/${league.slug}/opengraph-image`}
+            />
           </div>
         </div>
 
