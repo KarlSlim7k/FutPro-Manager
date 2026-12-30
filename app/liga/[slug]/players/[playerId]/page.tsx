@@ -6,6 +6,8 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { PublicLeagueHeader } from "@/components/public/public-league-header";
 import { PublicNav } from "@/components/public/public-nav";
 import { PublicBreadcrumbs } from "@/components/public/public-breadcrumbs";
+import { SocialShareButtons } from "@/components/social/social-share-buttons";
+import { formatPlayerShareText } from "@/lib/social/share-formatter";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
 import type {
@@ -111,10 +113,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "profile",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
-    twitter: { card: "summary", title, description,
-      images: ["/og/futpro-manager.jpg"],
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
     },
   };
 }
@@ -145,7 +148,7 @@ export default async function PublicPlayerPage({ params }: Props) {
   const teamIds = [...new Set(registrations.map((r) => r.team_id))];
   const seasonIds = [...new Set(registrations.map((r) => r.season_id))];
 
-  const [teamsRes, seasonsRes, eventsRes] = await Promise.all([
+  const [teamsRes, seasonsRes, eventsRes, goalsRes] = await Promise.all([
     teamIds.length
       ? supabase.from("teams").select("id, name, slug").eq("league_id", league.id).in("id", teamIds)
       : Promise.resolve({ data: [], error: null }),
@@ -158,11 +161,21 @@ export default async function PublicPlayerPage({ params }: Props) {
       .eq("player_id", player.id)
       .order("minute", { ascending: false })
       .limit(20),
+    // Conteo aparte: la lista de eventos está recortada a 20 y no sirve para sumar goles.
+    supabase
+      .from("match_events")
+      .select("id", { count: "exact", head: true })
+      .eq("player_id", player.id)
+      .in("event_type", ["goal", "penalty_goal"]),
   ]);
 
   const teamsMap = new Map(((teamsRes.data ?? []) as TeamItem[]).map((t) => [t.id, t]));
   const seasonsMap = new Map(((seasonsRes.data ?? []) as SeasonItem[]).map((s) => [s.id, s]));
   const events = (eventsRes.data ?? []) as EventItem[];
+  const activeRegistration = registrations.find((r) => r.status === "active");
+  const currentTeamName = activeRegistration
+    ? teamsMap.get(activeRegistration.team_id)?.name
+    : undefined;
 
   const linkClass =
     "pub-focus inline-flex min-h-11 items-center rounded text-pub-ink transition-colors duration-150 hover:underline";
@@ -218,6 +231,23 @@ export default async function PublicPlayerPage({ params }: Props) {
                 </div>
               </dl>
             </div>
+          </div>
+
+          <div className="mt-5 border-t border-pub-line pt-4">
+            <SocialShareButtons
+              variant="compact"
+              className="-ml-3"
+              title={`${player.full_name} · ${league.name}`}
+              shareText={formatPlayerShareText({
+                playerName: player.full_name,
+                leagueName: league.name,
+                teamName: currentTeamName,
+                position: player.preferred_position,
+                goals: goalsRes.count,
+              })}
+              imageUrl={`/liga/${league.slug}/players/${player.id}/opengraph-image`}
+              downloadFilename={`jugador-${player.id}`}
+            />
           </div>
         </section>
 

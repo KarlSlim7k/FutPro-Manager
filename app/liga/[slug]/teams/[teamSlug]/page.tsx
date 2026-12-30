@@ -174,13 +174,11 @@ export async function generateMetadata({ params }: PublicTeamDetailPageProps): P
       type: "website",
       locale: "es_MX",
       siteName: "FutPro Manager",
-      images: [{ url: "/og/futpro-manager.jpg", width: 1200, height: 630 }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: ["/og/futpro-manager.jpg"],
     },
   };
 }
@@ -317,6 +315,8 @@ export default async function PublicTeamDetailPage({ params, searchParams }: Pub
                 teamName: team.name,
                 leagueName: league.name,
               })}
+              imageUrl={`/liga/${league.slug}/teams/${team.slug}/opengraph-image`}
+              downloadFilename={`equipo-${team.slug}`}
             />
           </div>
         </section>

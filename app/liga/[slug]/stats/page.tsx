@@ -11,6 +11,8 @@ import { CleanSheetsTable } from "@/components/stats/clean-sheets-table";
 import { FairPlayTable } from "@/components/stats/fair-play-table";
 import { StatsPanel } from "@/components/stats/stats-panel";
 import { SeasonOverviewCards } from "@/components/stats/season-overview-cards";
+import { SocialShareButtons } from "@/components/social/social-share-buttons";
+import { formatTopScorerShareText } from "@/lib/social/share-formatter";
 import { createPublicClient } from "@/lib/supabase/public";
 import { getPublicLeagueBySlug } from "@/lib/leagues/get-public-league";
 import { getSeasonStats } from "@/lib/stats/get-season-stats";
@@ -172,6 +174,23 @@ export default async function LeagueStatsPublicPage({
             />
           )}
         </div>
+
+        <SocialShareButtons
+          variant="compact"
+          className="-my-2 -ml-3 self-start sm:ml-0 sm:self-end"
+          title={`Estadísticas · ${league.name}`}
+          shareText={formatTopScorerShareText({
+            leagueName: league.name,
+            leaders: seasonStats.topScorers.slice(0, 5).map((scorer, index) => ({
+              position: index + 1,
+              name: scorer.playerName,
+              teamName: scorer.teamName,
+              goals: scorer.totalGoals,
+            })),
+          })}
+          imageUrl={`/liga/${league.slug}/stats/opengraph-image`}
+          downloadFilename={`estadisticas-${league.slug}`}
+        />
 
         {/* Cifras de la temporada */}
         <SeasonOverviewCards overview={seasonStats.overview} />
