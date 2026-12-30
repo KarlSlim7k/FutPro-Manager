@@ -4,9 +4,14 @@ import { MATCH_TIME_ZONE } from "@/lib/dates/format-match-date";
 import { isMatchScoreVisible } from "@/lib/labels/status-labels";
 import type { MatchStatus } from "@/types/database";
 
-/** Fila de acciones de una tarjeta de partido: un solo renglón a 375 px, incluso con los cinco enlaces. */
-export const MATCH_CARD_ACTIONS_CLASS = "flex flex-wrap items-center gap-x-2";
-export const MATCH_CARD_ACTION_CLASS = "min-h-11 min-w-11 justify-center md:min-w-0";
+/*
+ * Fila de acciones de una tarjeta de partido: un solo renglón a 375, 1280 y 1366 px,
+ * incluso con los cinco enlaces. A 1280 px la tarjeta deja unos 260 px: en escritorio
+ * se junta el espacio y, si la fila mide menos de 18rem, la letra baja a 13 px.
+ */
+export const MATCH_CARD_ACTIONS_CLASS = "@container/acciones flex flex-wrap items-center gap-x-2 lg:gap-x-1";
+export const MATCH_CARD_ACTION_CLASS =
+  "min-h-11 min-w-11 justify-center whitespace-nowrap md:min-w-0 @max-[18rem]/acciones:text-[13px]";
 
 const dayFormatter = new Intl.DateTimeFormat("es-MX", {
   weekday: "short",

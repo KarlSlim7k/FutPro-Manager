@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Share2, Check, Copy, MessageCircle } from "lucide-react";
+import { Share2, Check, Copy, MessageCircle, Download } from "lucide-react";
 import { publicButtonClass } from "@/components/public/public-button";
+import {
+  slugifyFilename,
+  useCanNativeShare,
+  useShareCard,
+} from "@/components/social/share-image";
 import { buildWhatsAppShareUrl, buildTwitterShareUrl } from "@/lib/social/share-formatter";
 
 interface SocialShareButtonsProps {
@@ -11,6 +16,9 @@ interface SocialShareButtonsProps {
   title?: string;
   variant?: "compact" | "full";
   className?: string;
+  /** Tarjeta 1:1; con ella aparece el botón para descargarla. */
+  imageUrl?: string;
+  downloadFilename?: string;
 }
 
 export function SocialShareButtons({
@@ -19,8 +27,12 @@ export function SocialShareButtons({
   title = "Compartir",
   variant = "compact",
   className = "",
+  imageUrl,
+  downloadFilename,
 }: SocialShareButtonsProps) {
   const [copied, setCopied] = useState(false);
+  const canNativeShare = useCanNativeShare();
+  const { busy, message, download, share } = useShareCard();
 
   const getResolvedUrl = () => {
     if (shareUrl) return shareUrl;
@@ -28,21 +40,18 @@ export function SocialShareButtons({
     return "";
   };
 
+  const getFilename = () =>
+    downloadFilename || (title === "Compartir" ? "tarjeta-futpro" : slugifyFilename(title));
+
   const handleNativeShare = async () => {
-    const url = getResolvedUrl();
-    if (navigator?.share) {
-      try {
-        await navigator.share({
-          title,
-          text: shareText,
-          url,
-        });
-        return;
-      } catch {
-        // User cancelled or share failed, fallback gracefully
-      }
-    }
-    handleCopyLink();
+    const shared = await share({
+      title,
+      text: shareText,
+      url: getResolvedUrl(),
+      imageUrl,
+      filename: getFilename(),
+    });
+    if (!shared) await handleCopyLink();
   };
 
   const handleCopyLink = async () => {
@@ -66,6 +75,26 @@ export function SocialShareButtons({
     const url = getResolvedUrl();
     window.open(buildTwitterShareUrl(shareText, url), "_blank", "noopener,noreferrer");
   };
+
+  const downloadButton = (label: string, buttonVariant: "secondary" | "ghost") =>
+    imageUrl ? (
+      <button
+        type="button"
+        onClick={() => download(imageUrl, getFilename())}
+        disabled={busy !== null}
+        className={publicButtonClass({ variant: buttonVariant, size: "sm" })}
+      >
+        <Download className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+        <span>{busy === "download" ? "Descargando..." : label}</span>
+      </button>
+    ) : null;
+
+  // Vacío no ocupa lugar, pero sigue en la página para que se anuncie al llenarse.
+  const status = imageUrl ? (
+    <p role="status" className="w-full text-sm text-pub-warn empty:sr-only">
+      {message}
+    </p>
+  ) : null;
 
   if (variant === "compact") {
     // Acciones discretas: en la ficha de equipo compiten con "Seguir equipo",
@@ -105,6 +134,9 @@ export function SocialShareButtons({
           )}
           <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
         </button>
+
+        {downloadButton("Imagen 1:1", "ghost")}
+        {status}
       </div>
     );
   }
@@ -129,16 +161,19 @@ export function SocialShareButtons({
         <span>Postear en X</span>
       </button>
 
-      {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
+      {canNativeShare && (
         <button
           type="button"
           onClick={handleNativeShare}
+          disabled={busy !== null}
           className={publicButtonClass({ variant: "secondary", size: "sm" })}
         >
           <Share2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-          <span>Compartir</span>
+          <span>{busy === "share" ? "Preparando..." : "Compartir"}</span>
         </button>
       )}
+
+      {downloadButton("Descargar tarjeta", "secondary")}
 
       <button
         type="button"
@@ -152,6 +187,7 @@ export function SocialShareButtons({
         )}
         <span aria-live="polite">{copied ? "Enlace copiado" : "Copiar enlace"}</span>
       </button>
+      {status}
     </div>
   );
 }

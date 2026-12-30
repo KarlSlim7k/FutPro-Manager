@@ -64,6 +64,24 @@ describe("MatchCard", () => {
     expect(readOnly).not.toContain("/events");
   });
 
+  it("los cinco enlaces caben en un renglón en tarjetas angostas sin encoger el área táctil", () => {
+    const html = card({ status: "scheduled" });
+    expect(html).toContain("@container/acciones");
+    expect(html).toContain("lg:gap-x-1");
+    const links = html.match(/<a [^>]*class="[^"]*"/g) ?? [];
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      for (const name of [
+        "min-h-11",
+        "min-w-11",
+        "whitespace-nowrap",
+        "@max-[18rem]/acciones:text-[13px]",
+      ]) {
+        expect(link).toContain(name);
+      }
+    }
+  });
+
   it("cancelado: sin enlaces de resultado ni eventos, y lo dice", () => {
     const html = card({ status: "cancelled" });
     expect(html).toContain("Resultado y eventos no disponibles");
