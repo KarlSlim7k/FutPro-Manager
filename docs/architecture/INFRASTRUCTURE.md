@@ -8,8 +8,7 @@
 
 ## Environment Variables
 
-- NEXT_PUBLIC_SUPABASE_URL
-- NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+La lista está en [`.env.example`](../../.env.example) y la [guía de desarrollo](../developer/DEVELOPER_GUIDE.md#variables-de-entorno).
 
 ## Auth Flow (MVP)
 

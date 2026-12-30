@@ -38,11 +38,11 @@ FutPro Manager es una plataforma SaaS multi-tenant para la administración y seg
 
 ### 2. Panel Principal (Dashboard) y Métricas
 - **Estado:** Implementado al 100%.
-- **Evidencia en repo:** `app/dashboard/page.tsx`, `components/dashboard/header.tsx`, `components/dashboard/sidebar.tsx`, `components/dashboard/mobile-nav.tsx`, `components/dashboard/dashboard-trends-chart.tsx`, `components/dashboard/platform-metrics-card.tsx`.
+- **Evidencia en repo:** `app/dashboard/page.tsx`, `components/dashboard/header.tsx`, `components/dashboard/sidebar.tsx`, `components/dashboard/mobile-nav.tsx`, `components/dashboard/dashboard-trends-chart.tsx`.
 - **Funcionalidad existente:**
   - KPIs principales: ligas activas, equipos, futbolistas y próximos partidos.
   - Componente de tendencias y analítica (`DashboardTrendsChart`): ritmo goleador, avance de calendario, disciplina/fair play y gráfica SVG interactiva de goles y partidos por jornada.
-  - Widget de métricas de plataforma para `super_admin` (`PlatformMetricsCard`): nuevos registros, ligas y actividad en los últimos 7 días.
+  - Métricas de plataforma para `super_admin` (`loadPlatformCounts` en `app/dashboard/page.tsx`): usuarios, ligas y partidos de los últimos 7 días.
   - Navegación responsive: Sidebar completo en desktop y BottomNav contextual por rol en móvil con drawer "Más".
 
 ### 3. Ligas y Ciclo de Vida

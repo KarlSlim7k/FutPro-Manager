@@ -51,7 +51,7 @@ npm test
 npm run build
 ```
 
-Manual: login con cada rol (ver `supabase/seed_test_users_by_role.sql`), visitar `/dashboard/ayuda`, filtrar por rol, abrir 1 tutorial por rol, comprobar que no se ven tutoriales de rol superior. Actualizar `docs/planning/IMPLEMENTATION_STATUS.md` solo con evidencia.
+Manual: login con cada rol (el seed de usuarios de prueba es local y no se versiona), visitar `/dashboard/ayuda`, filtrar por rol, abrir 1 tutorial por rol, comprobar que no se ven tutoriales de rol superior. Actualizar `docs/planning/IMPLEMENTATION_STATUS.md` solo con evidencia.
 
 ## Errores comunes (no cometer)
 

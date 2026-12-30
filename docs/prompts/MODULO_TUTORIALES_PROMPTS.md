@@ -59,7 +59,7 @@ app/**/page.tsx). No inventes rutas ni botones. Media_path en null. Tono españo
 ## 5. Prompt D — QA del módulo
 
 ```
-Lee: docs/qa/MODULO_TUTORIALES_QA_CHECKLIST.md, supabase/seed_test_users_by_role.sql.
+Lee: docs/qa/MODULO_TUTORIALES_QA_CHECKLIST.md.
 Tarea: verifica /dashboard/ayuda por cada rol (super_admin, league_admin, team_admin, coach,
 referee, viewer): visibilidad correcta, searchParams inválidos no crashean, media carga con
 alt, Markdown sin XSS, lint/test/build verdes. Reporta tabla rol × resultado + issues.

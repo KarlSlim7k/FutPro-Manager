@@ -39,68 +39,26 @@ Ejemplo de rutas futuras:
 
 ---
 
-## Stack recomendado
+## Stack
 
-- **Frontend:** Next.js, TypeScript, Tailwind CSS.
-- **UI:** shadcn/ui.
-- **Backend:** Next.js API Routes / Server Actions.
-- **Base de datos:** Supabase PostgreSQL.
-- **Auth:** Supabase Auth.
-- **Storage:** Supabase Storage.
+- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS.
+- **Backend:** Server Components y Server Actions.
+- **Base de datos, Auth y Storage:** Supabase (PostgreSQL con RLS).
 - **Deploy:** Vercel.
-- **Repositorio:** GitHub.
 
 ---
 
 ## Documentación del proyecto
 
-Toda la documentación técnica, manuales de arquitectura y reportes de aseguramiento de calidad están organizados en el directorio [`docs/`](./docs):
-
-👉 **[Centro de Documentación Técnica (docs/README.md)](./docs/README.md)**
-
-### Estructura documental:
-
-0. **Para usuarios finales** (`docs/user-guide/`):
-   - [`docs/user-guide/README.md`](./docs/user-guide/README.md) — Guías de uso por rol, glosario y portal público.
-   - [`docs/user-guide/PRIMEROS_PASOS.md`](./docs/user-guide/PRIMEROS_PASOS.md) — Registro, perfil y primeros pasos.
-   - [`docs/user-guide/GUIA_ADMIN_LIGA.md`](./docs/user-guide/GUIA_ADMIN_LIGA.md) — Operación de liga.
-   - [`docs/user-guide/GUIA_EQUIPOS.md`](./docs/user-guide/GUIA_EQUIPOS.md), [`GUIA_ARBITRAJE.md`](./docs/user-guide/GUIA_ARBITRAJE.md) y [`GUIA_ADMIN_PLATAFORMA.md`](./docs/user-guide/GUIA_ADMIN_PLATAFORMA.md) — Guías por rol.
-
-0b. **Para desarrolladores** (`docs/developer/`):
-   - [`docs/developer/DEVELOPER_GUIDE.md`](./docs/developer/DEVELOPER_GUIDE.md) — Onboarding técnico: setup, estructura, patrones y calidad.
-
-1. **Arquitectura, Datos e Infraestructura** (`docs/architecture/`):
-   - [`docs/architecture/ARCHITECTURE.md`](./docs/architecture/ARCHITECTURE.md) — Arquitectura de capas, Server Components y Server Actions.
-   - [`docs/architecture/DATABASE.md`](./docs/architecture/DATABASE.md) — Modelo entidad-relación y políticas de seguridad PostgreSQL.
-   - [`docs/architecture/INFRASTRUCTURE.md`](./docs/architecture/INFRASTRUCTURE.md) — Infraestructura de Vercel + Supabase.
-   - [`docs/architecture/ROLES_AND_PERMISSIONS.md`](./docs/architecture/ROLES_AND_PERMISSIONS.md) — Matriz RBAC completa del sistema.
-   - [`docs/architecture/STORAGE_SETUP.md`](./docs/architecture/STORAGE_SETUP.md) — Configuración del bucket de medios `league-media`.
-
-2. **Sistema de Diseño y Estándares** (`docs/guidelines/`):
-   - [`docs/guidelines/DESIGN.md`](./docs/guidelines/DESIGN.md) — Sistema de diseño y lineamientos UX/UI.
-   - [`docs/guidelines/RULES.md`](./docs/guidelines/RULES.md) — Reglas de codificación y estándares de calidad.
-
-3. **Planificación y Producto** (`docs/planning/`):
-   - [`docs/planning/IMPLEMENTATION_STATUS.md`](./docs/planning/IMPLEMENTATION_STATUS.md) — Estado real de módulos implementados.
-   - [`docs/planning/ROADMAP.md`](./docs/planning/ROADMAP.md) — Hoja de ruta estratégica pre-MVP y post-MVP.
-   - [`docs/planning/IMPROVEMENT_PLAN.md`](./docs/planning/IMPROVEMENT_PLAN.md) — Plan de mejoras y futuras implementaciones priorizado.
-   - [`docs/planning/PLAN_UX_UI.md`](./docs/planning/PLAN_UX_UI.md) — Plan integral de experiencia de usuario e interfaz.
-
-4. **Prompts y Asistencia de IA** (`docs/prompts/`):
-   - [`docs/prompts/README.md`](./docs/prompts/README.md) — Catálogo de prompts, agentes e instrucciones de desarrollo.
-   - [`docs/prompts/AI_CONTEXT.md`](./docs/prompts/AI_CONTEXT.md) — Resumen ejecutivo para contextos de desarrollo asistido por IA.
-
-5. **Aseguramiento de Calidad y Seguridad (QA)** (`docs/qa/`):
-   - [`docs/qa/QA_SECURITY_AUDIT.md`](./docs/qa/QA_SECURITY_AUDIT.md) — Auditoría de seguridad técnica y mitigaciones.
-   - [`docs/qa/QA_RELEASE_CANDIDATE.md`](./docs/qa/QA_RELEASE_CANDIDATE.md) — Checklist consolidado pre-MVP.
-   - Reportes especializados en [`docs/qa/`](./docs/qa) (*Audit Logs, Standings, Media, UI/UX, Permisos*).
+- **[Centro de documentación](./docs/README.md):** guías de usuario, arquitectura, diseño, planificación y QA.
+- **[AGENTS.md](./AGENTS.md):** comandos de verificación, mapa del código y convenciones, para personas y agentes de IA.
 
 ---
 
 ## Inicio Rápido para Desarrollo
 
 ### Requisitos previos
-- Node.js 18+ o superior
+- Node.js 22.22.2+, 24.15+ o 26+
 - Una instancia de Supabase (PostgreSQL + Auth + Storage)
 
 ### Pasos de instalación
@@ -113,14 +71,14 @@ Toda la documentación técnica, manuales de arquitectura y reportes de aseguram
 
 2. **Instalar dependencias:**
    ```bash
-   npm install
+   npm ci
    ```
 
 3. **Configurar variables de entorno:**
    ```bash
    cp .env.example .env.local
    ```
-   Edita `.env.local` con las credenciales de tu proyecto de Supabase (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
+   Edita `.env.local` con las credenciales de tu proyecto de Supabase (`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
 
 4. **Iniciar servidor de desarrollo:**
    ```bash
@@ -130,8 +88,7 @@ Toda la documentación técnica, manuales de arquitectura y reportes de aseguram
 
 5. **Ejecución de pruebas y validación:**
    ```bash
-   npm test       # Ejecuta la suite de pruebas unitarias con Vitest
-   npm run build  # Compila y valida tipos TypeScript para producción
+   npm run verify   # Lint, tipos, pruebas y build (sin credenciales)
    ```
 
 ---

@@ -71,7 +71,7 @@ Multi-tenant (múltiples ligas aisladas en una sola plataforma web).
 
 ## Access Model Summary
 
-- **Rol global:** `profiles.global_role` (`super_admin`, `viewer`).
+- **Rol global:** `profiles.global_role` (`super_admin`, `league_admin`, `team_admin`, `coach`, `referee`, `viewer`).
 - **Roles por liga:** `league_members.role` (`league_admin`, `referee`, `viewer`).
 - **Roles por equipo:** `team_members.role` (`team_admin`, `coach`).
 - **Datos públicos:** ligas/temporadas/equipos/sedes/partidos/eventos/standings/estadísticas cuando la liga está activa y pública.
@@ -80,7 +80,7 @@ Multi-tenant (múltiples ligas aisladas en una sola plataforma web).
 ## Fuentes de verdad de documentación
 
 - Índice central: [`docs/README.md`](../README.md)
-- Catálogo de prompts y agentes: [`docs/prompts/README.md`](./README.md)
+- Guía para agentes: [`AGENTS.md`](../../AGENTS.md)
 - Estado del producto: [`docs/planning/IMPLEMENTATION_STATUS.md`](../planning/IMPLEMENTATION_STATUS.md)
 - Hoja de ruta estratégica: [`docs/planning/ROADMAP.md`](../planning/ROADMAP.md)
 - Plan de mejoras: [`docs/planning/IMPROVEMENT_PLAN.md`](../planning/IMPROVEMENT_PLAN.md)
@@ -93,11 +93,8 @@ Multi-tenant (múltiples ligas aisladas en una sola plataforma web).
 
 ## Notes for AI Agents
 
-- Primero inspeccionar rutas/componentes/lógica real antes de concluir estado funcional.
-- No asumir que un módulo está implementado solo porque existe en schema.
-- Verificar evidencia en `app/`, `components/`, `actions` y consultas Supabase.
-- Evitar overengineering.
+Cómo trabajar y verificar: [AGENTS.md](../../AGENTS.md). Además:
+
 - Priorizar MVP funcional y seguro.
-- No romper flujo de auth existente.
+- No romper el flujo de auth existente.
 - Mantener políticas RLS claras y auditables.
-- Validar siempre con `npm test`, `npm run lint` y `npm run build`.

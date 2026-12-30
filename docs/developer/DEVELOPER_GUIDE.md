@@ -5,6 +5,8 @@ Onboarding técnico para contribuir al código de FutPro Manager. Complementa �
 * [Arquitectura](../architecture/ARCHITECTURE.md) · [Base de datos](../architecture/DATABASE.md) · [Infraestructura](../architecture/INFRASTRUCTURE.md) · [Roles y permisos](../architecture/ROLES_AND_PERMISSIONS.md) · [Storage](../architecture/STORAGE_SETUP.md)
 * [Reglas de código](../guidelines/RULES.md) · [Sistema de diseño](../guidelines/DESIGN.md)
 
+Comandos de verificación, mapa del código, convenciones y flujo de ramas están en [AGENTS.md](../../AGENTS.md).
+
 ---
 
 ## 1. Stack
@@ -13,8 +15,8 @@ Onboarding técnico para contribuir al código de FutPro Manager. Complementa �
 |---|---|
 | Framework | Next.js (App Router) + React + TypeScript |
 | Estilos | Tailwind CSS v4 + componentes propios (patrón shadcn/ui) |
-| Formularios | react-hook-form + zod |
-| Backend | Server Components + Server Actions (sin API routes de negocio) |
+| Formularios | Formularios nativos y Server Actions; la validación va en el servidor |
+| Backend | Server Components + Server Actions; `app/api` solo para cierre de sesión, búsqueda y webhooks de pago |
 | Base de datos | Supabase PostgreSQL con RLS en todas las tablas de negocio |
 | Auth | Supabase Auth (`auth.users` + tabla `profiles`) |
 | Storage | Supabase Storage (bucket `league-media`) |
@@ -23,10 +25,12 @@ Onboarding técnico para contribuir al código de FutPro Manager. Complementa �
 
 ## 2. Setup local
 
+Necesitas Node 22.22.2+, 24.15+ o 26+.
+
 ```bash
 git clone https://github.com/KarlSlim7k/FutPro-Manager.git
 cd FutPro-Manager
-npm install
+npm ci
 cp .env.example .env.local   # completar credenciales
 npm run dev                  # http://localhost:3000
 ```
@@ -40,13 +44,15 @@ npm run dev                  # http://localhost:3000
 | `NEXT_PUBLIC_SITE_URL` | URL base pública (metadata, OpenGraph y QR de credenciales). Producción: `https://futpro.ks7k.dev` |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | Correo público de contacto/soporte |
 | `NEXT_PUBLIC_CDN_DOMAIN` | Opcional: dominio CDN para media (`resolveCdnMediaUrl`) |
+| `NEXT_PUBLIC_SUPABASE_MEDIA_CDN_URL` | Opcional: alternativa a la anterior |
+| `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor: asigna el rol elegido al registrarse |
 
-> ⚠️ Nunca usar `SUPABASE_SERVICE_ROLE_KEY` en la app: todas las mutaciones se ejecutan con el cliente autenticado del usuario (RLS es la autoridad final). No subir `.env.local` a git.
+> ⚠️ `SUPABASE_SERVICE_ROLE_KEY` salta RLS: solo servidor, nunca en el navegador ni con prefijo `NEXT_PUBLIC_`. Hoy solo la usa `app/dashboard/layout.tsx` (mediante `lib/supabase/admin.ts`); usarla en otro sitio requiere permiso del dueño. Todo lo demás va con la sesión del usuario y RLS es la autoridad final. No subir `.env.local` a git.
 
 ### Base de datos
 
 * Migraciones en `supabase/migrations/` (numeradas cronológicamente). La inicial es `0001_initial_schema.sql`.
-* Aplicar migraciones con Supabase CLI (`supabase db push` o `supabase migration up` en el entorno correspondiente).
+* Aplicar migraciones con Supabase CLI (`supabase db push` o `supabase migration up` en el entorno correspondiente). Requiere permiso del dueño.
 * Para probar con datos: `supabase/migrations/20260916090000_tercertiempo_seed.sql` (seed de liga de demostración).
 * El primer `super_admin` se asigna **por SQL administrativo** sobre `profiles.global_role`.
 
@@ -58,25 +64,7 @@ npm run dev                  # http://localhost:3000
 
 ## 3. Estructura del repositorio
 
-```txt
-app/                    # Rutas (App Router)
-  page.tsx              #   Portada pública
-  explorar/ contactos/  #   Explorador de ligas, contacto, legales
-  liga/[slug]/          #   Portal público: standings, stats, matches, teams, players
-  login/ update-password/
-  dashboard/            #   Panel autenticado (multi-módulo, ver §4)
-components/             # Componentes por dominio (matches/, teams/, standings/, audit/…)
-  ui/                   #   Primitivos reutilizables (Button, Card, PageHeader…)
-lib/                    # Lógica de dominio
-  supabase/             #   Clientes server/browser
-  permissions/          #   Helpers RBAC (league-permissions, match-permissions)
-  audit/                #   Instrumentación de auditoría best-effort
-  media/                #   Upload, procesamiento de imagen y tests
-  stats/                #   Estadísticas agregadas y tests
-supabase/migrations/    # SQL versionado (schema, RLS, triggers, seeds)
-types/database.ts       # Tipos generados del schema
-docs/                   # Documentación (ver docs/README.md)
-```
+Ver el mapa del código en [AGENTS.md](../../AGENTS.md#mapa-del-código).
 
 ## 4. Mapa de módulos del dashboard
 
@@ -108,21 +96,17 @@ docs/                   # Documentación (ver docs/README.md)
 2. **Permisos:** resuelve capacidades con `getLeaguePermissions` (`lib/permissions/league-permissions.ts`) y helpers de match; la UI **oculta** lo no permitido (fail-closed) y la server action **aborta** si se invoca sin permiso. RLS es la autoridad final.
 3. **Auditoría best-effort:** usa `createAuditLog` (`lib/audit/`). Un fallo de auditoría nunca bloquea la operación de negocio. Catálogo de acciones en `AUDIT_ACTION_OPTIONS`. Además existen triggers SQL automáticos (`trg_auto_audit_log`) en `matches`, `match_events`, `match_officials`, `team_members` y `player_team_registrations`.
 4. **Tipos:** todo dato de negocio tipado desde `types/database.ts`. No inventar shapes.
-5. **Validación:** formularios con react-hook-form + zod; entradas de query params validadas server-side (allowlists; valores inválidos se ignoran sin crash).
+5. **Validación:** en la Server Action; los query params se validan en el servidor con allowlists (los valores inválidos se ignoran sin crash).
 6. **Media:** uploads con recorte client-side (`cropAndResizeImage`) y presets por entidad (1:1 logos/avatares, 3:4 jugadores); URLs resueltas con `resolveCdnMediaUrl`.
 7. **Fechas/moneda:** formatear con `Intl.DateTimeFormat("es-MX", …)`.
-8. **Sin service role, sin overengineering:** ver [RULES.md](../guidelines/RULES.md).
+8. **Sin `service_role` nuevo, sin overengineering:** ver [RULES.md](../guidelines/RULES.md).
+9. **Confirmaciones y modales:** `useConfirmDialog` y `Dialog`; ver [DESIGN.md](../guidelines/DESIGN.md).
 
-## 6. Calidad: comandos
+## 6. Calidad
 
-```bash
-npm run lint        # ESLint (debe pasar en verde antes de PR)
-npm test            # Suite Vitest (run)
-npm run test:watch  # Modo watch
-npm run build       # Compila y valida tipos TypeScript
-```
+Los comandos de verificación están en [AGENTS.md](../../AGENTS.md#verificar); `npm run test:watch` deja las pruebas en modo watch.
 
-Convenciones de PR (resumen): una intención por PR, tests para lógica de dominio en `lib/`, sin commits directos a `main`, actualizar documentación afectada (ver checklist en [RULES.md](../guidelines/RULES.md)).
+Convenciones de PR: una intención por PR, pruebas para la lógica de dominio en `lib/`, sin commits directos a `main` y documentación afectada al día (ver [RULES.md](../guidelines/RULES.md)).
 
 ## 7. Despliegue
 
