@@ -360,6 +360,8 @@ El rol `super_admin` cuenta con facultades globales transversales a todas las li
    - Modificación de rol global (`admin_set_global_role`) con protección contra degradación del último super administrador.
    - Promoción segura a `super_admin` (`admin_assign_super_admin`) que exige confirmación explícita mediante frase de seguridad.
    - Suspensión y reactivación de cuentas (`admin_set_user_suspension`): los usuarios suspendidos (`is_suspended = true`) son expulsados de inmediato del dashboard con cierre de sesión en `proxy.ts` y redirección a `/login?suspended=1`.
+     - La API de datos (tablas, funciones RPC y archivos) también los rechaza, aunque la sesión siga vigente (migración `20261230060000`). Siguen viendo su propia fila de `profiles` y lo que es público sin sesión.
+     - Reactivar: desde Usuarios, con otro super_admin, o en el SQL Editor con `update public.profiles set is_suspended = false where id = '<uuid>';`. Por la API nadie se suspende a sí mismo ni deja la plataforma sin un super_admin activo.
 2. **Consola de Almacenamiento (`/dashboard/storage`):**
    - Estadísticas agregadas de volumen ocupado (KB/MB/GB) y recuento de objetos por bucket (`admin_storage_stats`).
    - Explorador de archivos del bucket `league-media` con buscador por prefijo (`admin_list_storage_objects`).
